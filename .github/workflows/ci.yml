@@ -1,0 +1,33 @@
+# Required check: `ci` (tip kontrolü, unit test'ler, build). Acceptance test'ler conduit-hub'da, birleşik preview'a
+# karşı koşar. Bu dosya insan yoludur.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: factory-reports
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
