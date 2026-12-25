@@ -31,11 +31,24 @@ export async function fetchCurrentUser(token: string): Promise<CurrentUserResult
   }
 }
 
-export async function postAuth(path: string, user: Record<string, string>): Promise<AuthResult> {
+export function postAuth(path: string, user: Record<string, string>): Promise<AuthResult> {
+  return sendUser('POST', path, user);
+}
+
+export function putUser(token: string, user: Record<string, string>): Promise<AuthResult> {
+  return sendUser('PUT', '/api/user', user, { Authorization: `Token ${token}` });
+}
+
+async function sendUser(
+  method: 'POST' | 'PUT',
+  path: string,
+  user: Record<string, string>,
+  headers: Record<string, string> = {},
+): Promise<AuthResult> {
   try {
     const response = await fetch(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method,
+      headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({ user }),
     });
     const body = await response.json();

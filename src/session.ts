@@ -15,6 +15,8 @@ declare global {
   }
 }
 
+export const storedToken = () => localStorage.getItem(TOKEN_KEY);
+
 export function useSession() {
   const [session, setSession] = useState<Session>(() =>
     localStorage.getItem(TOKEN_KEY) ? { status: 'loading' } : { status: 'unauthenticated' },
@@ -49,5 +51,18 @@ export function useSession() {
     setSession({ status: 'authenticated', user });
   }, []);
 
-  return { session, signIn };
+  const updateUser = useCallback(
+    (user: User, requestToken: string) => {
+      // İstek sürerken oturum kapandıysa ya da değiştiyse cevap oturumu geri açmaz.
+      if (storedToken() === requestToken) signIn(user);
+    },
+    [signIn],
+  );
+
+  const signOut = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    setSession({ status: 'unauthenticated' });
+  }, []);
+
+  return { session, signIn, updateUser, signOut };
 }

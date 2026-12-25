@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Route, Routes } from 'react-router';
+import { Navigate, Route, Routes } from 'react-router';
 import { AuthPage } from './AuthPage';
 import { Navbar } from './Navbar';
 import { useSession } from './session';
+import { SettingsPage } from './SettingsPage';
 
 type VersionState =
   | { status: 'loading' }
@@ -11,7 +12,7 @@ type VersionState =
 
 export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
-  const { session, signIn } = useSession();
+  const { session, signIn, updateUser, signOut } = useSession();
 
   useEffect(() => {
     let active = true;
@@ -39,6 +40,16 @@ export function App() {
         <Route
           path="/register"
           element={<AuthPage key="register" mode="register" onSignIn={signIn} />}
+        />
+        <Route
+          path="/settings"
+          element={
+            session.status === 'authenticated' ? (
+              <SettingsPage user={session.user} onUpdate={updateUser} onSignOut={signOut} />
+            ) : session.status === 'unauthenticated' ? (
+              <Navigate to="/login" replace />
+            ) : null
+          }
         />
         <Route path="*" element={null} />
       </Routes>
