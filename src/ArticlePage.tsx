@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { deleteArticle, fetchArticle, type ArticleLookup, type User } from './api';
 import { Comments } from './Comments';
+import { FollowButton } from './FollowButton';
 import { formatDate } from './format';
 import { Markdown } from './Markdown';
 import { storedToken } from './session';
@@ -22,7 +23,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
 
   useEffect(() => {
     let active = true;
-    fetchArticle(slug).then((result) => {
+    fetchArticle(slug, storedToken()).then((result) => {
       if (active) setLookup(result);
     });
     return () => {
@@ -72,6 +73,19 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               </Link>
               <span className="date">{formatDate(article.createdAt)}</span>
             </div>
+            {(signedOut || (user && user.username !== author.username)) && (
+              <FollowButton
+                author={author}
+                className=""
+                onChange={(following) =>
+                  setLookup({
+                    status: 'ok',
+                    article: { ...article, author: { ...author, following } },
+                  })
+                }
+                onErrors={setErrors}
+              />
+            )}
             {user?.username === author.username && (
               <>
                 <Link

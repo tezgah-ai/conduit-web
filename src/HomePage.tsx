@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { fetchArticles, fetchTags, type ArticleList, type ArticlePreview } from './api';
 import { formatDate } from './format';
+import { storedToken } from './session';
 
 const PAGE_SIZE = 20;
 
 // Pozitif tam sayı olmayan her değer ilk sayfadır.
-function readPage(value: string | null): number {
+export function readPage(value: string | null): number {
   const page = value !== null && /^\d+$/.test(value) ? Number(value) : 1;
   return page > 0 ? page : 1;
 }
@@ -63,19 +64,22 @@ function Pagination({ path, page, count }: { path: string; page: number; count: 
   );
 }
 
-// `key` etikete ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
-function Feed({ tag, page }: { tag?: string; page: number }) {
+type FeedProps = { path: string; page: number; tag?: string; author?: string };
+
+// `key` süzgece ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
+export function Feed({ path, page, tag, author }: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
 
   useEffect(() => {
     let active = true;
-    fetchArticles({ limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, tag }).then((result) => {
+    const query = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, tag, author };
+    fetchArticles(query, storedToken()).then((result) => {
       if (active) setList(result);
     });
     return () => {
       active = false;
     };
-  }, [tag, page]);
+  }, [tag, author, page]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;
@@ -87,11 +91,7 @@ function Feed({ tag, page }: { tag?: string; page: number }) {
       {list.articles.map((article) => (
         <ArticleCard article={article} key={article.slug} />
       ))}
-      <Pagination
-        path={tag === undefined ? '/' : tagPath(tag)}
-        page={page}
-        count={list.articlesCount}
-      />
+      <Pagination path={path} page={page} count={list.articlesCount} />
     </>
   );
 }
@@ -139,7 +139,12 @@ export function HomePage() {
                 )}
               </ul>
             </div>
-            <Feed key={JSON.stringify([tag, page])} tag={tag} page={page} />
+            <Feed
+              key={JSON.stringify([tag, page])}
+              path={tag === undefined ? '/' : tagPath(tag)}
+              tag={tag}
+              page={page}
+            />
           </div>
           <div className="col-md-3">
             <div className="sidebar">
