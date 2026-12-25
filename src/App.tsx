@@ -5,6 +5,7 @@ import { AuthPage } from './AuthPage';
 import { EditorPage } from './EditorPage';
 import { HomePage } from './HomePage';
 import { Navbar } from './Navbar';
+import { ProfilePage } from './ProfilePage';
 import { useSession, type Session } from './session';
 import { SettingsPage } from './SettingsPage';
 
@@ -26,6 +27,13 @@ function ArticleRoute({ session }: { session: Session }) {
   const user = session.status === 'authenticated' ? session.user : null;
   const signedOut = session.status === 'unauthenticated';
   return <ArticlePage key={slug} slug={slug} user={user} signedOut={signedOut} />;
+}
+
+function ProfileRoute({ session }: { session: Session }) {
+  const username = useParams().username!;
+  const user = session.status === 'authenticated' ? session.user : null;
+  const signedOut = session.status === 'unauthenticated';
+  return <ProfilePage key={username} username={username} user={user} signedOut={signedOut} />;
 }
 
 export function App() {
@@ -74,6 +82,7 @@ export function App() {
         <Route path="/editor" element={<EditorRoute session={session} />} />
         <Route path="/editor/:slug" element={<EditorRoute session={session} />} />
         <Route path="/article/:slug" element={<ArticleRoute session={session} />} />
+        <Route path="/profile/:username" element={<ProfileRoute session={session} />} />
         <Route path="*" element={null} />
       </Routes>
       <footer>

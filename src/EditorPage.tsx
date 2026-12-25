@@ -26,7 +26,7 @@ export function EditorPage({ user, slug }: Props) {
   useEffect(() => {
     if (slug === undefined) return;
     let active = true;
-    fetchArticle(slug).then((result) => {
+    fetchArticle(slug, storedToken()).then((result) => {
       if (active) setLookup(result);
     });
     return () => {

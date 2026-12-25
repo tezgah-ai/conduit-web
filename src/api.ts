@@ -96,9 +96,13 @@ function readArticle(body: any): Article {
   return body.article;
 }
 
-export async function fetchArticle(slug: string): Promise<ArticleLookup> {
+// Oturum istemeyen okumalar: token varsa gönderilir ki `following` kullanıcıya göre dönsün.
+const readInit = (token: string | null): RequestInit =>
+  token ? { headers: { Authorization: `Token ${token}` } } : {};
+
+export async function fetchArticle(slug: string, token: string | null): Promise<ArticleLookup> {
   try {
-    const response = await fetch(articlePath(slug));
+    const response = await fetch(articlePath(slug), readInit(token));
     if (response.status === 404) return { status: 'not-found' };
     if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
     return { status: 'ok', article: readArticle(await response.json()) };
@@ -113,18 +117,18 @@ export type ArticleList =
   | { status: 'ok'; articles: ArticlePreview[]; articlesCount: number }
   | { status: 'error'; message: string };
 
-export async function fetchArticles(query: {
-  limit: number;
-  offset: number;
-  tag?: string;
-}): Promise<ArticleList> {
+export async function fetchArticles(
+  query: { limit: number; offset: number; tag?: string; author?: string },
+  token: string | null,
+): Promise<ArticleList> {
   const params = new URLSearchParams({
     limit: String(query.limit),
     offset: String(query.offset),
   });
   if (query.tag !== undefined) params.set('tag', query.tag);
+  if (query.author !== undefined) params.set('author', query.author);
   try {
-    const response = await fetch(`/api/articles?${params}`);
+    const response = await fetch(`/api/articles?${params}`, readInit(token));
     if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
     const body = await response.json();
     if (!Array.isArray(body?.articles) || typeof body.articlesCount !== 'number') {
@@ -133,6 +137,54 @@ export async function fetchArticles(query: {
     return { status: 'ok', articles: body.articles, articlesCount: body.articlesCount };
   } catch {
     return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export type Profile = Article['author'];
+
+export type ProfileLookup =
+  | { status: 'ok'; profile: Profile }
+  | { status: 'not-found' }
+  | { status: 'error'; message: string };
+
+export type FollowResult = { ok: true; profile: Profile } | { ok: false; errors: string[] };
+
+const profilePath = (username: string) => `/api/profiles/${encodeURIComponent(username)}`;
+
+function readProfile(body: any): Profile {
+  if (typeof body?.profile?.username !== 'string') throw new Error('invalid body');
+  return body.profile;
+}
+
+export async function fetchProfile(
+  username: string,
+  token: string | null,
+): Promise<ProfileLookup> {
+  try {
+    const response = await fetch(profilePath(username), readInit(token));
+    if (response.status === 404) return { status: 'not-found' };
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    return { status: 'ok', profile: readProfile(await response.json()) };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+// `following` true ise takip eder, false ise takibi bırakır.
+export async function setFollowing(
+  token: string,
+  username: string,
+  following: boolean,
+): Promise<FollowResult> {
+  try {
+    const response = await fetch(`${profilePath(username)}/follow`, {
+      method: following ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, profile: readProfile(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
   }
 }
 
