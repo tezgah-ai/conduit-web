@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Route, Routes } from 'react-router';
+import { AuthPage } from './AuthPage';
+import { Navbar } from './Navbar';
+import { useSession } from './session';
 
 type VersionState =
   | { status: 'loading' }
@@ -8,6 +11,7 @@ type VersionState =
 
 export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
+  const { session, signIn } = useSession();
 
   useEffect(() => {
     let active = true;
@@ -29,13 +33,15 @@ export function App() {
 
   return (
     <>
-      <nav className="navbar navbar-light">
-        <div className="container">
-          <Link className="navbar-brand" to="/">
-            conduit
-          </Link>
-        </div>
-      </nav>
+      <Navbar session={session} />
+      <Routes>
+        <Route path="/login" element={<AuthPage key="login" mode="login" onSignIn={signIn} />} />
+        <Route
+          path="/register"
+          element={<AuthPage key="register" mode="register" onSignIn={signIn} />}
+        />
+        <Route path="*" element={null} />
+      </Routes>
       <footer>
         <div className="container">
           {state.status === 'ok' && <span>{`API ${state.version}`}</span>}
