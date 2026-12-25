@@ -128,8 +128,24 @@ export async function fetchArticles(
   if (query.tag !== undefined) params.set('tag', query.tag);
   if (query.author !== undefined) params.set('author', query.author);
   if (query.favorited !== undefined) params.set('favorited', query.favorited);
+  return readArticleList(`/api/articles?${params}`, readInit(token));
+}
+
+// Takip edilen yazarların akışı: oturum ister.
+export async function fetchFeed(
+  query: { limit: number; offset: number },
+  token: string,
+): Promise<ArticleList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  return readArticleList(`/api/articles/feed?${params}`, readInit(token));
+}
+
+async function readArticleList(path: string, init: RequestInit): Promise<ArticleList> {
   try {
-    const response = await fetch(`/api/articles?${params}`, readInit(token));
+    const response = await fetch(path, init);
     if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
     const body = await response.json();
     if (!Array.isArray(body?.articles) || typeof body.articlesCount !== 'number') {
