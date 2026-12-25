@@ -10,9 +10,11 @@ type Props = {
   user: User | null;
   // Oturum henüz yüklenirken ya da alınamadığında ne takip düğmesi ne de ayar linki gösterilir.
   signedOut: boolean;
+  // true ise kullanıcının yazdıkları yerine favori makaleleri listelenir.
+  favorites: boolean;
 };
 
-export function ProfilePage({ username, user, signedOut }: Props) {
+export function ProfilePage({ username, user, signedOut, favorites }: Props) {
   const [searchParams] = useSearchParams();
   const page = readPage(searchParams.get('page'));
   const [lookup, setLookup] = useState<ProfileLookup | { status: 'loading' }>({
@@ -43,6 +45,7 @@ export function ProfilePage({ username, user, signedOut }: Props) {
 
   const { profile } = lookup;
   const path = `/profile/${encodeURIComponent(username)}`;
+  const favoritesPath = `${path}/favorites`;
   const own = user?.username === profile.username;
 
   return (
@@ -87,13 +90,24 @@ export function ProfilePage({ username, user, signedOut }: Props) {
             <div className="articles-toggle">
               <ul className="nav nav-pills outline-active">
                 <li className="nav-item">
-                  <Link className="nav-link active" to={path}>
+                  <Link className={favorites ? 'nav-link' : 'nav-link active'} to={path}>
                     My Articles
+                  </Link>
+                </li>
+                <li className="nav-item">
+                  <Link className={favorites ? 'nav-link active' : 'nav-link'} to={favoritesPath}>
+                    Favorited Articles
                   </Link>
                 </li>
               </ul>
             </div>
-            <Feed key={page} author={username} path={path} page={page} />
+            <Feed
+              key={JSON.stringify([favorites, page])}
+              author={favorites ? undefined : username}
+              favorited={favorites ? username : undefined}
+              path={favorites ? favoritesPath : path}
+              page={page}
+            />
           </div>
         </div>
       </div>

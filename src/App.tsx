@@ -29,11 +29,19 @@ function ArticleRoute({ session }: { session: Session }) {
   return <ArticlePage key={slug} slug={slug} user={user} signedOut={signedOut} />;
 }
 
-function ProfileRoute({ session }: { session: Session }) {
+function ProfileRoute({ session, favorites }: { session: Session; favorites?: boolean }) {
   const username = useParams().username!;
   const user = session.status === 'authenticated' ? session.user : null;
   const signedOut = session.status === 'unauthenticated';
-  return <ProfilePage key={username} username={username} user={user} signedOut={signedOut} />;
+  return (
+    <ProfilePage
+      key={username}
+      username={username}
+      user={user}
+      signedOut={signedOut}
+      favorites={favorites === true}
+    />
+  );
 }
 
 export function App() {
@@ -83,6 +91,10 @@ export function App() {
         <Route path="/editor/:slug" element={<EditorRoute session={session} />} />
         <Route path="/article/:slug" element={<ArticleRoute session={session} />} />
         <Route path="/profile/:username" element={<ProfileRoute session={session} />} />
+        <Route
+          path="/profile/:username/favorites"
+          element={<ProfileRoute session={session} favorites />}
+        />
         <Route path="*" element={null} />
       </Routes>
       <footer>
