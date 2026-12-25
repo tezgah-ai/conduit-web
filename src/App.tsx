@@ -24,7 +24,8 @@ function EditorRoute({ session }: { session: Session }) {
 function ArticleRoute({ session }: { session: Session }) {
   const slug = useParams().slug!;
   const user = session.status === 'authenticated' ? session.user : null;
-  return <ArticlePage key={slug} slug={slug} user={user} />;
+  const signedOut = session.status === 'unauthenticated';
+  return <ArticlePage key={slug} slug={slug} user={user} signedOut={signedOut} />;
 }
 
 export function App() {

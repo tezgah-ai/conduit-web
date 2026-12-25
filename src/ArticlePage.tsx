@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { deleteArticle, fetchArticle, type ArticleLookup, type User } from './api';
+import { Comments } from './Comments';
 import { formatDate } from './format';
 import { Markdown } from './Markdown';
 import { storedToken } from './session';
@@ -8,9 +9,10 @@ import { storedToken } from './session';
 type Props = {
   slug: string;
   user: User | null;
+  signedOut: boolean;
 };
 
-export function ArticlePage({ slug, user }: Props) {
+export function ArticlePage({ slug, user, signedOut }: Props) {
   const navigate = useNavigate();
   const [lookup, setLookup] = useState<ArticleLookup | { status: 'loading' }>({
     status: 'loading',
@@ -111,6 +113,8 @@ export function ArticlePage({ slug, user }: Props) {
             </li>
           ))}
         </ul>
+        <hr />
+        <Comments slug={slug} user={user} signedOut={signedOut} />
       </div>
     </div>
   );

@@ -1,0 +1,152 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import {
+  createComment,
+  deleteComment,
+  fetchComments,
+  type Comment,
+  type CommentList,
+  type User,
+} from './api';
+import { formatDate } from './format';
+import { storedToken } from './session';
+
+type Props = {
+  slug: string;
+  user: User | null;
+  // Oturum henüz yüklenirken ya da alınamadığında ne form ne de giriş linkleri gösterilir.
+  signedOut: boolean;
+};
+
+const avatar = (image: string | null) => image || '/default-avatar.svg';
+
+export function Comments({ slug, user, signedOut }: Props) {
+  const [list, setList] = useState<CommentList | { status: 'loading' }>({ status: 'loading' });
+  const [text, setText] = useState('');
+  const [errors, setErrors] = useState<string[]>([]);
+  const [posting, setPosting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchComments(slug).then((result) => {
+      if (active) setList(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  // Form, liste gelmeden gösterilmez: geç gelen liste yeni eklenen yorumu ezmesin.
+  if (list.status === 'loading') return null;
+  const comments = list.status === 'ok' ? list.comments : [];
+
+  const update = (change: (current: Comment[]) => Comment[]) =>
+    setList((current) => ({
+      status: 'ok',
+      comments: change(current.status === 'ok' ? current.comments : []),
+    }));
+
+  async function post(event: FormEvent, token: string) {
+    event.preventDefault();
+    setErrors([]);
+    setPosting(true);
+    const result = await createComment(token, slug, text);
+    if (result.ok) {
+      update((current) => [result.comment, ...current]);
+      setText('');
+    } else {
+      setErrors(result.errors);
+    }
+    setPosting(false);
+  }
+
+  async function remove(token: string, id: number) {
+    setErrors([]);
+    const result = await deleteComment(token, slug, id);
+    if (result.ok) {
+      update((current) => current.filter((comment) => comment.id !== id));
+    } else {
+      setErrors(result.errors);
+    }
+  }
+
+  return (
+    <div className="row">
+      <div className="col-xs-12 col-md-8 offset-md-2">
+        {errors.length > 0 && (
+          <ul className="error-messages">
+            {errors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        )}
+        {user && (
+          <form
+            className="card comment-form"
+            onSubmit={(event) => post(event, storedToken() ?? user.token)}
+          >
+            <div className="card-block">
+              <textarea
+                className="form-control"
+                placeholder="Write a comment..."
+                rows={3}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+              />
+            </div>
+            <div className="card-footer">
+              <img src={avatar(user.image)} className="comment-author-img" alt="" />
+              <button className="btn btn-sm btn-primary" type="submit" disabled={posting}>
+                Post Comment
+              </button>
+            </div>
+          </form>
+        )}
+        {signedOut && (
+          <p>
+            <Link to="/login">Sign in</Link> or <Link to="/register">sign up</Link> to add comments
+            on this article.
+          </p>
+        )}
+        {list.status === 'error' && <p>{list.message}</p>}
+        {comments.map((comment) => {
+          const { author } = comment;
+          const profilePath = `/profile/${encodeURIComponent(author.username)}`;
+          return (
+            <div className="card" key={comment.id}>
+              <div className="card-block">
+                <p className="card-text">{comment.body}</p>
+              </div>
+              <div className="card-footer">
+                <Link to={profilePath} className="comment-author">
+                  <img src={avatar(author.image)} className="comment-author-img" alt="" />
+                </Link>{' '}
+                <Link to={profilePath} className="comment-author">
+                  {author.username}
+                </Link>
+                <span className="date-posted">{formatDate(comment.createdAt)}</span>
+                {user?.username === author.username && (
+                  <span className="mod-options">
+                    {/* İkon fontu yüklenmediği için simgenin görünür bir karakteri vardır. */}
+                    <i
+                      className="ion-trash-a"
+                      role="button"
+                      tabIndex={0}
+                      aria-label="Delete comment"
+                      onClick={() => remove(storedToken() ?? user.token, comment.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') remove(storedToken() ?? user.token, comment.id);
+                      }}
+                    >
+                      🗑
+                    </i>
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
