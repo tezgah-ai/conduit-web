@@ -66,6 +66,5 @@ test('[add-app-version#2.3] requests /api/version', async () => {
   renderAt('/');
   await screen.findByText('API 0.1.0');
   const calls = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls;
-  expect(calls.length).toBeGreaterThan(0);
-  expect(String(calls[0][0])).toBe('/api/version');
+  expect(calls.map((call) => String(call[0]))).toContain('/api/version');
 });

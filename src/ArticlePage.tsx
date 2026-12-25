@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { deleteArticle, fetchArticle, type ArticleLookup, type User } from './api';
+import { formatDate } from './format';
 import { Markdown } from './Markdown';
 import { storedToken } from './session';
 
@@ -8,9 +9,6 @@ type Props = {
   slug: string;
   user: User | null;
 };
-
-const formatDate = (value: string) =>
-  new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
 export function ArticlePage({ slug, user }: Props) {
   const navigate = useNavigate();
