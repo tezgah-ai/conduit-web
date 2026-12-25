@@ -173,6 +173,71 @@ export async function deleteArticle(token: string, slug: string): Promise<Delete
   }
 }
 
+export type Comment = {
+  id: number;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  author: Article['author'];
+};
+
+export type CommentList =
+  | { status: 'ok'; comments: Comment[] }
+  | { status: 'error'; message: string };
+
+export type CommentResult = { ok: true; comment: Comment } | { ok: false; errors: string[] };
+
+const commentsPath = (slug: string) => `${articlePath(slug)}/comments`;
+
+export async function fetchComments(slug: string): Promise<CommentList> {
+  try {
+    const response = await fetch(commentsPath(slug));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (!Array.isArray(body?.comments)) throw new Error('invalid body');
+    return { status: 'ok', comments: body.comments };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export async function createComment(
+  token: string,
+  slug: string,
+  text: string,
+): Promise<CommentResult> {
+  try {
+    const response = await fetch(commentsPath(slug), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ comment: { body: text } }),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (typeof body?.comment?.id !== 'number') throw new Error('invalid body');
+    return { ok: true, comment: body.comment };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export async function deleteComment(
+  token: string,
+  slug: string,
+  id: number,
+): Promise<DeleteResult> {
+  try {
+    const response = await fetch(`${commentsPath(slug)}/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 async function sendArticle(
   method: 'POST' | 'PUT',
   path: string,
