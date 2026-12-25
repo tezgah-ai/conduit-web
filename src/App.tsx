@@ -70,8 +70,8 @@ export function App() {
     <>
       <Navbar session={session} />
       <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/tag/:tag" element={<HomePage />} />
+        <Route path="/" element={<HomePage session={session} />} />
+        <Route path="/tag/:tag" element={<HomePage session={session} />} />
         <Route path="/login" element={<AuthPage key="login" mode="login" onSignIn={signIn} />} />
         <Route
           path="/register"

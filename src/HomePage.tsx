@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { fetchArticles, fetchTags, type ArticleList, type ArticlePreview } from './api';
+import { fetchArticles, fetchFeed, fetchTags, type ArticleList, type ArticlePreview } from './api';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate } from './format';
-import { storedToken } from './session';
+import { storedToken, type Session } from './session';
 
 const PAGE_SIZE = 20;
+const FOLLOWING_PATH = '/?feed=following';
 
 // Pozitif tam sayı olmayan her değer ilk sayfadır.
 export function readPage(value: string | null): number {
@@ -70,12 +71,13 @@ function ArticleCard({ article, onFavorite }: CardProps) {
 function Pagination({ path, page, count }: { path: string; page: number; count: number }) {
   const pages = Math.ceil(count / PAGE_SIZE);
   if (pages <= 1) return null;
+  const separator = path.includes('?') ? '&' : '?';
 
   return (
     <ul className="pagination">
       {Array.from({ length: pages }, (_, index) => index + 1).map((number) => (
         <li className={number === page ? 'page-item active' : 'page-item'} key={number}>
-          <Link className="page-link" to={number === 1 ? path : `${path}?page=${number}`}>
+          <Link className="page-link" to={number === 1 ? path : `${path}${separator}page=${number}`}>
             {number}
           </Link>
         </li>
@@ -90,10 +92,12 @@ type FeedProps = {
   tag?: string;
   author?: string;
   favorited?: string;
+  // true ise süzgeçler yerine oturumlu kullanıcının kişisel akışı alınır.
+  following?: boolean;
 };
 
 // `key` süzgece ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
-export function Feed({ path, page, tag, author, favorited }: FeedProps) {
+export function Feed({ path, page, tag, author, favorited, following }: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
 
   // Cevap yalnızca favori alanları için kullanılır; kartın öteki verisi değişmez.
@@ -112,14 +116,17 @@ export function Feed({ path, page, tag, author, favorited }: FeedProps) {
 
   useEffect(() => {
     let active = true;
-    const query = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, tag, author, favorited };
-    fetchArticles(query, storedToken()).then((result) => {
+    const range = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE };
+    const request = following
+      ? fetchFeed(range, storedToken() ?? '')
+      : fetchArticles({ ...range, tag, author, favorited }, storedToken());
+    request.then((result) => {
       if (active) setList(result);
     });
     return () => {
       active = false;
     };
-  }, [tag, author, favorited, page]);
+  }, [tag, author, favorited, following, page]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;
@@ -136,11 +143,33 @@ export function Feed({ path, page, tag, author, favorited }: FeedProps) {
   );
 }
 
-export function HomePage() {
+export function HomePage({ session }: { session: Session }) {
   const { tag } = useParams();
   const [searchParams] = useSearchParams();
   const page = readPage(searchParams.get('page'));
   const [tags, setTags] = useState<string[]>([]);
+  const signedIn = session.status === 'authenticated';
+  // Ziyaretçiye kişisel akış adresinde de Global Feed gösterilir.
+  const following =
+    tag === undefined &&
+    searchParams.get('feed') === 'following' &&
+    session.status !== 'unauthenticated';
+  const path = following ? FOLLOWING_PATH : tag === undefined ? '/' : tagPath(tag);
+
+  // Kişisel akış istenmişse oturum belli olmadan hiçbir liste gösterilmez.
+  function renderList() {
+    if (following && session.status === 'loading') return null;
+    if (following && session.status === 'unavailable') return <p>İstek tamamlanamadı</p>;
+    return (
+      <Feed
+        key={JSON.stringify([following, tag, page])}
+        path={path}
+        tag={tag}
+        following={following}
+        page={page}
+      />
+    );
+  }
 
   useEffect(() => {
     let active = true;
@@ -165,8 +194,21 @@ export function HomePage() {
           <div className="col-md-9">
             <div className="feed-toggle">
               <ul className="nav nav-pills outline-active">
+                {signedIn && (
+                  <li className="nav-item">
+                    <Link
+                      className={following ? 'nav-link active' : 'nav-link'}
+                      to={FOLLOWING_PATH}
+                    >
+                      Your Feed
+                    </Link>
+                  </li>
+                )}
                 <li className="nav-item">
-                  <Link className={tag === undefined ? 'nav-link active' : 'nav-link'} to="/">
+                  <Link
+                    className={tag === undefined && !following ? 'nav-link active' : 'nav-link'}
+                    to="/"
+                  >
                     Global Feed
                   </Link>
                 </li>
@@ -179,12 +221,7 @@ export function HomePage() {
                 )}
               </ul>
             </div>
-            <Feed
-              key={JSON.stringify([tag, page])}
-              path={tag === undefined ? '/' : tagPath(tag)}
-              tag={tag}
-              page={page}
-            />
+            {renderList()}
           </div>
           <div className="col-md-3">
             <div className="sidebar">
