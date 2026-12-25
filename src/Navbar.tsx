@@ -29,15 +29,26 @@ export function Navbar({ session }: { session: Session }) {
             </>
           )}
           {session.status === 'authenticated' && (
-            <li className="nav-item">
-              <NavLink
-                className="nav-link"
-                to={`/profile/${encodeURIComponent(session.user.username)}`}
-              >
-                <img src={session.user.image || '/default-avatar.svg'} className="user-pic" alt="" />
-                {session.user.username}
-              </NavLink>
-            </li>
+            <>
+              <li className="nav-item">
+                <NavLink className="nav-link" to="/settings">
+                  Settings
+                </NavLink>
+              </li>
+              <li className="nav-item">
+                <NavLink
+                  className="nav-link"
+                  to={`/profile/${encodeURIComponent(session.user.username)}`}
+                >
+                  <img
+                    src={session.user.image || '/default-avatar.svg'}
+                    className="user-pic"
+                    alt=""
+                  />
+                  {session.user.username}
+                </NavLink>
+              </li>
+            </>
           )}
         </ul>
       </div>
