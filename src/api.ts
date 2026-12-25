@@ -107,6 +107,47 @@ export async function fetchArticle(slug: string): Promise<ArticleLookup> {
   }
 }
 
+export type ArticlePreview = Omit<Article, 'body'>;
+
+export type ArticleList =
+  | { status: 'ok'; articles: ArticlePreview[]; articlesCount: number }
+  | { status: 'error'; message: string };
+
+export async function fetchArticles(query: {
+  limit: number;
+  offset: number;
+  tag?: string;
+}): Promise<ArticleList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  if (query.tag !== undefined) params.set('tag', query.tag);
+  try {
+    const response = await fetch(`/api/articles?${params}`);
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (!Array.isArray(body?.articles) || typeof body.articlesCount !== 'number') {
+      throw new Error('invalid body');
+    }
+    return { status: 'ok', articles: body.articles, articlesCount: body.articlesCount };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+// Etiket kenar çubuğu yardımcı içeriktir: alınamazsa boş kalır.
+export async function fetchTags(): Promise<string[]> {
+  try {
+    const response = await fetch('/api/tags');
+    if (!response.ok) return [];
+    const body = await response.json();
+    return Array.isArray(body?.tags) ? body.tags : [];
+  } catch {
+    return [];
+  }
+}
+
 export function createArticle(token: string, article: ArticleInput): Promise<ArticleResult> {
   return sendArticle('POST', '/api/articles', token, article);
 }

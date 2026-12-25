@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useParams } from 'react-router';
 import { ArticlePage } from './ArticlePage';
 import { AuthPage } from './AuthPage';
 import { EditorPage } from './EditorPage';
+import { HomePage } from './HomePage';
 import { Navbar } from './Navbar';
 import { useSession, type Session } from './session';
 import { SettingsPage } from './SettingsPage';
@@ -52,6 +53,8 @@ export function App() {
     <>
       <Navbar session={session} />
       <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/tag/:tag" element={<HomePage />} />
         <Route path="/login" element={<AuthPage key="login" mode="login" onSignIn={signIn} />} />
         <Route
           path="/register"
