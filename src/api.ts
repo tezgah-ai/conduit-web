@@ -53,10 +53,100 @@ async function sendUser(
     });
     const body = await response.json();
     if (response.ok) return { ok: true, user: readUser(body) };
-    const errors = Object.entries<string[]>(body.errors).flatMap(([field, messages]) =>
-      messages.map((message) => `${field} ${message}`),
-    );
-    return { ok: false, errors };
+    return { ok: false, errors: readErrors(body) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+function readErrors(body: any): string[] {
+  return Object.entries<string[]>(body.errors).flatMap(([field, messages]) =>
+    messages.map((message) => `${field} ${message}`),
+  );
+}
+
+export type Article = {
+  slug: string;
+  title: string;
+  description: string;
+  body: string;
+  tagList: string[];
+  createdAt: string;
+  updatedAt: string;
+  favorited: boolean;
+  favoritesCount: number;
+  author: { username: string; bio: string | null; image: string | null; following: boolean };
+};
+
+export type ArticleInput = Pick<Article, 'title' | 'description' | 'body' | 'tagList'>;
+
+export type ArticleLookup =
+  | { status: 'ok'; article: Article }
+  | { status: 'not-found' }
+  | { status: 'error'; message: string };
+
+export type ArticleResult = { ok: true; article: Article } | { ok: false; errors: string[] };
+
+export type DeleteResult = { ok: true } | { ok: false; errors: string[] };
+
+const articlePath = (slug: string) => `/api/articles/${encodeURIComponent(slug)}`;
+
+function readArticle(body: any): Article {
+  if (typeof body?.article?.slug !== 'string') throw new Error('invalid body');
+  return body.article;
+}
+
+export async function fetchArticle(slug: string): Promise<ArticleLookup> {
+  try {
+    const response = await fetch(articlePath(slug));
+    if (response.status === 404) return { status: 'not-found' };
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    return { status: 'ok', article: readArticle(await response.json()) };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export function createArticle(token: string, article: ArticleInput): Promise<ArticleResult> {
+  return sendArticle('POST', '/api/articles', token, article);
+}
+
+export function updateArticle(
+  token: string,
+  slug: string,
+  article: ArticleInput,
+): Promise<ArticleResult> {
+  return sendArticle('PUT', articlePath(slug), token, article);
+}
+
+export async function deleteArticle(token: string, slug: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(articlePath(slug), {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+async function sendArticle(
+  method: 'POST' | 'PUT',
+  path: string,
+  token: string,
+  article: ArticleInput,
+): Promise<ArticleResult> {
+  try {
+    const response = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ article }),
+    });
+    const body = await response.json();
+    if (response.ok) return { ok: true, article: readArticle(body) };
+    return { ok: false, errors: readErrors(body) };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }

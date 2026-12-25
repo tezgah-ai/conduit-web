@@ -1,0 +1,119 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { deleteArticle, fetchArticle, type ArticleLookup, type User } from './api';
+import { Markdown } from './Markdown';
+import { storedToken } from './session';
+
+type Props = {
+  slug: string;
+  user: User | null;
+};
+
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+export function ArticlePage({ slug, user }: Props) {
+  const navigate = useNavigate();
+  const [lookup, setLookup] = useState<ArticleLookup | { status: 'loading' }>({
+    status: 'loading',
+  });
+  const [errors, setErrors] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchArticle(slug).then((result) => {
+      if (active) setLookup(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  if (lookup.status === 'loading') return null;
+  if (lookup.status !== 'ok') {
+    return (
+      <div className="article-page">
+        <div className="container page">
+          <p>{lookup.status === 'not-found' ? 'Article not found' : lookup.message}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const { article } = lookup;
+  const { author } = article;
+  const profilePath = `/profile/${encodeURIComponent(author.username)}`;
+
+  async function remove(token: string) {
+    setErrors([]);
+    setDeleting(true);
+    const result = await deleteArticle(token, slug);
+    if (result.ok) {
+      navigate('/');
+    } else {
+      setErrors(result.errors);
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div className="article-page">
+      <div className="banner">
+        <div className="container">
+          <h1>{article.title}</h1>
+          <div className="article-meta">
+            <Link to={profilePath}>
+              <img src={author.image || '/default-avatar.svg'} alt="" />
+            </Link>
+            <div className="info">
+              <Link to={profilePath} className="author">
+                {author.username}
+              </Link>
+              <span className="date">{formatDate(article.createdAt)}</span>
+            </div>
+            {user?.username === author.username && (
+              <>
+                <Link
+                  className="btn btn-sm btn-outline-secondary"
+                  to={`/editor/${encodeURIComponent(article.slug)}`}
+                >
+                  Edit Article
+                </Link>{' '}
+                <button
+                  className="btn btn-sm btn-outline-danger"
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => remove(storedToken() ?? user.token)}
+                >
+                  Delete Article
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="container page">
+        {errors.length > 0 && (
+          <ul className="error-messages">
+            {errors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        )}
+        <div className="row article-content">
+          <div className="col-md-12">
+            <Markdown source={article.body} />
+          </div>
+        </div>
+        <ul className="tag-list">
+          {article.tagList.map((tag) => (
+            <li className="tag-default tag-pill tag-outline" key={tag}>
+              {tag}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

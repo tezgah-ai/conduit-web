@@ -31,6 +31,11 @@ export function Navbar({ session }: { session: Session }) {
           {session.status === 'authenticated' && (
             <>
               <li className="nav-item">
+                <NavLink className="nav-link" to="/editor">
+                  New Article
+                </NavLink>
+              </li>
+              <li className="nav-item">
                 <NavLink className="nav-link" to="/settings">
                   Settings
                 </NavLink>

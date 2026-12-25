@@ -1,14 +1,30 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useParams } from 'react-router';
+import { ArticlePage } from './ArticlePage';
 import { AuthPage } from './AuthPage';
+import { EditorPage } from './EditorPage';
 import { Navbar } from './Navbar';
-import { useSession } from './session';
+import { useSession, type Session } from './session';
 import { SettingsPage } from './SettingsPage';
 
 type VersionState =
   | { status: 'loading' }
   | { status: 'ok'; version: string }
   | { status: 'error' };
+
+// `key` slug'a bağlıdır: adres değişince sayfanın formu ve verisi sıfırlanır.
+function EditorRoute({ session }: { session: Session }) {
+  const { slug } = useParams();
+  if (session.status === 'unauthenticated') return <Navigate to="/login" replace />;
+  if (session.status !== 'authenticated') return null;
+  return <EditorPage key={slug ?? ''} slug={slug} user={session.user} />;
+}
+
+function ArticleRoute({ session }: { session: Session }) {
+  const slug = useParams().slug!;
+  const user = session.status === 'authenticated' ? session.user : null;
+  return <ArticlePage key={slug} slug={slug} user={user} />;
+}
 
 export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
@@ -51,6 +67,9 @@ export function App() {
             ) : null
           }
         />
+        <Route path="/editor" element={<EditorRoute session={session} />} />
+        <Route path="/editor/:slug" element={<EditorRoute session={session} />} />
+        <Route path="/article/:slug" element={<ArticleRoute session={session} />} />
         <Route path="*" element={null} />
       </Routes>
       <footer>
