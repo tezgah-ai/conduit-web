@@ -118,7 +118,7 @@ export type ArticleList =
   | { status: 'error'; message: string };
 
 export async function fetchArticles(
-  query: { limit: number; offset: number; tag?: string; author?: string },
+  query: { limit: number; offset: number; tag?: string; author?: string; favorited?: string },
   token: string | null,
 ): Promise<ArticleList> {
   const params = new URLSearchParams({
@@ -127,6 +127,7 @@ export async function fetchArticles(
   });
   if (query.tag !== undefined) params.set('tag', query.tag);
   if (query.author !== undefined) params.set('author', query.author);
+  if (query.favorited !== undefined) params.set('favorited', query.favorited);
   try {
     const response = await fetch(`/api/articles?${params}`, readInit(token));
     if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
@@ -183,6 +184,24 @@ export async function setFollowing(
     });
     if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
     return { ok: true, profile: readProfile(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// `favorite` true ise favorilere ekler, false ise çıkarır.
+export async function setFavorite(
+  token: string,
+  slug: string,
+  favorite: boolean,
+): Promise<ArticleResult> {
+  try {
+    const response = await fetch(`${articlePath(slug)}/favorite`, {
+      method: favorite ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, article: readArticle(await response.json()) };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }

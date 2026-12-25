@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { fetchArticles, fetchTags, type ArticleList, type ArticlePreview } from './api';
+import { FavoriteButton } from './FavoriteButton';
 import { formatDate } from './format';
 import { storedToken } from './session';
 
@@ -14,7 +15,13 @@ export function readPage(value: string | null): number {
 
 const tagPath = (tag: string) => `/tag/${encodeURIComponent(tag)}`;
 
-function ArticleCard({ article }: { article: ArticlePreview }) {
+type CardProps = {
+  article: ArticlePreview;
+  onFavorite: (article: ArticlePreview) => void;
+};
+
+function ArticleCard({ article, onFavorite }: CardProps) {
+  const [errors, setErrors] = useState<string[]>([]);
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
 
@@ -30,7 +37,20 @@ function ArticleCard({ article }: { article: ArticlePreview }) {
           </Link>
           <span className="date">{formatDate(article.createdAt)}</span>
         </div>
+        <FavoriteButton
+          article={article}
+          className="pull-xs-right"
+          onChange={onFavorite}
+          onErrors={setErrors}
+        />
       </div>
+      {errors.length > 0 && (
+        <ul className="error-messages">
+          {errors.map((error) => (
+            <li key={error}>{error}</li>
+          ))}
+        </ul>
+      )}
       <Link to={`/article/${encodeURIComponent(article.slug)}`} className="preview-link">
         <h1>{article.title}</h1>
         <p>{article.description}</p>
@@ -64,22 +84,42 @@ function Pagination({ path, page, count }: { path: string; page: number; count: 
   );
 }
 
-type FeedProps = { path: string; page: number; tag?: string; author?: string };
+type FeedProps = {
+  path: string;
+  page: number;
+  tag?: string;
+  author?: string;
+  favorited?: string;
+};
 
 // `key` süzgece ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
-export function Feed({ path, page, tag, author }: FeedProps) {
+export function Feed({ path, page, tag, author, favorited }: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
+
+  // Cevap yalnızca favori alanları için kullanılır; kartın öteki verisi değişmez.
+  function applyFavorite({ slug, favorited, favoritesCount }: ArticlePreview) {
+    setList((current) =>
+      current.status !== 'ok'
+        ? current
+        : {
+            ...current,
+            articles: current.articles.map((article) =>
+              article.slug === slug ? { ...article, favorited, favoritesCount } : article,
+            ),
+          },
+    );
+  }
 
   useEffect(() => {
     let active = true;
-    const query = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, tag, author };
+    const query = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, tag, author, favorited };
     fetchArticles(query, storedToken()).then((result) => {
       if (active) setList(result);
     });
     return () => {
       active = false;
     };
-  }, [tag, author, page]);
+  }, [tag, author, favorited, page]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;
@@ -89,7 +129,7 @@ export function Feed({ path, page, tag, author }: FeedProps) {
         <div className="empty-feed-message">No articles are here... yet.</div>
       )}
       {list.articles.map((article) => (
-        <ArticleCard article={article} key={article.slug} />
+        <ArticleCard article={article} onFavorite={applyFavorite} key={article.slug} />
       ))}
       <Pagination path={path} page={page} count={list.articlesCount} />
     </>

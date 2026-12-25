@@ -222,7 +222,6 @@ test('[add-article-list#2.2] a card shows the author, date, title, description a
   expect(card.textContent).toContain(dragon.description);
   expect(card.textContent).toContain('dragons');
   expect(card.textContent).toContain('training');
-  expect(card.querySelector('button')).toBeNull();
 });
 
 test('[add-article-list#2.2] a card shows the author image, or the default avatar without one', async () => {

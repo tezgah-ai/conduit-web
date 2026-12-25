@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { deleteArticle, fetchArticle, type ArticleLookup, type User } from './api';
+import { deleteArticle, fetchArticle, type Article, type ArticleLookup, type User } from './api';
 import { Comments } from './Comments';
+import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
 import { formatDate } from './format';
 import { Markdown } from './Markdown';
@@ -46,6 +47,13 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
 
+  // Takip ve favori istekleri aynı anda sürebilir: her biri güncel makaleyi değiştirir.
+  function patchArticle(change: (current: Article) => Article) {
+    setLookup((current) =>
+      current.status === 'ok' ? { status: 'ok', article: change(current.article) } : current,
+    );
+  }
+
   async function remove(token: string) {
     setErrors([]);
     setDeleting(true);
@@ -74,17 +82,28 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               <span className="date">{formatDate(article.createdAt)}</span>
             </div>
             {(signedOut || (user && user.username !== author.username)) && (
-              <FollowButton
-                author={author}
-                className=""
-                onChange={(following) =>
-                  setLookup({
-                    status: 'ok',
-                    article: { ...article, author: { ...author, following } },
-                  })
-                }
-                onErrors={setErrors}
-              />
+              <>
+                <FollowButton
+                  author={author}
+                  className=""
+                  onChange={(following) =>
+                    patchArticle((current) => ({
+                      ...current,
+                      author: { ...current.author, following },
+                    }))
+                  }
+                  onErrors={setErrors}
+                />{' '}
+                <FavoriteButton
+                  article={article}
+                  className=""
+                  withLabel
+                  onChange={({ favorited, favoritesCount }) =>
+                    patchArticle((current) => ({ ...current, favorited, favoritesCount }))
+                  }
+                  onErrors={setErrors}
+                />
+              </>
             )}
             {user?.username === author.username && (
               <>
