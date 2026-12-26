@@ -141,17 +141,11 @@ export async function fetchArticles(
   query: {
     limit: number;
     offset: number;
-<<<<<<< HEAD
-    tag?: string;
-    author?: string;
-    favorited?: string;
-    q?: string;
-=======
     sort?: 'favorites';
     tag?: string;
     author?: string;
     favorited?: string;
->>>>>>> origin/main
+    q?: string;
   },
   token: string | null,
 ): Promise<ArticleList> {

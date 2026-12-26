@@ -122,9 +122,6 @@ type FeedProps = {
 };
 
 // `key` süzgece ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
-<<<<<<< HEAD
-export function Feed({ path, page, tag, author, favorited, q, following, drafts }: FeedProps) {
-=======
 export function Feed({
   path,
   page,
@@ -133,10 +130,10 @@ export function Feed({
   tag,
   author,
   favorited,
+  q,
   following,
   drafts,
 }: FeedProps) {
->>>>>>> origin/main
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
 
   // Cevap yalnızca favori alanları için kullanılır; kartın öteki verisi değişmez.
@@ -160,22 +157,14 @@ export function Feed({
       ? fetchDrafts(range, storedToken() ?? '')
       : following
         ? fetchFeed(range, storedToken() ?? '')
-<<<<<<< HEAD
-        : fetchArticles({ ...range, tag, author, favorited, q }, storedToken());
-=======
-        : fetchArticles({ ...range, sort, tag, author, favorited }, storedToken());
->>>>>>> origin/main
+        : fetchArticles({ ...range, sort, tag, author, favorited, q }, storedToken());
     request.then((result) => {
       if (active) setList(result);
     });
     return () => {
       active = false;
     };
-<<<<<<< HEAD
-  }, [tag, author, favorited, q, following, drafts, page]);
-=======
-  }, [sort, tag, author, favorited, following, drafts, page, pageSize]);
->>>>>>> origin/main
+  }, [sort, tag, author, favorited, q, following, drafts, page, pageSize]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;
@@ -207,19 +196,15 @@ export function HomePage({ session }: { session: Session }) {
     q === undefined &&
     searchParams.get('feed') === 'following' &&
     session.status !== 'unauthenticated';
-<<<<<<< HEAD
+  const popular = tag === undefined && q === undefined && searchParams.get('feed') === 'popular';
   const homePath = q === undefined ? '/' : `/?${new URLSearchParams({ q })}`;
-  const path = following ? FOLLOWING_PATH : tag === undefined ? homePath : tagPath(tag);
-=======
-  const popular = tag === undefined && searchParams.get('feed') === 'popular';
   const path = following
     ? FOLLOWING_PATH
     : popular
       ? POPULAR_PATH
       : tag === undefined
-        ? '/'
+        ? homePath
         : tagPath(tag);
->>>>>>> origin/main
 
   // Kişisel akış istenmişse oturum belli olmadan hiçbir liste gösterilmez.
   function renderList() {
@@ -227,11 +212,7 @@ export function HomePage({ session }: { session: Session }) {
     if (following && session.status === 'unavailable') return <p>İstek tamamlanamadı</p>;
     return (
       <Feed
-<<<<<<< HEAD
-        key={JSON.stringify([following, tag, q, page])}
-=======
-        key={JSON.stringify([following, popular, tag, page])}
->>>>>>> origin/main
+        key={JSON.stringify([following, popular, tag, q, page])}
         path={path}
         pageSize={HOME_PAGE_SIZE}
         sort={popular ? 'favorites' : undefined}
