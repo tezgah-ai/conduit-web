@@ -1,6 +1,6 @@
 import { startTransition, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { putUser, type User } from './api';
+import { deleteUser, putUser, type User } from './api';
 import { storedToken } from './session';
 
 type Props = {
@@ -21,6 +21,9 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
   const navigate = useNavigate();
   const [values, setValues] = useState(() => formValues(user));
   const [errors, setErrors] = useState<string[]>([]);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [deleteErrors, setDeleteErrors] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState(false);
 
   const change = (field: keyof typeof values) => (event: { target: { value: string } }) => {
     const { value } = event.target;
@@ -40,6 +43,21 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
     } else {
       setErrors(result.errors);
     }
+  }
+
+  async function deleteAccount(event: FormEvent) {
+    event.preventDefault();
+    setDeleteErrors([]);
+    setDeleting(true);
+    const token = storedToken() ?? user.token;
+    const result = await deleteUser(token, currentPassword);
+    if (!result.ok) {
+      setDeleteErrors(result.errors);
+      setDeleting(false);
+      return;
+    }
+    // İstek sürerken başka bir oturum açıldıysa o oturum kapatılmaz.
+    if ((storedToken() ?? token) === token) logout();
   }
 
   function logout() {
@@ -123,6 +141,33 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
             <button className="btn btn-outline-danger" type="button" onClick={logout}>
               Or click here to logout.
             </button>
+            <hr />
+            <p>
+              Deleting your account is permanent and cannot be undone. Your articles (including
+              drafts) and comments will be deleted too.
+            </p>
+            {deleteErrors.length > 0 && (
+              <ul className="error-messages">
+                {deleteErrors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            )}
+            <form noValidate onSubmit={deleteAccount}>
+              <fieldset className="form-group">
+                <input
+                  className="form-control form-control-lg"
+                  name="currentPassword"
+                  type="password"
+                  placeholder="Current Password"
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                />
+              </fieldset>
+              <button className="btn btn-outline-danger" type="submit" disabled={deleting}>
+                Delete Account
+              </button>
+            </form>
           </div>
         </div>
       </div>
