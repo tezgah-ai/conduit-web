@@ -4,7 +4,7 @@ import { deleteArticle, fetchArticle, type Article, type ArticleLookup, type Use
 import { Comments } from './Comments';
 import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
-import { formatDate, formatSchedule } from './format';
+import { formatDate, formatSchedule, readingMinutes } from './format';
 import { Markdown } from './Markdown';
 import { storedToken } from './session';
 
@@ -81,7 +81,13 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               <Link to={profilePath} className="author">
                 {author.username}
               </Link>
-              <span className="date">{formatDate(article.createdAt)}</span>
+              {/* Tema tarihi kendi satırına koyar; okuma süresi yanında dursun diye inline. */}
+              <span className="date" style={{ display: 'inline' }}>
+                {formatDate(article.createdAt)}
+              </span>
+              <span className="reading-time" style={{ marginLeft: '0.5rem', fontSize: '0.8rem' }}>
+                {readingMinutes(article.body)} min read
+              </span>
             </div>
             {(signedOut || (user && user.username !== author.username)) && (
               <>
