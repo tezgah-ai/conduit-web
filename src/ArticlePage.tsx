@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { deleteArticle, fetchArticle, type Article, type ArticleLookup, type User } from './api';
 import { Comments } from './Comments';
 import { FavoriteButton } from './FavoriteButton';
@@ -44,6 +44,10 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   }
 
   const { article } = lookup;
+  // Eski `slug` ile açılan adres, geçmişe kayıt eklemeden güncel adresle değiştirilir.
+  if (article.slug !== slug) {
+    return <Navigate to={`/article/${encodeURIComponent(article.slug)}`} replace />;
+  }
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
 
