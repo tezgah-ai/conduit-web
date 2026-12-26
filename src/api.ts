@@ -365,6 +365,64 @@ export async function setCommentHidden(
   }
 }
 
+export type Notification = {
+  id: number;
+  type: 'follow' | 'comment' | 'favorite';
+  actor: { username: string; image: string | null };
+  // Takip bildiriminde `null`.
+  article: { slug: string; title: string } | null;
+  createdAt: string;
+  read: boolean;
+};
+
+export type NotificationList =
+  | {
+      status: 'ok';
+      notifications: Notification[];
+      notificationsCount: number;
+      unreadCount: number;
+    }
+  | { status: 'error'; message: string };
+
+export async function fetchNotifications(
+  query: { limit: number; offset: number },
+  token: string,
+): Promise<NotificationList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  try {
+    const response = await fetch(`/api/notifications?${params}`, readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (
+      !Array.isArray(body?.notifications) ||
+      typeof body.notificationsCount !== 'number' ||
+      typeof body.unreadCount !== 'number'
+    ) {
+      throw new Error('invalid body');
+    }
+    const { notifications, notificationsCount, unreadCount } = body;
+    return { status: 'ok', notifications, notificationsCount, unreadCount };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+// Başarılıysa true: bütün bildirimler okunmuş olur.
+export async function markNotificationsRead(token: string): Promise<boolean> {
+  try {
+    const response = await fetch('/api/notifications/read', {
+      method: 'POST',
+      headers: { Authorization: `Token ${token}` },
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function sendArticle(
   method: 'POST' | 'PUT',
   path: string,

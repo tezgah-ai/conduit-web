@@ -1,7 +1,9 @@
 import { Link, NavLink } from 'react-router';
 import type { Session } from './session';
 
-export function Navbar({ session }: { session: Session }) {
+type Props = { session: Session; unreadCount: number };
+
+export function Navbar({ session, unreadCount }: Props) {
   return (
     <nav className="navbar navbar-light">
       <div className="container">
@@ -33,6 +35,17 @@ export function Navbar({ session }: { session: Session }) {
               <li className="nav-item">
                 <NavLink className="nav-link" to="/editor">
                   New Article
+                </NavLink>
+              </li>
+              <li className="nav-item">
+                <NavLink className="nav-link" to="/notifications">
+                  Notifications
+                  {unreadCount > 0 && (
+                    <>
+                      {' '}
+                      <span className="notification-count tag-pill tag-default">{unreadCount}</span>
+                    </>
+                  )}
                 </NavLink>
               </li>
               <li className="nav-item">

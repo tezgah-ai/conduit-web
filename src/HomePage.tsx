@@ -12,7 +12,7 @@ import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
 import { storedToken, type Session } from './session';
 
-const PAGE_SIZE = 20;
+export const PAGE_SIZE = 20;
 const FOLLOWING_PATH = '/?feed=following';
 
 // Pozitif tam sayı olmayan her değer ilk sayfadır.
@@ -78,7 +78,7 @@ function ArticleCard({ article, onFavorite }: CardProps) {
   );
 }
 
-function Pagination({ path, page, count }: { path: string; page: number; count: number }) {
+export function Pagination({ path, page, count }: { path: string; page: number; count: number }) {
   const pages = Math.ceil(count / PAGE_SIZE);
   if (pages <= 1) return null;
   const separator = path.includes('?') ? '&' : '?';
