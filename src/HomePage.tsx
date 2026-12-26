@@ -9,7 +9,7 @@ import {
   type ArticlePreview,
 } from './api';
 import { FavoriteButton } from './FavoriteButton';
-import { formatDate } from './format';
+import { formatDate, formatSchedule } from './format';
 import { storedToken, type Session } from './session';
 
 const PAGE_SIZE = 20;
@@ -44,6 +44,7 @@ function ArticleCard({ article, onFavorite }: CardProps) {
             {author.username}
           </Link>
           <span className="date">{formatDate(article.createdAt)}</span>
+          {article.publishAt && <span className="date">{formatSchedule(article.publishAt)}</span>}
         </div>
         {!article.draft && (
           <FavoriteButton
