@@ -1,6 +1,6 @@
 // add-comments unit test'leri. Uygulamaya yalnızca <App /> (router içinde), fetch ve localStorage
 // üzerinden erişir.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 type User = {
@@ -286,14 +286,58 @@ test('[add-comments#2.3] the API error of a rejected comment is listed and nothi
 
 // 2.4: silme simgesi
 
-test('[add-comments#2.4] only the comments of the signed in user have the delete icon', async () => {
-  // jake makalenin yazarıdır; anna'nın yorumunu silemez.
+test('[add-author-comment-deletion#2.1] the delete icon is shown only to the comment owner and the article author', async () => {
+  const comments = [comment(2, 'anna yorumu', 'anna'), comment(1, 'jake yorumu', 'jake')];
+  const anyIcon = (body: string) => cardOf(body).querySelector('.ion-trash-a');
+
+  // anna makalenin yazarı değildir: simge yalnızca kendi yorumundadır.
+  signedIn(anna);
+  withComments(comments);
+  await openArticle();
+  await waitFor(() => expect(trashIcon('anna yorumu')).not.toBeNull());
+  expect(anyIcon('jake yorumu')).toBeNull();
+
+  // Ziyaretçi hiçbir yorumda simge görmez.
+  cleanup();
+  localStorage.clear();
+  await openArticle();
+  await waitFor(() => expect(cards()).toHaveLength(2));
+  expect(document.querySelector('.ion-trash-a')).toBeNull();
+
+  // jake makalenin yazarıdır: simge her yorumdadır.
+  cleanup();
+  signedIn(jake);
+  await openArticle();
+  await waitFor(() => expect(trashIcon('jake yorumu')).not.toBeNull());
+  expect(trashIcon('anna yorumu')).not.toBeNull();
+});
+
+test('[add-author-comment-deletion#2.1] the article author gets no Edit button next to the delete icon of others', async () => {
   signedIn(jake);
   withComments([comment(2, 'anna yorumu', 'anna'), comment(1, 'jake yorumu', 'jake')]);
   await openArticle();
 
-  await waitFor(() => expect(trashIcon('jake yorumu')).not.toBeNull());
-  expect(cardOf('anna yorumu').querySelector('.ion-trash-a')).toBeNull();
+  const editButton = (body: string) =>
+    within(cardOf(body) as HTMLElement).queryByRole('button', { name: 'Edit' });
+
+  await waitFor(() => expect(trashIcon('anna yorumu')).not.toBeNull());
+  expect(editButton('anna yorumu')).toBeNull();
+  expect(editButton('jake yorumu')).not.toBeNull();
+});
+
+test('[add-author-comment-deletion#2.2] the article author deletes a comment of another user from the page', async () => {
+  signedIn(jake);
+  withComments([comment(2, 'spam yorum', 'anna'), comment(1, 'kalacak', 'anna')]);
+  await openArticle();
+  await waitFor(() => expect(trashIcon('spam yorum')).not.toBeNull());
+
+  fireEvent.click(trashIcon('spam yorum')!);
+
+  await waitFor(() => expect(shownBodies()).toEqual(['kalacak']));
+  const route = `DELETE ${commentsPath}/2`;
+  expect(callsTo(route)).toHaveLength(1);
+  expect(callsTo(route)[0].headers.get('Authorization')).toBe(`Token ${jake.token}`);
+  expect(errorMessages()).toEqual([]);
 });
 
 test('[add-comments#2.4] clicking the delete icon removes only that comment from the list', async () => {
