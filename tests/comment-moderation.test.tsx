@@ -293,6 +293,23 @@ test('[add-comment-moderation#2.2] a rejected Unhide lists the API error and sta
   expect(button('gizli yorum', 'Unhide')).not.toBeNull();
 });
 
+// add-author-comment-deletion 2.2: yazar gizli yorumu da sayfadan siler
+
+test('[add-author-comment-deletion#2.2] the article author deletes a hidden comment from the page', async () => {
+  signedIn();
+  withComments([comment(7, 'gizli yorum', 'anna', true), comment(1, 'açık yorum', 'anna')]);
+  on(`DELETE ${commentsPath}/7`, () => new Response(null, { status: 204 }));
+  await openArticle();
+  const icon = () => cardOf('gizli yorum').querySelector('.mod-options .ion-trash-a');
+  await waitFor(() => expect(icon()).not.toBeNull());
+
+  fireEvent.click(icon()!);
+
+  await waitFor(() => expect(cards()).toHaveLength(1));
+  expect(cardOf('açık yorum')).toBeTruthy();
+  expect(callsTo(`DELETE ${commentsPath}/7`)).toHaveLength(1);
+});
+
 // 2.3: gizleme ve açma birlikte
 
 test('[add-comment-moderation#2.3] a comment can be hidden and opened again on the same page', async () => {
