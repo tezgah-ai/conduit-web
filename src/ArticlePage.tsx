@@ -120,7 +120,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                 <FollowButton
                   author={author}
                   className=""
-                  onChange={(following) =>
+                  onChange={({ following }) =>
                     patchArticle((current) => ({
                       ...current,
                       author: { ...current.author, following },

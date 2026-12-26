@@ -93,7 +93,15 @@ export type Article = {
   // Zamanlanmamış ve yayımlanmış makalede `null`; UTC.
   publishAt: string | null;
   commentsClosed: boolean;
-  author: { username: string; bio: string | null; image: string | null; following: boolean };
+  author: Author;
+};
+
+// Makale ve yorumlardaki `author` nesnesi.
+export type Author = {
+  username: string;
+  bio: string | null;
+  image: string | null;
+  following: boolean;
 };
 
 // `publishAt` gönderilmezse zamanlama değişmez; `null` zamanlamayı iptal eder.
@@ -200,7 +208,8 @@ async function readArticleList(path: string, init: RequestInit): Promise<Article
   }
 }
 
-export type Profile = Article['author'];
+// Takipçi sayısı yalnızca profil cevaplarında gelir.
+export type Profile = Author & { followersCount: number };
 
 export type ProfileLookup =
   | { status: 'ok'; profile: Profile }

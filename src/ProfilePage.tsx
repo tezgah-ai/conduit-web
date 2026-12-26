@@ -67,6 +67,7 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
               <img src={profile.image || '/default-avatar.svg'} className="user-img" alt="" />
               <h4>{profile.username}</h4>
               <p>{profile.bio}</p>
+              <p className="followers-count">Followers: {profile.followersCount}</p>
               {errors.length > 0 && (
                 <ul className="error-messages">
                   {errors.map((error) => (
@@ -83,8 +84,11 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
                   <FollowButton
                     author={profile}
                     className="action-btn"
-                    onChange={(following) =>
-                      setLookup({ status: 'ok', profile: { ...profile, following } })
+                    onChange={({ following, followersCount }) =>
+                      setLookup({
+                        status: 'ok',
+                        profile: { ...profile, following, followersCount },
+                      })
                     }
                     onErrors={setErrors}
                   />
