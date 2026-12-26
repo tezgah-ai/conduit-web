@@ -19,3 +19,10 @@ export function fromLocalInput(value: string): string {
 
 export const formatSchedule = (value: string) =>
   `Scheduled for ${toLocalInput(value).replace('T', ' ')}`;
+
+// Dakikada 200 sözcükle, yukarı yuvarlanmış ve en az 1. Sözcük, boşluklarla ayrılan ve en az bir
+// harf ya da rakam içeren parçadır.
+export function readingMinutes(body: string): number {
+  const count = body.split(/\s+/).filter((part) => /[\p{L}\p{N}]/u.test(part)).length;
+  return Math.max(1, Math.ceil(count / 200));
+}
