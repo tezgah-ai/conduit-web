@@ -75,10 +75,11 @@ export type Article = {
   updatedAt: string;
   favorited: boolean;
   favoritesCount: number;
+  draft: boolean;
   author: { username: string; bio: string | null; image: string | null; following: boolean };
 };
 
-export type ArticleInput = Pick<Article, 'title' | 'description' | 'body' | 'tagList'>;
+export type ArticleInput = Pick<Article, 'title' | 'description' | 'body' | 'tagList' | 'draft'>;
 
 export type ArticleLookup =
   | { status: 'ok'; article: Article }
@@ -141,6 +142,18 @@ export async function fetchFeed(
     offset: String(query.offset),
   });
   return readArticleList(`/api/articles/feed?${params}`, readInit(token));
+}
+
+// Oturumlu kullanıcının taslakları.
+export async function fetchDrafts(
+  query: { limit: number; offset: number },
+  token: string,
+): Promise<ArticleList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  return readArticleList(`/api/articles/drafts?${params}`, readInit(token));
 }
 
 async function readArticleList(path: string, init: RequestInit): Promise<ArticleList> {

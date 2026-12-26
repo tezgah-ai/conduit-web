@@ -15,7 +15,16 @@ type Props = {
   slug?: string;
 };
 
-const emptyArticle: ArticleInput = { title: '', description: '', body: '', tagList: [] };
+// `draft` formda düzenlenmez; hangi düğmeye basıldığı belirler.
+type FormValues = Omit<ArticleInput, 'draft'>;
+
+type FormProps = Props & {
+  initial: FormValues;
+  // Yayımlanmış makale taslağa çevrilemez.
+  canSaveDraft: boolean;
+};
+
+const emptyArticle: FormValues = { title: '', description: '', body: '', tagList: [] };
 
 // `/editor/:slug`: form yalnızca makale okunduktan sonra ve yalnızca yazara açılır.
 export function EditorPage({ user, slug }: Props) {
@@ -34,7 +43,7 @@ export function EditorPage({ user, slug }: Props) {
     };
   }, [slug]);
 
-  if (slug === undefined) return <EditorForm user={user} initial={emptyArticle} />;
+  if (slug === undefined) return <EditorForm user={user} initial={emptyArticle} canSaveDraft />;
   if (lookup.status === 'loading') return null;
   if (lookup.status !== 'ok') {
     return (
@@ -49,11 +58,18 @@ export function EditorPage({ user, slug }: Props) {
   if (article.author.username !== user.username) {
     return <Navigate to={`/article/${encodeURIComponent(article.slug)}`} replace />;
   }
-  const { title, description, body, tagList } = article;
-  return <EditorForm user={user} slug={slug} initial={{ title, description, body, tagList }} />;
+  const { title, description, body, tagList, draft } = article;
+  return (
+    <EditorForm
+      user={user}
+      slug={slug}
+      initial={{ title, description, body, tagList }}
+      canSaveDraft={draft}
+    />
+  );
 }
 
-function EditorForm({ user, slug, initial }: Props & { initial: ArticleInput }) {
+function EditorForm({ user, slug, initial, canSaveDraft }: FormProps) {
   const navigate = useNavigate();
   const [values, setValues] = useState(initial);
   const [tag, setTag] = useState('');
@@ -84,15 +100,19 @@ function EditorForm({ user, slug, initial }: Props & { initial: ArticleInput }) 
     }));
   }
 
-  async function submit(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
+    save(false);
+  }
+
+  async function save(draft: boolean) {
     setErrors([]);
     setSaving(true);
     const token = storedToken() ?? user.token;
     const result =
       slug === undefined
-        ? await createArticle(token, values)
-        : await updateArticle(token, slug, values);
+        ? await createArticle(token, { ...values, draft })
+        : await updateArticle(token, slug, { ...values, draft });
     if (result.ok) {
       navigate(`/article/${encodeURIComponent(result.article.slug)}`);
     } else {
@@ -171,6 +191,16 @@ function EditorForm({ user, slug, initial }: Props & { initial: ArticleInput }) 
               <button className="btn btn-lg pull-xs-right btn-primary" type="submit" disabled={saving}>
                 Publish Article
               </button>
+              {canSaveDraft && (
+                <button
+                  className="btn btn-lg pull-xs-right btn-outline-primary"
+                  type="button"
+                  disabled={saving}
+                  onClick={() => save(true)}
+                >
+                  Save Draft
+                </button>
+              )}
             </form>
           </div>
         </div>

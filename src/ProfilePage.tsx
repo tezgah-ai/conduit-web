@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { fetchProfile, type ProfileLookup, type User } from './api';
 import { FollowButton } from './FollowButton';
 import { Feed, readPage } from './HomePage';
 import { storedToken } from './session';
+
+export type ProfileTab = 'authored' | 'favorites' | 'drafts';
 
 type Props = {
   username: string;
   user: User | null;
   // Oturum henüz yüklenirken ya da alınamadığında ne takip düğmesi ne de ayar linki gösterilir.
   signedOut: boolean;
-  // true ise kullanıcının yazdıkları yerine favori makaleleri listelenir.
-  favorites: boolean;
+  // Listelenen makaleler: kullanıcının yazdıkları, favorileri ya da taslakları.
+  tab: ProfileTab;
 };
 
-export function ProfilePage({ username, user, signedOut, favorites }: Props) {
+export function ProfilePage({ username, user, signedOut, tab }: Props) {
   const [searchParams] = useSearchParams();
   const page = readPage(searchParams.get('page'));
   const [lookup, setLookup] = useState<ProfileLookup | { status: 'loading' }>({
@@ -46,7 +48,15 @@ export function ProfilePage({ username, user, signedOut, favorites }: Props) {
   const { profile } = lookup;
   const path = `/profile/${encodeURIComponent(username)}`;
   const favoritesPath = `${path}/favorites`;
+  const draftsPath = `${path}/drafts`;
   const own = user?.username === profile.username;
+  const listPath = { authored: path, favorites: favoritesPath, drafts: draftsPath }[tab];
+  const linkClass = (name: ProfileTab) => (tab === name ? 'nav-link active' : 'nav-link');
+
+  // Taslaklar yalnızca sahibine açıktır.
+  if (tab === 'drafts' && (signedOut || (user && !own))) {
+    return <Navigate to={path} replace />;
+  }
 
   return (
     <div className="profile-page">
@@ -90,24 +100,35 @@ export function ProfilePage({ username, user, signedOut, favorites }: Props) {
             <div className="articles-toggle">
               <ul className="nav nav-pills outline-active">
                 <li className="nav-item">
-                  <Link className={favorites ? 'nav-link' : 'nav-link active'} to={path}>
+                  <Link className={linkClass('authored')} to={path}>
                     My Articles
                   </Link>
                 </li>
                 <li className="nav-item">
-                  <Link className={favorites ? 'nav-link active' : 'nav-link'} to={favoritesPath}>
+                  <Link className={linkClass('favorites')} to={favoritesPath}>
                     Favorited Articles
                   </Link>
                 </li>
+                {own && (
+                  <li className="nav-item">
+                    <Link className={linkClass('drafts')} to={draftsPath}>
+                      Drafts
+                    </Link>
+                  </li>
+                )}
               </ul>
             </div>
-            <Feed
-              key={JSON.stringify([favorites, page])}
-              author={favorites ? undefined : username}
-              favorited={favorites ? username : undefined}
-              path={favorites ? favoritesPath : path}
-              page={page}
-            />
+            {/* Taslaklar, profilin oturum sahibine ait olduğu belli olmadan istenmez. */}
+            {(tab !== 'drafts' || own) && (
+              <Feed
+                key={JSON.stringify([tab, page])}
+                author={tab === 'authored' ? username : undefined}
+                favorited={tab === 'favorites' ? username : undefined}
+                drafts={tab === 'drafts'}
+                path={listPath}
+                page={page}
+              />
+            )}
           </div>
         </div>
       </div>

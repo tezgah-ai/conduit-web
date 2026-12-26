@@ -71,6 +71,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
       <div className="banner">
         <div className="container">
           <h1>{article.title}</h1>
+          {article.draft && <span className="tag-default tag-pill">Draft</span>}
           <div className="article-meta">
             <Link to={profilePath}>
               <img src={author.image || '/default-avatar.svg'} alt="" />
@@ -94,15 +95,17 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                   }
                   onErrors={setErrors}
                 />{' '}
-                <FavoriteButton
-                  article={article}
-                  className=""
-                  withLabel
-                  onChange={({ favorited, favoritesCount }) =>
-                    patchArticle((current) => ({ ...current, favorited, favoritesCount }))
-                  }
-                  onErrors={setErrors}
-                />
+                {!article.draft && (
+                  <FavoriteButton
+                    article={article}
+                    className=""
+                    withLabel
+                    onChange={({ favorited, favoritesCount }) =>
+                      patchArticle((current) => ({ ...current, favorited, favoritesCount }))
+                    }
+                    onErrors={setErrors}
+                  />
+                )}
               </>
             )}
             {user?.username === author.username && (
@@ -146,8 +149,12 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             </li>
           ))}
         </ul>
-        <hr />
-        <Comments slug={slug} user={user} signedOut={signedOut} />
+        {!article.draft && (
+          <>
+            <hr />
+            <Comments slug={slug} user={user} signedOut={signedOut} />
+          </>
+        )}
       </div>
     </div>
   );
