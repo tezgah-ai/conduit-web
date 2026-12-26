@@ -13,7 +13,9 @@ import { formatDate, formatSchedule } from './format';
 import { storedToken, type Session } from './session';
 
 export const PAGE_SIZE = 20;
+const HOME_PAGE_SIZE = 10;
 const FOLLOWING_PATH = '/?feed=following';
+const POPULAR_PATH = '/?feed=popular';
 
 // Pozitif tam sayı olmayan her değer ilk sayfadır.
 export function readPage(value: string | null): number {
@@ -78,15 +80,22 @@ function ArticleCard({ article, onFavorite }: CardProps) {
   );
 }
 
-export function Pagination({ path, page, count }: { path: string; page: number; count: number }) {
-  const pages = Math.ceil(count / PAGE_SIZE);
+type PaginationProps = { path: string; page: number; count: number; pageSize?: number };
+
+export function Pagination({ path, page, count, pageSize = PAGE_SIZE }: PaginationProps) {
+  const pages = Math.ceil(count / pageSize);
   if (pages <= 1) return null;
   const separator = path.includes('?') ? '&' : '?';
 
   return (
     <ul className="pagination">
       {Array.from({ length: pages }, (_, index) => index + 1).map((number) => (
-        <li className={number === page ? 'page-item active' : 'page-item'} key={number}>
+        // Stylesheet'teki `display: inline`, float'lu `.page-link` yüzünden öğeyi boyutsuz bırakır.
+        <li
+          className={number === page ? 'page-item active' : 'page-item'}
+          style={{ display: 'inline-block' }}
+          key={number}
+        >
           <Link className="page-link" to={number === 1 ? path : `${path}${separator}page=${number}`}>
             {number}
           </Link>
@@ -99,6 +108,8 @@ export function Pagination({ path, page, count }: { path: string; page: number; 
 type FeedProps = {
   path: string;
   page: number;
+  pageSize?: number;
+  sort?: 'favorites';
   tag?: string;
   author?: string;
   favorited?: string;
@@ -109,7 +120,17 @@ type FeedProps = {
 };
 
 // `key` süzgece ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
-export function Feed({ path, page, tag, author, favorited, following, drafts }: FeedProps) {
+export function Feed({
+  path,
+  page,
+  pageSize = PAGE_SIZE,
+  sort,
+  tag,
+  author,
+  favorited,
+  following,
+  drafts,
+}: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
 
   // Cevap yalnızca favori alanları için kullanılır; kartın öteki verisi değişmez.
@@ -128,19 +149,19 @@ export function Feed({ path, page, tag, author, favorited, following, drafts }: 
 
   useEffect(() => {
     let active = true;
-    const range = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE };
+    const range = { limit: pageSize, offset: (page - 1) * pageSize };
     const request = drafts
       ? fetchDrafts(range, storedToken() ?? '')
       : following
         ? fetchFeed(range, storedToken() ?? '')
-        : fetchArticles({ ...range, tag, author, favorited }, storedToken());
+        : fetchArticles({ ...range, sort, tag, author, favorited }, storedToken());
     request.then((result) => {
       if (active) setList(result);
     });
     return () => {
       active = false;
     };
-  }, [tag, author, favorited, following, drafts, page]);
+  }, [sort, tag, author, favorited, following, drafts, page, pageSize]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;
@@ -152,7 +173,7 @@ export function Feed({ path, page, tag, author, favorited, following, drafts }: 
       {list.articles.map((article) => (
         <ArticleCard article={article} onFavorite={applyFavorite} key={article.slug} />
       ))}
-      <Pagination path={path} page={page} count={list.articlesCount} />
+      <Pagination path={path} page={page} pageSize={pageSize} count={list.articlesCount} />
     </>
   );
 }
@@ -168,7 +189,14 @@ export function HomePage({ session }: { session: Session }) {
     tag === undefined &&
     searchParams.get('feed') === 'following' &&
     session.status !== 'unauthenticated';
-  const path = following ? FOLLOWING_PATH : tag === undefined ? '/' : tagPath(tag);
+  const popular = tag === undefined && searchParams.get('feed') === 'popular';
+  const path = following
+    ? FOLLOWING_PATH
+    : popular
+      ? POPULAR_PATH
+      : tag === undefined
+        ? '/'
+        : tagPath(tag);
 
   // Kişisel akış istenmişse oturum belli olmadan hiçbir liste gösterilmez.
   function renderList() {
@@ -176,8 +204,10 @@ export function HomePage({ session }: { session: Session }) {
     if (following && session.status === 'unavailable') return <p>İstek tamamlanamadı</p>;
     return (
       <Feed
-        key={JSON.stringify([following, tag, page])}
+        key={JSON.stringify([following, popular, tag, page])}
         path={path}
+        pageSize={HOME_PAGE_SIZE}
+        sort={popular ? 'favorites' : undefined}
         tag={tag}
         following={following}
         page={page}
@@ -220,10 +250,17 @@ export function HomePage({ session }: { session: Session }) {
                 )}
                 <li className="nav-item">
                   <Link
-                    className={tag === undefined && !following ? 'nav-link active' : 'nav-link'}
+                    className={
+                      tag === undefined && !following && !popular ? 'nav-link active' : 'nav-link'
+                    }
                     to="/"
                   >
                     Global Feed
+                  </Link>
+                </li>
+                <li className="nav-item">
+                  <Link className={popular ? 'nav-link active' : 'nav-link'} to={POPULAR_PATH}>
+                    Most Favorited
                   </Link>
                 </li>
                 {tag !== undefined && (

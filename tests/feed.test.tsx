@@ -234,7 +234,9 @@ test('[add-personal-feed#2.2] a signed-in user sees Your Feed next to an active 
   signIn();
   await openApp('/');
 
-  await waitFor(() => expect(tabNames()).toEqual(['Your Feed', 'Global Feed']));
+  await waitFor(() =>
+    expect(tabNames()).toEqual(['Your Feed', 'Global Feed', 'Most Favorited']),
+  );
   expect(activeTabs()).toEqual(['Global Feed']);
   await waitFor(() => expect(cardTitles()).toEqual([stranger.title, followed.title]));
 });
@@ -249,13 +251,15 @@ test('[add-personal-feed#2.2] Your Feed disappears after logging out', async () 
   await waitFor(() => expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull());
   fireEvent.click(screen.getByRole('link', { name: 'conduit' }));
 
-  await waitFor(() => expect(tabNames()).toEqual(['Global Feed']));
+  await waitFor(() => expect(tabNames()).toEqual(['Global Feed', 'Most Favorited']));
 });
 
 test('[add-personal-feed#2.2] the tag page has a Your Feed tab that opens the personal feed', async () => {
   signIn();
   await openApp('/tag/dragons');
-  await waitFor(() => expect(tabNames()).toEqual(['Your Feed', 'Global Feed', 'dragons']));
+  await waitFor(() =>
+    expect(tabNames()).toEqual(['Your Feed', 'Global Feed', 'Most Favorited', 'dragons']),
+  );
   expect(activeTabs()).toEqual(['dragons']);
 
   clickTab('Your Feed');
@@ -286,7 +290,7 @@ test('[add-personal-feed#2.3] /?feed=following shows the feed to a user and Glob
 
   await waitFor(() => expect(cardTitles()).toEqual([followed.title]));
   expect(activeTabs()).toEqual(['Your Feed']);
-  expect(lastFeedCall().query.get('limit') ?? '20').toBe('20');
+  expect(lastFeedCall().query.get('limit')).toBe('10');
   expect(lastFeedCall().query.get('offset') ?? '0').toBe('0');
 
   cleanup();
@@ -294,7 +298,7 @@ test('[add-personal-feed#2.3] /?feed=following shows the feed to a user and Glob
   await openApp('/?feed=following');
 
   await waitFor(() => expect(cardTitles()).toEqual([stranger.title, followed.title]));
-  expect(tabNames()).toEqual(['Global Feed']);
+  expect(tabNames()).toEqual(['Global Feed', 'Most Favorited']);
   expect(activeTabs()).toEqual(['Global Feed']);
 });
 
@@ -327,7 +331,7 @@ test('[add-personal-feed#2.3] an expired token falls back to Global Feed only af
   await act(async () => answer(json(401, { errors: { token: ['is invalid'] } })));
 
   await waitFor(() => expect(cardTitles()).toEqual([stranger.title, followed.title]));
-  expect(tabNames()).toEqual(['Global Feed']);
+  expect(tabNames()).toEqual(['Global Feed', 'Most Favorited']);
   expect(activeTabs()).toEqual(['Global Feed']);
 });
 
@@ -364,11 +368,11 @@ test('[add-personal-feed#2.3] Global Feed leads from the personal feed back to a
 // 2.4: sayfalama
 
 test('[add-personal-feed#2.4] the page buttons stay in the personal feed', async () => {
-  const articles = many(21);
+  const articles = many(11);
   withFeed(articles);
   signIn();
   await openApp('/?feed=following');
-  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 20))));
+  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 10))));
 
   clickPage('2');
 
@@ -379,18 +383,18 @@ test('[add-personal-feed#2.4] the page buttons stay in the personal feed', async
 
   clickPage('1');
 
-  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 20))));
+  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 10))));
   expect(address()).toMatch(/^\/\?feed=following(&page=1)?$/);
   expect(activePages()).toEqual(['1']);
 });
 
 test('[add-personal-feed#2.4] /?feed=following&page=2 opens the second page of the feed', async () => {
-  withFeed(many(21));
+  withFeed(many(11));
   signIn();
   await openApp('/?feed=following&page=2');
 
   await waitFor(() => expect(cardTitles()).toEqual(['Makale 1']));
   expect(activePages()).toEqual(['2']);
   expect(activeTabs()).toEqual(['Your Feed']);
-  expect(lastFeedCall().query.get('offset')).toBe('20');
+  expect(lastFeedCall().query.get('offset')).toBe('10');
 });
