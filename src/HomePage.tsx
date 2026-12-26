@@ -13,7 +13,7 @@ import { formatDate, formatSchedule } from './format';
 import { storedToken, type Session } from './session';
 
 export const PAGE_SIZE = 20;
-const HOME_PAGE_SIZE = 10;
+const HOME_PAGE_SIZE = 50;
 const FOLLOWING_PATH = '/?feed=following';
 const POPULAR_PATH = '/?feed=popular';
 

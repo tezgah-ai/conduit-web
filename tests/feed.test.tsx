@@ -290,7 +290,7 @@ test('[add-personal-feed#2.3] /?feed=following shows the feed to a user and Glob
 
   await waitFor(() => expect(cardTitles()).toEqual([followed.title]));
   expect(activeTabs()).toEqual(['Your Feed']);
-  expect(lastFeedCall().query.get('limit')).toBe('10');
+  expect(lastFeedCall().query.get('limit')).toBe('50');
   expect(lastFeedCall().query.get('offset') ?? '0').toBe('0');
 
   cleanup();
@@ -368,11 +368,11 @@ test('[add-personal-feed#2.3] Global Feed leads from the personal feed back to a
 // 2.4: sayfalama
 
 test('[add-personal-feed#2.4] the page buttons stay in the personal feed', async () => {
-  const articles = many(11);
+  const articles = many(51);
   withFeed(articles);
   signIn();
   await openApp('/?feed=following');
-  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 10))));
+  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 50))));
 
   clickPage('2');
 
@@ -383,18 +383,18 @@ test('[add-personal-feed#2.4] the page buttons stay in the personal feed', async
 
   clickPage('1');
 
-  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 10))));
+  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 50))));
   expect(address()).toMatch(/^\/\?feed=following(&page=1)?$/);
   expect(activePages()).toEqual(['1']);
 });
 
 test('[add-personal-feed#2.4] /?feed=following&page=2 opens the second page of the feed', async () => {
-  withFeed(many(11));
+  withFeed(many(51));
   signIn();
   await openApp('/?feed=following&page=2');
 
   await waitFor(() => expect(cardTitles()).toEqual(['Makale 1']));
   expect(activePages()).toEqual(['2']);
   expect(activeTabs()).toEqual(['Your Feed']);
-  expect(lastFeedCall().query.get('offset')).toBe('10');
+  expect(lastFeedCall().query.get('offset')).toBe('50');
 });
