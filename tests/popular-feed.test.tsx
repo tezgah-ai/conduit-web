@@ -205,8 +205,8 @@ function clickPage(number: string) {
 
 // 2.1: sayfa boyutu
 
-test('[add-popular-feed#2.1] the home page lists show 10 articles per page and the profile keeps 20', async () => {
-  const articles = many(21);
+test('[add-popular-feed#2.1] the home page lists show 50 articles per page and the profile keeps 20', async () => {
+  const articles = many(51);
   withArticles(articles);
   signIn();
 
@@ -216,15 +216,15 @@ test('[add-popular-feed#2.1] the home page lists show 10 articles per page and t
     ['/?feed=following', 'GET /api/articles/feed'],
   ]) {
     await openApp(path);
-    await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 10))));
-    expect(pageNumbers()).toEqual(['1', '2', '3']);
-    expect(lastQuery(route).get('limit')).toBe('10');
+    await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 50))));
+    expect(pageNumbers()).toEqual(['1', '2']);
+    expect(lastQuery(route).get('limit')).toBe('50');
     cleanup();
   }
 
   await openApp('/profile/anna');
   await waitFor(() => expect(cards()).toHaveLength(20));
-  expect(pageNumbers()).toEqual(['1', '2']);
+  expect(pageNumbers()).toEqual(['1', '2', '3']);
   expect(lastQuery('GET /api/articles').get('limit')).toBe('20');
 });
 
@@ -266,31 +266,31 @@ test('[add-popular-feed#2.3] a visitor opens Most Favorited from the home page',
   await waitFor(() => expect(cardTitles()).toEqual(['Older', 'Newer']));
   expect(activeTabs()).toEqual(['Most Favorited']);
   expect(lastQuery('GET /api/articles').get('sort')).toBe('favorites');
-  expect(lastQuery('GET /api/articles').get('limit')).toBe('10');
+  expect(lastQuery('GET /api/articles').get('limit')).toBe('50');
   expect(lastQuery('GET /api/articles').get('offset')).toBe('0');
 });
 
 test('[add-popular-feed#2.3] the pages of Most Favorited have their own address', async () => {
-  const articles = many(11);
+  const articles = many(51);
   withArticles(articles);
   await openApp('/?feed=popular');
-  await waitFor(() => expect(cardTitles()).toEqual(titlesOf([...articles].reverse().slice(0, 10))));
+  await waitFor(() => expect(cardTitles()).toEqual(titlesOf([...articles].reverse().slice(0, 50))));
 
   clickPage('2');
 
   await waitFor(() => expect(address()).toBe('/?feed=popular&page=2'));
-  await waitFor(() => expect(cardTitles()).toEqual(['Makale 11']));
+  await waitFor(() => expect(cardTitles()).toEqual(['Makale 51']));
   expect(activePages()).toEqual(['2']);
   expect(activeTabs()).toEqual(['Most Favorited']);
   expect(lastQuery('GET /api/articles').get('sort')).toBe('favorites');
-  expect(lastQuery('GET /api/articles').get('offset')).toBe('10');
+  expect(lastQuery('GET /api/articles').get('offset')).toBe('50');
 });
 
 test('[add-popular-feed#2.3] /?feed=popular&page=2 opens the second page directly', async () => {
-  withArticles(many(11));
+  withArticles(many(51));
   await openApp('/?feed=popular&page=2');
 
-  await waitFor(() => expect(cardTitles()).toEqual(['Makale 11']));
+  await waitFor(() => expect(cardTitles()).toEqual(['Makale 51']));
   expect(activePages()).toEqual(['2']);
   expect(activeTabs()).toEqual(['Most Favorited']);
 });
@@ -334,15 +334,15 @@ test('[add-popular-feed#2.4] favoriting on Most Favorited updates the count but 
 // 2.5: sekmeler arasında sayfa boyutu ve sıralama
 
 test('[add-popular-feed#2.5] leaving page 2 of Most Favorited opens the first page of Global Feed', async () => {
-  const articles = many(11);
+  const articles = many(51);
   withArticles(articles);
   await openApp('/?feed=popular&page=2');
-  await waitFor(() => expect(cardTitles()).toEqual(['Makale 11']));
+  await waitFor(() => expect(cardTitles()).toEqual(['Makale 51']));
 
   clickTab('Global Feed');
 
   await waitFor(() => expect(address()).toBe('/'));
-  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 10))));
+  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 50))));
   expect(activeTabs()).toEqual(['Global Feed']);
   expect(activePages()).toEqual(['1']);
   expect(lastQuery('GET /api/articles').has('sort')).toBe(false);
