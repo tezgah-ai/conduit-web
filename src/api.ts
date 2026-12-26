@@ -154,6 +154,7 @@ export async function fetchArticles(
     tag?: string;
     author?: string;
     favorited?: string;
+    q?: string;
   },
   token: string | null,
 ): Promise<ArticleList> {
@@ -165,6 +166,7 @@ export async function fetchArticles(
   if (query.tag !== undefined) params.set('tag', query.tag);
   if (query.author !== undefined) params.set('author', query.author);
   if (query.favorited !== undefined) params.set('favorited', query.favorited);
+  if (query.q !== undefined) params.set('q', query.q);
   return readArticleList(`/api/articles?${params}`, readInit(token));
 }
 
