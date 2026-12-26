@@ -63,6 +63,10 @@ export function EditorPage({ user, slug }: Props) {
   if (article.author.username !== user.username) {
     return <Navigate to={`/article/${encodeURIComponent(article.slug)}`} replace />;
   }
+  // Eski `slug` ile açılan adres, geçmişe kayıt eklemeden güncel adresle değiştirilir.
+  if (article.slug !== slug) {
+    return <Navigate to={`/editor/${encodeURIComponent(article.slug)}`} replace />;
+  }
   const { title, description, body, tagList, draft, publishAt } = article;
   return (
     <EditorForm
