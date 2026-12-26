@@ -39,6 +39,20 @@ export function putUser(token: string, user: Record<string, string>): Promise<Au
   return sendUser('PUT', '/api/user', user, { Authorization: `Token ${token}` });
 }
 
+export async function deleteUser(token: string, password: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch('/api/user', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ user: { password } }),
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 async function sendUser(
   method: 'POST' | 'PUT',
   path: string,
