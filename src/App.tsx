@@ -5,9 +5,11 @@ import { AuthPage } from './AuthPage';
 import { EditorPage } from './EditorPage';
 import { HomePage } from './HomePage';
 import { Navbar } from './Navbar';
+import { NotificationsPage } from './NotificationsPage';
 import { ProfilePage, type ProfileTab } from './ProfilePage';
 import { useSession, type Session } from './session';
 import { SettingsPage } from './SettingsPage';
+import { useUnreadCount } from './useUnreadCount';
 
 type VersionState =
   | { status: 'loading' }
@@ -47,6 +49,7 @@ function ProfileRoute({ session, tab }: { session: Session; tab: ProfileTab }) {
 export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
   const { session, signIn, updateUser, signOut } = useSession();
+  const unreadCount = useUnreadCount(session);
 
   useEffect(() => {
     let active = true;
@@ -68,7 +71,7 @@ export function App() {
 
   return (
     <>
-      <Navbar session={session} />
+      <Navbar session={session} unreadCount={unreadCount} />
       <Routes>
         <Route path="/" element={<HomePage session={session} />} />
         <Route path="/tag/:tag" element={<HomePage session={session} />} />
@@ -84,6 +87,18 @@ export function App() {
               <SettingsPage user={session.user} onUpdate={updateUser} onSignOut={signOut} />
             ) : session.status === 'unauthenticated' ? (
               <Navigate to="/login" replace />
+            ) : null
+          }
+        />
+        <Route
+          path="/notifications"
+          element={
+            session.status === 'authenticated' ? (
+              <NotificationsPage />
+            ) : session.status === 'unauthenticated' ? (
+              <Navigate to="/login" replace />
+            ) : session.status === 'unavailable' ? (
+              <p>İstek tamamlanamadı</p>
             ) : null
           }
         />
