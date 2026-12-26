@@ -15,7 +15,7 @@ import { storedToken } from './session';
 
 type Props = {
   slug: string;
-  // Makalenin yazarı yorumları gizleyip yeniden açabilir.
+  // Makalenin yazarı yorumları gizleyip yeniden açabilir ve silebilir.
   articleAuthor: string;
   user: User | null;
   // Oturum henüz yüklenirken ya da alınamadığında ne form ne de giriş linkleri gösterilir.
@@ -230,7 +230,7 @@ export function Comments({ slug, articleAuthor, user, signedOut }: Props) {
                     Edit
                   </button>
                 )}
-                {user?.username === author.username && (
+                {(user?.username === author.username || user?.username === articleAuthor) && (
                   <span className="mod-options">
                     {/* İkon fontu yüklenmediği için simgenin görünür bir karakteri vardır. */}
                     <i
