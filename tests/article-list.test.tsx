@@ -187,7 +187,7 @@ test('[add-article-list#2.1] the home page requests the article list and the tag
   await waitFor(() => expect(callsTo('GET /api/articles').length).toBeGreaterThan(0));
   await waitFor(() => expect(callsTo('GET /api/tags').length).toBeGreaterThan(0));
   expect(lastListQuery().get('tag')).toBeNull();
-  expect(lastListQuery().get('limit')).toBe('10');
+  expect(lastListQuery().get('limit')).toBe('50');
   expect(lastListQuery().get('offset') ?? '0').toBe('0');
 });
 
@@ -281,29 +281,29 @@ test('[add-article-list#2.2] a network failure shows "İstek tamamlanamadı"', a
 
 // 2.3: sayfalama
 
-test('[add-article-list#2.3] 25 articles give three pages and the first one is active', async () => {
-  const articles = many(25);
+test('[add-article-list#2.3] 125 articles give three pages and the first one is active', async () => {
+  const articles = many(125);
   withArticles(articles);
   await openApp('/');
 
   await waitFor(() => expect(pageNumbers()).toEqual(['1', '2', '3']));
   expect(activePages()).toEqual(['1']);
-  expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 10)));
+  expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 50)));
 });
 
 test('[add-article-list#2.3] /?page=2 shows the second page', async () => {
-  const articles = many(11);
+  const articles = many(51);
   withArticles(articles);
   await openApp('/?page=2');
 
   await waitFor(() => expect(cardTitles()).toEqual(['Makale 1']));
   expect(activePages()).toEqual(['2']);
-  expect(lastListQuery().get('limit')).toBe('10');
-  expect(lastListQuery().get('offset')).toBe('10');
+  expect(lastListQuery().get('limit')).toBe('50');
+  expect(lastListQuery().get('offset')).toBe('50');
 });
 
 test('[add-article-list#2.3] the page buttons move between the pages', async () => {
-  const articles = many(11);
+  const articles = many(51);
   withArticles(articles);
   await openApp('/');
   await waitFor(() => expect(pageNumbers()).toEqual(['1', '2']));
@@ -316,27 +316,27 @@ test('[add-article-list#2.3] the page buttons move between the pages', async () 
 
   clickPage('1');
 
-  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 10))));
+  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 50))));
   expect(activePages()).toEqual(['1']);
 });
 
 test.each(['abc', '0', '-1', '1.5'])(
   '[add-article-list#2.3] /?page=%s shows the first page',
   async (page) => {
-    const articles = many(11);
+    const articles = many(51);
     withArticles(articles);
     await openApp(`/?page=${page}`);
 
-    await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 10))));
+    await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 50))));
     expect(activePages()).toEqual(['1']);
   },
 );
 
-test('[add-article-list#2.3] 10 articles fit on one page without page items', async () => {
-  withArticles(many(10));
+test('[add-article-list#2.3] 50 articles fit on one page without page items', async () => {
+  withArticles(many(50));
   await openApp('/');
 
-  await waitFor(() => expect(cards()).toHaveLength(10));
+  await waitFor(() => expect(cards()).toHaveLength(50));
   expect(document.querySelectorAll('.page-item')).toHaveLength(0);
 });
 
@@ -365,7 +365,7 @@ test('[add-article-list#2.4] clicking a sidebar tag opens the tag page', async (
 });
 
 test('[add-article-list#2.4] the tag page is paginated within the tag', async () => {
-  withArticles([phoenix, ...many(11)]);
+  withArticles([phoenix, ...many(51)]);
   await openApp('/tag/dragons');
   await waitFor(() => expect(pageNumbers()).toEqual(['1', '2']));
 
@@ -377,7 +377,7 @@ test('[add-article-list#2.4] the tag page is paginated within the tag', async ()
 });
 
 test('[add-article-list#2.4] choosing another tag from page 2 starts at its first page', async () => {
-  withArticles([phoenix, ...many(11)]);
+  withArticles([phoenix, ...many(51)]);
   withTags(['dragons', 'birds']);
   await openApp('/tag/dragons?page=2');
   await waitFor(() => expect(cardTitles()).toEqual(['Makale 1']));
