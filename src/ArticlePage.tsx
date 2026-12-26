@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-<<<<<<< HEAD
 import { Link, Navigate, useNavigate } from 'react-router';
-import { deleteArticle, fetchArticle, type Article, type ArticleLookup, type User } from './api';
-=======
-import { Link, useNavigate } from 'react-router';
 import {
   deleteArticle,
   fetchArticle,
@@ -12,7 +8,6 @@ import {
   type ArticleLookup,
   type User,
 } from './api';
->>>>>>> origin/main
 import { Comments } from './Comments';
 import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
