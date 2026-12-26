@@ -9,6 +9,7 @@ import {
   type User,
 } from './api';
 import { Comments } from './Comments';
+import { CopyLinkButton } from './CopyLinkButton';
 import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
 import { formatDate, formatSchedule, readingMinutes } from './format';
@@ -170,6 +171,12 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                 >
                   Delete Article
                 </button>
+              </>
+            )}
+            {!article.draft && (
+              <>
+                {' '}
+                <CopyLinkButton key={article.slug} slug={article.slug} />
               </>
             )}
           </div>
