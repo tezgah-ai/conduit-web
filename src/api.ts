@@ -92,6 +92,7 @@ export type Article = {
   draft: boolean;
   // Zamanlanmamış ve yayımlanmış makalede `null`; UTC.
   publishAt: string | null;
+  commentsClosed: boolean;
   author: { username: string; bio: string | null; image: string | null; following: boolean };
 };
 
@@ -258,6 +259,25 @@ export async function setFavorite(
     });
     if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
     return { ok: true, article: readArticle(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// `closed` true ise makaleyi yorumlara kapatır, false ise yeniden açar.
+export async function setCommentsClosed(
+  token: string,
+  slug: string,
+  closed: boolean,
+): Promise<ArticleResult> {
+  try {
+    const response = await fetch(`${articlePath(slug)}/comment-lock`, {
+      method: closed ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    return { ok: true, article: readArticle(body) };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }

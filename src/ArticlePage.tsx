@@ -1,6 +1,18 @@
 import { useEffect, useState } from 'react';
+<<<<<<< HEAD
 import { Link, Navigate, useNavigate } from 'react-router';
 import { deleteArticle, fetchArticle, type Article, type ArticleLookup, type User } from './api';
+=======
+import { Link, useNavigate } from 'react-router';
+import {
+  deleteArticle,
+  fetchArticle,
+  setCommentsClosed,
+  type Article,
+  type ArticleLookup,
+  type User,
+} from './api';
+>>>>>>> origin/main
 import { Comments } from './Comments';
 import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
@@ -21,6 +33,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   });
   const [errors, setErrors] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
+  const [locking, setLocking] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -68,6 +81,19 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
       setErrors(result.errors);
       setDeleting(false);
     }
+  }
+
+  async function lockComments(token: string, closed: boolean) {
+    setErrors([]);
+    setLocking(true);
+    const result = await setCommentsClosed(token, slug, closed);
+    if (result.ok) {
+      const { commentsClosed } = result.article;
+      patchArticle((current) => ({ ...current, commentsClosed }));
+    } else {
+      setErrors(result.errors);
+    }
+    setLocking(false);
   }
 
   return (
@@ -127,6 +153,20 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                 >
                   Edit Article
                 </Link>{' '}
+                {!article.draft && (
+                  <>
+                    <button
+                      className="btn btn-sm btn-outline-secondary"
+                      type="button"
+                      disabled={locking}
+                      onClick={() =>
+                        lockComments(storedToken() ?? user.token, !article.commentsClosed)
+                      }
+                    >
+                      {article.commentsClosed ? 'Open Comments' : 'Close Comments'}
+                    </button>{' '}
+                  </>
+                )}
                 <button
                   className="btn btn-sm btn-outline-danger"
                   type="button"
@@ -166,6 +206,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             <Comments
               slug={slug}
               articleAuthor={author.username}
+              closed={article.commentsClosed}
               user={user}
               signedOut={signedOut}
             />
