@@ -124,7 +124,14 @@ export type ArticleList =
   | { status: 'error'; message: string };
 
 export async function fetchArticles(
-  query: { limit: number; offset: number; tag?: string; author?: string; favorited?: string },
+  query: {
+    limit: number;
+    offset: number;
+    tag?: string;
+    author?: string;
+    favorited?: string;
+    q?: string;
+  },
   token: string | null,
 ): Promise<ArticleList> {
   const params = new URLSearchParams({
@@ -134,6 +141,7 @@ export async function fetchArticles(
   if (query.tag !== undefined) params.set('tag', query.tag);
   if (query.author !== undefined) params.set('author', query.author);
   if (query.favorited !== undefined) params.set('favorited', query.favorited);
+  if (query.q !== undefined) params.set('q', query.q);
   return readArticleList(`/api/articles?${params}`, readInit(token));
 }
 

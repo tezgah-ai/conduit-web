@@ -10,6 +10,7 @@ import {
 } from './api';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
+import { SEARCH_MAX_LENGTH, SearchBox } from './SearchBox';
 import { storedToken, type Session } from './session';
 
 export const PAGE_SIZE = 20;
@@ -102,6 +103,7 @@ type FeedProps = {
   tag?: string;
   author?: string;
   favorited?: string;
+  q?: string;
   // true ise süzgeçler yerine oturumlu kullanıcının kişisel akışı alınır.
   following?: boolean;
   // true ise oturumlu kullanıcının taslakları alınır.
@@ -109,7 +111,7 @@ type FeedProps = {
 };
 
 // `key` süzgece ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
-export function Feed({ path, page, tag, author, favorited, following, drafts }: FeedProps) {
+export function Feed({ path, page, tag, author, favorited, q, following, drafts }: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
 
   // Cevap yalnızca favori alanları için kullanılır; kartın öteki verisi değişmez.
@@ -133,14 +135,14 @@ export function Feed({ path, page, tag, author, favorited, following, drafts }: 
       ? fetchDrafts(range, storedToken() ?? '')
       : following
         ? fetchFeed(range, storedToken() ?? '')
-        : fetchArticles({ ...range, tag, author, favorited }, storedToken());
+        : fetchArticles({ ...range, tag, author, favorited, q }, storedToken());
     request.then((result) => {
       if (active) setList(result);
     });
     return () => {
       active = false;
     };
-  }, [tag, author, favorited, following, drafts, page]);
+  }, [tag, author, favorited, q, following, drafts, page]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;
@@ -163,12 +165,17 @@ export function HomePage({ session }: { session: Session }) {
   const page = readPage(searchParams.get('page'));
   const [tags, setTags] = useState<string[]>([]);
   const signedIn = session.status === 'authenticated';
+  // Arama yalnızca ana sayfadadır ve Global Feed içinde yapılır. Boş metin aramasız sayılır.
+  const query = (searchParams.get('q') ?? '').slice(0, SEARCH_MAX_LENGTH);
+  const q = tag === undefined ? query.trim() || undefined : undefined;
   // Ziyaretçiye kişisel akış adresinde de Global Feed gösterilir.
   const following =
     tag === undefined &&
+    q === undefined &&
     searchParams.get('feed') === 'following' &&
     session.status !== 'unauthenticated';
-  const path = following ? FOLLOWING_PATH : tag === undefined ? '/' : tagPath(tag);
+  const homePath = q === undefined ? '/' : `/?${new URLSearchParams({ q })}`;
+  const path = following ? FOLLOWING_PATH : tag === undefined ? homePath : tagPath(tag);
 
   // Kişisel akış istenmişse oturum belli olmadan hiçbir liste gösterilmez.
   function renderList() {
@@ -176,9 +183,10 @@ export function HomePage({ session }: { session: Session }) {
     if (following && session.status === 'unavailable') return <p>İstek tamamlanamadı</p>;
     return (
       <Feed
-        key={JSON.stringify([following, tag, page])}
+        key={JSON.stringify([following, tag, q, page])}
         path={path}
         tag={tag}
+        q={q}
         following={following}
         page={page}
       />
@@ -206,6 +214,7 @@ export function HomePage({ session }: { session: Session }) {
       <div className="container page">
         <div className="row">
           <div className="col-md-9">
+            {tag === undefined && <SearchBox q={query} />}
             <div className="feed-toggle">
               <ul className="nav nav-pills outline-active">
                 {signedIn && (
