@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { setFollowing, type Profile } from './api';
+import { setFollowing, type Author, type Profile } from './api';
 import { storedToken } from './session';
 
 type Props = {
-  author: Profile;
+  author: Author;
   className: string;
-  onChange: (following: boolean) => void;
+  // Sunucunun döndürdüğü profil; yalnızca istek başarılıysa çağrılır.
+  onChange: (profile: Profile) => void;
   onErrors: (errors: string[]) => void;
 };
 
@@ -24,7 +25,7 @@ export function FollowButton({ author, className, onChange, onErrors }: Props) {
     setPending(true);
     const result = await setFollowing(token, author.username, !author.following);
     if (result.ok) {
-      onChange(result.profile.following);
+      onChange(result.profile);
     } else {
       onErrors(result.errors);
     }
