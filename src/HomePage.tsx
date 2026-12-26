@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { fetchArticles, fetchFeed, fetchTags, type ArticleList, type ArticlePreview } from './api';
+import {
+  fetchArticles,
+  fetchDrafts,
+  fetchFeed,
+  fetchTags,
+  type ArticleList,
+  type ArticlePreview,
+} from './api';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate } from './format';
 import { storedToken, type Session } from './session';
@@ -38,12 +45,14 @@ function ArticleCard({ article, onFavorite }: CardProps) {
           </Link>
           <span className="date">{formatDate(article.createdAt)}</span>
         </div>
-        <FavoriteButton
-          article={article}
-          className="pull-xs-right"
-          onChange={onFavorite}
-          onErrors={setErrors}
-        />
+        {!article.draft && (
+          <FavoriteButton
+            article={article}
+            className="pull-xs-right"
+            onChange={onFavorite}
+            onErrors={setErrors}
+          />
+        )}
       </div>
       {errors.length > 0 && (
         <ul className="error-messages">
@@ -94,10 +103,12 @@ type FeedProps = {
   favorited?: string;
   // true ise süzgeçler yerine oturumlu kullanıcının kişisel akışı alınır.
   following?: boolean;
+  // true ise oturumlu kullanıcının taslakları alınır.
+  drafts?: boolean;
 };
 
 // `key` süzgece ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
-export function Feed({ path, page, tag, author, favorited, following }: FeedProps) {
+export function Feed({ path, page, tag, author, favorited, following, drafts }: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
 
   // Cevap yalnızca favori alanları için kullanılır; kartın öteki verisi değişmez.
@@ -117,16 +128,18 @@ export function Feed({ path, page, tag, author, favorited, following }: FeedProp
   useEffect(() => {
     let active = true;
     const range = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE };
-    const request = following
-      ? fetchFeed(range, storedToken() ?? '')
-      : fetchArticles({ ...range, tag, author, favorited }, storedToken());
+    const request = drafts
+      ? fetchDrafts(range, storedToken() ?? '')
+      : following
+        ? fetchFeed(range, storedToken() ?? '')
+        : fetchArticles({ ...range, tag, author, favorited }, storedToken());
     request.then((result) => {
       if (active) setList(result);
     });
     return () => {
       active = false;
     };
-  }, [tag, author, favorited, following, page]);
+  }, [tag, author, favorited, following, drafts, page]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;

@@ -274,6 +274,7 @@ test('[add-articles#2.1] publishing sends POST /api/articles with the token and 
     description: dragon.description,
     body: dragon.body,
     tagList: ['dragons', 'training'],
+    draft: false,
   });
 });
 
