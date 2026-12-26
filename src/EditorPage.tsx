@@ -8,6 +8,7 @@ import {
   type ArticleLookup,
   type User,
 } from './api';
+import { fromLocalInput, toLocalInput } from './format';
 import { storedToken } from './session';
 
 type Props = {
@@ -15,12 +16,16 @@ type Props = {
   slug?: string;
 };
 
-// `draft` formda düzenlenmez; hangi düğmeye basıldığı belirler.
-type FormValues = Omit<ArticleInput, 'draft'>;
+// `draft` formda düzenlenmez; hangi düğmeye basıldığı belirler. `publishAt` ayrı tutulur.
+type FormValues = Omit<ArticleInput, 'draft' | 'publishAt'>;
+
+type Action = 'publish' | 'draft' | 'schedule';
 
 type FormProps = Props & {
   initial: FormValues;
-  // Yayımlanmış makale taslağa çevrilemez.
+  // Alanın açılış değeri (yerel saat); zamanlanmamış makalede boştur.
+  initialPublishAt?: string;
+  // Yayımlanmış makale taslağa çevrilemez ve zamanlanamaz.
   canSaveDraft: boolean;
 };
 
@@ -58,20 +63,22 @@ export function EditorPage({ user, slug }: Props) {
   if (article.author.username !== user.username) {
     return <Navigate to={`/article/${encodeURIComponent(article.slug)}`} replace />;
   }
-  const { title, description, body, tagList, draft } = article;
+  const { title, description, body, tagList, draft, publishAt } = article;
   return (
     <EditorForm
       user={user}
       slug={slug}
       initial={{ title, description, body, tagList }}
+      initialPublishAt={publishAt ? toLocalInput(publishAt) : ''}
       canSaveDraft={draft}
     />
   );
 }
 
-function EditorForm({ user, slug, initial, canSaveDraft }: FormProps) {
+function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }: FormProps) {
   const navigate = useNavigate();
   const [values, setValues] = useState(initial);
+  const [publishAt, setPublishAt] = useState(initialPublishAt);
   const [tag, setTag] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -102,17 +109,31 @@ function EditorForm({ user, slug, initial, canSaveDraft }: FormProps) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    save(false);
+    save('publish');
   }
 
-  async function save(draft: boolean) {
+  // Dokunulmayan alan gönderilmez: kayıtlı zaman (saniyesiyle) korunur.
+  function articleInput(action: Action): ArticleInput {
+    const input = { ...values, draft: action !== 'publish' };
+    const untouched = publishAt === initialPublishAt;
+    if (action === 'draft' && !untouched) {
+      return { ...input, publishAt: publishAt ? fromLocalInput(publishAt) : null };
+    }
+    // Zamanı olmayan bir zamanlama isteği boş değerle gider ve API'den hata alır.
+    if (action === 'schedule' && !(untouched && publishAt)) {
+      return { ...input, publishAt: fromLocalInput(publishAt) };
+    }
+    return input;
+  }
+
+  async function save(action: Action) {
     setErrors([]);
     setSaving(true);
     const token = storedToken() ?? user.token;
     const result =
       slug === undefined
-        ? await createArticle(token, { ...values, draft })
-        : await updateArticle(token, slug, { ...values, draft });
+        ? await createArticle(token, articleInput(action))
+        : await updateArticle(token, slug, articleInput(action));
     if (result.ok) {
       navigate(`/article/${encodeURIComponent(result.article.slug)}`);
     } else {
@@ -188,6 +209,20 @@ function EditorForm({ user, slug, initial, canSaveDraft }: FormProps) {
                   ))}
                 </div>
               </fieldset>
+              {canSaveDraft && (
+                <fieldset className="form-group">
+                  <input
+                    className="form-control"
+                    name="publishAt"
+                    type="datetime-local"
+                    aria-label="Publish at"
+                    value={publishAt}
+                    onChange={(event) => setPublishAt(event.target.value)}
+                    // Enter formu gönderip makaleyi hemen yayımlamamalı.
+                    onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
+                  />
+                </fieldset>
+              )}
               <button className="btn btn-lg pull-xs-right btn-primary" type="submit" disabled={saving}>
                 Publish Article
               </button>
@@ -196,9 +231,19 @@ function EditorForm({ user, slug, initial, canSaveDraft }: FormProps) {
                   className="btn btn-lg pull-xs-right btn-outline-primary"
                   type="button"
                   disabled={saving}
-                  onClick={() => save(true)}
+                  onClick={() => save('draft')}
                 >
                   Save Draft
+                </button>
+              )}
+              {canSaveDraft && (
+                <button
+                  className="btn btn-lg pull-xs-right btn-outline-primary"
+                  type="button"
+                  disabled={saving}
+                  onClick={() => save('schedule')}
+                >
+                  Schedule Article
                 </button>
               )}
             </form>

@@ -76,10 +76,15 @@ export type Article = {
   favorited: boolean;
   favoritesCount: number;
   draft: boolean;
+  // Zamanlanmamış ve yayımlanmış makalede `null`; UTC.
+  publishAt: string | null;
   author: { username: string; bio: string | null; image: string | null; following: boolean };
 };
 
-export type ArticleInput = Pick<Article, 'title' | 'description' | 'body' | 'tagList' | 'draft'>;
+// `publishAt` gönderilmezse zamanlama değişmez; `null` zamanlamayı iptal eder.
+export type ArticleInput = Pick<Article, 'title' | 'description' | 'body' | 'tagList' | 'draft'> & {
+  publishAt?: string | null;
+};
 
 export type ArticleLookup =
   | { status: 'ok'; article: Article }

@@ -4,7 +4,7 @@ import { deleteArticle, fetchArticle, type Article, type ArticleLookup, type Use
 import { Comments } from './Comments';
 import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
-import { formatDate } from './format';
+import { formatDate, formatSchedule } from './format';
 import { Markdown } from './Markdown';
 import { storedToken } from './session';
 
@@ -72,6 +72,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
         <div className="container">
           <h1>{article.title}</h1>
           {article.draft && <span className="tag-default tag-pill">Draft</span>}
+          {article.publishAt && <p>{formatSchedule(article.publishAt)}</p>}
           <div className="article-meta">
             <Link to={profilePath}>
               <img src={author.image || '/default-avatar.svg'} alt="" />
