@@ -283,6 +283,8 @@ export type Comment = {
   body: string;
   createdAt: string;
   updatedAt: string;
+  // Hiç düzenlenmemiş yorumda null.
+  editedAt: string | null;
   hidden: boolean;
   author: Article['author'];
 };
@@ -315,6 +317,27 @@ export async function createComment(
   try {
     const response = await fetch(commentsPath(slug), {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ comment: { body: text } }),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (typeof body?.comment?.id !== 'number') throw new Error('invalid body');
+    return { ok: true, comment: body.comment };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export async function updateComment(
+  token: string,
+  slug: string,
+  id: number,
+  text: string,
+): Promise<CommentResult> {
+  try {
+    const response = await fetch(`${commentsPath(slug)}/${id}`, {
+      method: 'PUT',
       headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
       body: JSON.stringify({ comment: { body: text } }),
     });
