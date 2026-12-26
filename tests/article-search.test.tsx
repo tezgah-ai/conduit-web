@@ -296,7 +296,7 @@ test('[add-article-search#2.3] searching does not add a history entry', async ()
 });
 
 test('[add-article-search#2.3] typing drops the page parameter', async () => {
-  withArticles(many(21));
+  withArticles(many(11));
   await openApp('/?page=2');
   await waitFor(() => expect(cardTitles()).toEqual(['Makale 1']));
 
@@ -383,10 +383,10 @@ test('[add-article-search#2.4] a search without results shows the empty feed mes
 
 test('[add-article-search#2.4] the page links keep the search text', async () => {
   const q = 'c# & d';
-  const articles = many(21).map((article) => ({ ...article, body: q }));
+  const articles = many(11).map((article) => ({ ...article, body: q }));
   withArticles([phoenix, ...articles]);
   await openApp(`/?q=${encodeURIComponent(q)}`);
-  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 20))));
+  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 10))));
 
   clickPage('2');
 
@@ -394,17 +394,17 @@ test('[add-article-search#2.4] the page links keep the search text', async () =>
   expect(addressParams().get('q')).toBe(q);
   expect(addressParams().get('page')).toBe('2');
   expect(lastListQuery().get('q')).toBe(q);
-  expect(lastListQuery().get('offset')).toBe('20');
+  expect(lastListQuery().get('offset')).toBe('10');
   expect(searchBox().value).toBe(q);
 
   clickPage('1');
 
-  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 20))));
+  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 10))));
   expect(addressParams().get('q')).toBe(q);
 });
 
 test('[add-article-search#2.4] changing the search text on page 2 shows the first page', async () => {
-  const articles = many(21);
+  const articles = many(11);
   articles[0] = { ...articles[0], title: 'Makale zebra' };
   withArticles(articles);
   await openApp('/?q=Makale&page=2');
