@@ -139,13 +139,21 @@ export type ArticleList =
   | { status: 'error'; message: string };
 
 export async function fetchArticles(
-  query: { limit: number; offset: number; tag?: string; author?: string; favorited?: string },
+  query: {
+    limit: number;
+    offset: number;
+    sort?: 'favorites';
+    tag?: string;
+    author?: string;
+    favorited?: string;
+  },
   token: string | null,
 ): Promise<ArticleList> {
   const params = new URLSearchParams({
     limit: String(query.limit),
     offset: String(query.offset),
   });
+  if (query.sort !== undefined) params.set('sort', query.sort);
   if (query.tag !== undefined) params.set('tag', query.tag);
   if (query.author !== undefined) params.set('author', query.author);
   if (query.favorited !== undefined) params.set('favorited', query.favorited);
