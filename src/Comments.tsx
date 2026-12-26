@@ -4,6 +4,7 @@ import {
   createComment,
   deleteComment,
   fetchComments,
+  setCommentHidden,
   type Comment,
   type CommentList,
   type User,
@@ -13,6 +14,8 @@ import { storedToken } from './session';
 
 type Props = {
   slug: string;
+  // Makalenin yazarı yorumları gizleyip yeniden açabilir.
+  articleAuthor: string;
   user: User | null;
   // Oturum henüz yüklenirken ya da alınamadığında ne form ne de giriş linkleri gösterilir.
   signedOut: boolean;
@@ -20,7 +23,7 @@ type Props = {
 
 const avatar = (image: string | null) => image || '/default-avatar.svg';
 
-export function Comments({ slug, user, signedOut }: Props) {
+export function Comments({ slug, articleAuthor, user, signedOut }: Props) {
   const [list, setList] = useState<CommentList | { status: 'loading' }>({ status: 'loading' });
   const [text, setText] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
@@ -28,7 +31,7 @@ export function Comments({ slug, user, signedOut }: Props) {
 
   useEffect(() => {
     let active = true;
-    fetchComments(slug).then((result) => {
+    fetchComments(slug, storedToken()).then((result) => {
       if (active) setList(result);
     });
     return () => {
@@ -65,6 +68,16 @@ export function Comments({ slug, user, signedOut }: Props) {
     const result = await deleteComment(token, slug, id);
     if (result.ok) {
       update((current) => current.filter((comment) => comment.id !== id));
+    } else {
+      setErrors(result.errors);
+    }
+  }
+
+  async function moderate(token: string, id: number, hidden: boolean) {
+    setErrors([]);
+    const result = await setCommentHidden(token, slug, id, hidden);
+    if (result.ok) {
+      update((current) => current.map((comment) => (comment.id === id ? result.comment : comment)));
     } else {
       setErrors(result.errors);
     }
@@ -125,6 +138,16 @@ export function Comments({ slug, user, signedOut }: Props) {
                   {author.username}
                 </Link>
                 <span className="date-posted">{formatDate(comment.createdAt)}</span>
+                {comment.hidden && <span className="tag-default tag-pill">Hidden</span>}
+                {user?.username === articleAuthor && (
+                  <button
+                    className="btn btn-sm btn-outline-secondary"
+                    type="button"
+                    onClick={() => moderate(storedToken() ?? user.token, comment.id, !comment.hidden)}
+                  >
+                    {comment.hidden ? 'Unhide' : 'Hide'}
+                  </button>
+                )}
                 {user?.username === author.username && (
                   <span className="mod-options">
                     {/* İkon fontu yüklenmediği için simgenin görünür bir karakteri vardır. */}

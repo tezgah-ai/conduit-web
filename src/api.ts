@@ -283,6 +283,7 @@ export type Comment = {
   body: string;
   createdAt: string;
   updatedAt: string;
+  hidden: boolean;
   author: Article['author'];
 };
 
@@ -294,9 +295,9 @@ export type CommentResult = { ok: true; comment: Comment } | { ok: false; errors
 
 const commentsPath = (slug: string) => `${articlePath(slug)}/comments`;
 
-export async function fetchComments(slug: string): Promise<CommentList> {
+export async function fetchComments(slug: string, token: string | null): Promise<CommentList> {
   try {
-    const response = await fetch(commentsPath(slug));
+    const response = await fetch(commentsPath(slug), readInit(token));
     if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
     const body = await response.json();
     if (!Array.isArray(body?.comments)) throw new Error('invalid body');
@@ -338,6 +339,27 @@ export async function deleteComment(
     });
     if (response.ok) return { ok: true };
     return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// `hidden` true ise yorumu gizler, false ise yeniden açar.
+export async function setCommentHidden(
+  token: string,
+  slug: string,
+  id: number,
+  hidden: boolean,
+): Promise<CommentResult> {
+  try {
+    const response = await fetch(`${commentsPath(slug)}/${id}/hide`, {
+      method: hidden ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (typeof body?.comment?.id !== 'number') throw new Error('invalid body');
+    return { ok: true, comment: body.comment };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }

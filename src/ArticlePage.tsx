@@ -153,7 +153,12 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
         {!article.draft && (
           <>
             <hr />
-            <Comments slug={slug} user={user} signedOut={signedOut} />
+            <Comments
+              slug={slug}
+              articleAuthor={author.username}
+              user={user}
+              signedOut={signedOut}
+            />
           </>
         )}
       </div>
