@@ -141,10 +141,17 @@ export async function fetchArticles(
   query: {
     limit: number;
     offset: number;
+<<<<<<< HEAD
     tag?: string;
     author?: string;
     favorited?: string;
     q?: string;
+=======
+    sort?: 'favorites';
+    tag?: string;
+    author?: string;
+    favorited?: string;
+>>>>>>> origin/main
   },
   token: string | null,
 ): Promise<ArticleList> {
@@ -152,6 +159,7 @@ export async function fetchArticles(
     limit: String(query.limit),
     offset: String(query.offset),
   });
+  if (query.sort !== undefined) params.set('sort', query.sort);
   if (query.tag !== undefined) params.set('tag', query.tag);
   if (query.author !== undefined) params.set('author', query.author);
   if (query.favorited !== undefined) params.set('favorited', query.favorited);
