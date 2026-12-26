@@ -17,6 +17,8 @@ type Props = {
   slug: string;
   // Makalenin yazarı yorumları gizleyip yeniden açabilir ve silebilir.
   articleAuthor: string;
+  // Kapalı makalede yorum formu ve giriş linkleri yerine bilgi metni gösterilir.
+  closed: boolean;
   user: User | null;
   // Oturum henüz yüklenirken ya da alınamadığında ne form ne de giriş linkleri gösterilir.
   signedOut: boolean;
@@ -66,7 +68,7 @@ function CommentEditor({ initialText, onSave, onCancel }: EditorProps) {
   );
 }
 
-export function Comments({ slug, articleAuthor, user, signedOut }: Props) {
+export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props) {
   const [list, setList] = useState<CommentList | { status: 'loading' }>({ status: 'loading' });
   const [text, setText] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
@@ -157,7 +159,8 @@ export function Comments({ slug, articleAuthor, user, signedOut }: Props) {
             ))}
           </ul>
         )}
-        {user && (
+        {closed && <p>Comments are closed</p>}
+        {!closed && user && (
           <form
             className="card comment-form"
             onSubmit={(event) => post(event, storedToken() ?? user.token)}
@@ -179,7 +182,7 @@ export function Comments({ slug, articleAuthor, user, signedOut }: Props) {
             </div>
           </form>
         )}
-        {signedOut && (
+        {!closed && signedOut && (
           <p>
             <Link to="/login">Sign in</Link> or <Link to="/register">sign up</Link> to add comments
             on this article.
