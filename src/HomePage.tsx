@@ -10,6 +10,7 @@ import {
 } from './api';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
+import { SEARCH_MAX_LENGTH, SearchBox } from './SearchBox';
 import { storedToken, type Session } from './session';
 
 export const PAGE_SIZE = 20;
@@ -113,6 +114,7 @@ type FeedProps = {
   tag?: string;
   author?: string;
   favorited?: string;
+  q?: string;
   // true ise süzgeçler yerine oturumlu kullanıcının kişisel akışı alınır.
   following?: boolean;
   // true ise oturumlu kullanıcının taslakları alınır.
@@ -128,6 +130,7 @@ export function Feed({
   tag,
   author,
   favorited,
+  q,
   following,
   drafts,
 }: FeedProps) {
@@ -154,14 +157,14 @@ export function Feed({
       ? fetchDrafts(range, storedToken() ?? '')
       : following
         ? fetchFeed(range, storedToken() ?? '')
-        : fetchArticles({ ...range, sort, tag, author, favorited }, storedToken());
+        : fetchArticles({ ...range, sort, tag, author, favorited, q }, storedToken());
     request.then((result) => {
       if (active) setList(result);
     });
     return () => {
       active = false;
     };
-  }, [sort, tag, author, favorited, following, drafts, page, pageSize]);
+  }, [sort, tag, author, favorited, q, following, drafts, page, pageSize]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;
@@ -184,18 +187,23 @@ export function HomePage({ session }: { session: Session }) {
   const page = readPage(searchParams.get('page'));
   const [tags, setTags] = useState<string[]>([]);
   const signedIn = session.status === 'authenticated';
+  // Arama yalnızca ana sayfadadır ve Global Feed içinde yapılır. Boş metin aramasız sayılır.
+  const query = (searchParams.get('q') ?? '').slice(0, SEARCH_MAX_LENGTH);
+  const q = tag === undefined ? query.trim() || undefined : undefined;
   // Ziyaretçiye kişisel akış adresinde de Global Feed gösterilir.
   const following =
     tag === undefined &&
+    q === undefined &&
     searchParams.get('feed') === 'following' &&
     session.status !== 'unauthenticated';
-  const popular = tag === undefined && searchParams.get('feed') === 'popular';
+  const popular = tag === undefined && q === undefined && searchParams.get('feed') === 'popular';
+  const homePath = q === undefined ? '/' : `/?${new URLSearchParams({ q })}`;
   const path = following
     ? FOLLOWING_PATH
     : popular
       ? POPULAR_PATH
       : tag === undefined
-        ? '/'
+        ? homePath
         : tagPath(tag);
 
   // Kişisel akış istenmişse oturum belli olmadan hiçbir liste gösterilmez.
@@ -204,11 +212,12 @@ export function HomePage({ session }: { session: Session }) {
     if (following && session.status === 'unavailable') return <p>İstek tamamlanamadı</p>;
     return (
       <Feed
-        key={JSON.stringify([following, popular, tag, page])}
+        key={JSON.stringify([following, popular, tag, q, page])}
         path={path}
         pageSize={HOME_PAGE_SIZE}
         sort={popular ? 'favorites' : undefined}
         tag={tag}
+        q={q}
         following={following}
         page={page}
       />
@@ -236,6 +245,7 @@ export function HomePage({ session }: { session: Session }) {
       <div className="container page">
         <div className="row">
           <div className="col-md-9">
+            {tag === undefined && <SearchBox q={query} />}
             <div className="feed-toggle">
               <ul className="nav nav-pills outline-active">
                 {signedIn && (
