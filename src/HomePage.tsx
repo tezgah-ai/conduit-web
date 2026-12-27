@@ -34,37 +34,49 @@ type CardProps = {
   onFavorite: (article: ArticlePreview) => void;
   // Yalnızca sabit makalenin öne alındığı listede true.
   showPinned?: boolean;
+<<<<<<< HEAD
   // Yalnızca okuma listesinde true.
   showProgress?: boolean;
 };
 
 function ArticleCard({ article, onFavorite, showPinned, showProgress }: CardProps) {
+=======
+  // true ise yazar satırı başlık ve açıklamanın altındadır.
+  authorBelow?: boolean;
+};
+
+function ArticleCard({ article, onFavorite, showPinned, authorBelow }: CardProps) {
+>>>>>>> origin/main
   const [errors, setErrors] = useState<string[]>([]);
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
 
+  const meta = (
+    <div className="article-meta">
+      <Link to={profilePath}>
+        <img src={avatarSrc(author)} alt="" />
+      </Link>
+      <div className="info">
+        <Link to={profilePath} className="author">
+          {author.username}
+        </Link>
+        <span className="date">{formatDate(article.createdAt)}</span>
+        {article.publishAt && <span className="date">{formatSchedule(article.publishAt)}</span>}
+      </div>
+      {!article.draft && (
+        <FavoriteButton
+          article={article}
+          className="pull-xs-right"
+          onChange={onFavorite}
+          onErrors={setErrors}
+        />
+      )}
+    </div>
+  );
+
   return (
     <div className="article-preview">
-      <div className="article-meta">
-        <Link to={profilePath}>
-          <img src={avatarSrc(author)} alt="" />
-        </Link>
-        <div className="info">
-          <Link to={profilePath} className="author">
-            {author.username}
-          </Link>
-          <span className="date">{formatDate(article.createdAt)}</span>
-          {article.publishAt && <span className="date">{formatSchedule(article.publishAt)}</span>}
-        </div>
-        {!article.draft && (
-          <FavoriteButton
-            article={article}
-            className="pull-xs-right"
-            onChange={onFavorite}
-            onErrors={setErrors}
-          />
-        )}
-      </div>
+      {!authorBelow && meta}
       {errors.length > 0 && (
         <ul className="error-messages">
           {errors.map((error) => (
@@ -90,6 +102,7 @@ function ArticleCard({ article, onFavorite, showPinned, showProgress }: CardProp
           ))}
         </ul>
       </Link>
+      {authorBelow && meta}
     </div>
   );
 }
@@ -132,6 +145,8 @@ type FeedProps = {
   emptyMessage?: string;
   // true ise `author` listesinde sabit makale üstte gelir ve işaretlenir.
   pinnedFirst?: boolean;
+  // true ise kartlarda yazar satırı başlığın altındadır.
+  authorBelow?: boolean;
 };
 
 // `key` süzgece ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
@@ -149,6 +164,7 @@ export function Feed({
   readLater,
   emptyMessage = 'Henüz makale yok.',
   pinnedFirst,
+  authorBelow,
 }: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
 
@@ -199,7 +215,11 @@ export function Feed({
           article={article}
           onFavorite={applyFavorite}
           showPinned={pinnedFirst}
+<<<<<<< HEAD
           showProgress={readLater}
+=======
+          authorBelow={authorBelow}
+>>>>>>> origin/main
           key={article.slug}
         />
       ))}
