@@ -2060,10 +2060,6 @@ footer > .container {
   vertical-align: bottom;
 }
 
-.nav-profile-label {
-  display: none;
-}
-
 @media (min-width: 900px) and (max-width: 991.98px) {
   .navbar > .container {
     max-width: 100%;
@@ -2140,14 +2136,6 @@ footer > .container {
     width: 22px;
     height: 22px;
     margin-right: 0;
-  }
-
-  .navbar-tabs .nav-username {
-    display: none;
-  }
-
-  .navbar-tabs .nav-profile-label {
-    display: inline;
   }
 
   .navbar-tabs .notification-count {

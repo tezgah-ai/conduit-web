@@ -108,9 +108,8 @@ export function Navbar({ session, unreadCount }: Props) {
                   to={`/profile/${encodeURIComponent(session.user.username)}`}
                 >
                   <img src={avatarSrc(session.user)} className="user-pic" alt="" />
-                  {/* Hangisinin görüneceğini stil dosyası seçer; gizli olan ada da girmez. */}
-                  <span className="nav-username">{session.user.username}</span>
-                  <span className="nav-profile-label">Profil</span>
+                  {/* Yalnızca görünen ad DOM'dadır: linkin metni de tek addır. */}
+                  {narrow ? 'Profil' : <span className="nav-username">{session.user.username}</span>}
                 </NavLink>
               </li>
             </>
