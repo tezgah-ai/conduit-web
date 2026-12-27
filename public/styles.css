@@ -960,8 +960,9 @@ fieldset[disabled] a.btn {
   border-radius: 0.5rem;
 }
 
+/* `inline` olursa float'lu `.page-link` yüzünden öğe boyutsuz kalır. */
 .page-item {
-  display: inline;
+  display: inline-block;
 }
 
 .page-item:first-child .page-link {
