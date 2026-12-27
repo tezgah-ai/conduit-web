@@ -7,6 +7,7 @@ import {
   fetchTags,
   type ArticleList,
   type ArticlePreview,
+  type PopularTag,
 } from './api';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
@@ -199,7 +200,7 @@ export function HomePage({ session }: { session: Session }) {
   const { tag } = useParams();
   const [searchParams] = useSearchParams();
   const page = readPage(searchParams.get('page'));
-  const [tags, setTags] = useState<string[]>([]);
+  const [tags, setTags] = useState<PopularTag[]>([]);
   const signedIn = session.status === 'authenticated';
   // Arama yalnızca ana sayfadadır ve Global Feed içinde yapılır. Boş metin aramasız sayılır.
   const query = (searchParams.get('q') ?? '').slice(0, SEARCH_MAX_LENGTH);
@@ -302,9 +303,9 @@ export function HomePage({ session }: { session: Session }) {
             <div className="sidebar">
               <p>Popular Tags</p>
               <div className="tag-list">
-                {tags.map((name) => (
+                {tags.map(({ name, count }) => (
                   <Link className="tag-pill tag-default" to={tagPath(name)} key={name}>
-                    {name}
+                    {count === undefined ? name : `${name} (${count})`}
                   </Link>
                 ))}
               </div>
