@@ -61,6 +61,17 @@ function addDeclaration(target: Map<string, Declaration>, text: string) {
 
 // Kısayolu tarayıcı gibi uzun adlarına açar; böylece sonradan gelen kısayol ya da uzun ad kazanır.
 function longhands(property: string, value: string): [string, string][] {
+  if (['border', 'border-top', 'border-bottom'].includes(property)) {
+    return borderLonghands(property, value);
+  }
+  if (property === 'border-color' || property === 'border-width') {
+    const [top = value, , bottom = top] = split(value.replace(/\s+/g, ' '), ' ');
+    const part = property.slice('border-'.length);
+    return [
+      [`border-top-${part}`, top],
+      [`border-bottom-${part}`, bottom],
+    ];
+  }
   if (!['margin', 'padding', 'border-radius', 'gap'].includes(property)) return [];
   const [first = value, second = first, third = first, fourth = second] = split(
     split(value, '/')[0].replace(/\s+/g, ' '),
@@ -77,6 +88,27 @@ function longhands(property: string, value: string): [string, string][] {
       ? ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map((c) => `border-${c}-radius`)
       : ['top', 'right', 'bottom', 'left'].map((side) => `${property}-${side}`);
   return [first, second, third, fourth].map((part, index) => [names[index], part]);
+}
+
+// `border`, `border-top` ve `border-bottom` kısayolunun üst ve alt çizgiye verdiği renk ve kalınlık.
+function borderLonghands(property: string, value: string): [string, string][] {
+  const style = /^(none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i;
+  const width = /^(-?[\d.]+(px|rem|em)?|thin|medium|thick|calc\(.*\))$/i;
+  const keyword = /^(inherit|initial|unset|revert)$/i.test(value);
+  const tokens = split(value.replace(/\s+/g, ' '), ' ');
+  const color = keyword
+    ? value
+    : (tokens.find((token) => !style.test(token) && !width.test(token)) ?? 'currentcolor');
+  const size = keyword
+    ? value
+    : tokens.some((token) => /^none$/i.test(token))
+      ? '0'
+      : (tokens.find((token) => width.test(token)) ?? 'medium');
+  const sides = property === 'border' ? ['top', 'bottom'] : [property.slice('border-'.length)];
+  return sides.flatMap((side): [string, string][] => [
+    [`border-${side}-color`, color],
+    [`border-${side}-width`, size],
+  ]);
 }
 
 function mediaMatches(query: string, width: number): boolean {
@@ -428,6 +460,12 @@ export function computedStyles(width = 1024) {
     return element.parentElement ? color(element.parentElement) : [0, 0, 0, 1];
   }
 
+  // Üst ya da alt çizginin rengi; bildirilmemişse ya da `currentcolor` ise yazı rengidir.
+  function borderColor(element: Element, side: 'top' | 'bottom'): Rgba {
+    const value = own(element, `border-${side}-color`);
+    return (value && parseColor(value)) || color(element);
+  }
+
   // Yerleşim olmadan bilinebilen sabit genişlik; yüzdeler ve `auto` 0 sayılır.
   function fixedWidth(element: Element, property: 'width' | 'min-width'): number {
     const value = own(element, property);
@@ -458,6 +496,7 @@ export function computedStyles(width = 1024) {
     background,
     visibleBackground,
     color,
+    borderColor,
     fixedWidth,
     length,
     displayed,
