@@ -4,25 +4,25 @@ import { postAuth, type User } from './api';
 
 const pages = {
   login: {
-    title: 'Giriş Yap',
+    title: 'Sign in',
     endpoint: '/api/users/login',
     otherPath: '/register',
-    otherText: 'Hesabınız yok mu?',
+    otherText: 'Need an account?',
     fields: ['email', 'password'],
   },
   register: {
-    title: 'Kayıt Ol',
+    title: 'Sign up',
     endpoint: '/api/users',
     otherPath: '/login',
-    otherText: 'Hesabınız var mı?',
+    otherText: 'Have an account?',
     fields: ['username', 'email', 'password'],
   },
 };
 
 const placeholders: Record<string, string> = {
-  username: 'Kullanıcı adı',
-  email: 'E-posta',
-  password: 'Şifre',
+  username: 'Username',
+  email: 'Email',
+  password: 'Password',
 };
 
 type Props = {
@@ -63,7 +63,7 @@ export function AuthPage({ mode, onSignIn }: Props) {
             </p>
             {passwordReset && (
               <p className="text-xs-center">
-                Şifreniz yenilendi. Yeni şifrenizle giriş yapın.
+                Your password has been reset. Sign in with your new password.
               </p>
             )}
             {errors.length > 0 && (
@@ -90,7 +90,7 @@ export function AuthPage({ mode, onSignIn }: Props) {
                   />
                 </fieldset>
               ))}
-              {mode === 'login' && <Link to="/forgot-password">Şifremi unuttum</Link>}
+              {mode === 'login' && <Link to="/forgot-password">Forgot password?</Link>}
               <button className="btn btn-lg btn-primary pull-xs-right" type="submit">
                 {page.title}
               </button>

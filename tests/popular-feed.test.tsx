@@ -257,14 +257,14 @@ test('[add-popular-feed#2.3] a visitor opens Most Favorited from the home page',
   withArticles([newer, older]);
   await openApp('/');
   await waitFor(() => expect(cardTitles()).toEqual(['Newer', 'Older']));
-  expect(tabNames()).toEqual(['Genel Akış', 'En Beğenilenler']);
+  expect(tabNames()).toEqual(['Global Feed', 'Most Favorited']);
   expect(lastQuery('GET /api/articles').has('sort')).toBe(false);
 
-  clickTab('En Beğenilenler');
+  clickTab('Most Favorited');
 
   await waitFor(() => expect(address()).toBe('/?feed=popular'));
   await waitFor(() => expect(cardTitles()).toEqual(['Older', 'Newer']));
-  expect(activeTabs()).toEqual(['En Beğenilenler']);
+  expect(activeTabs()).toEqual(['Most Favorited']);
   expect(lastQuery('GET /api/articles').get('sort')).toBe('favorites');
   expect(lastQuery('GET /api/articles').get('limit')).toBe('50');
   expect(lastQuery('GET /api/articles').get('offset')).toBe('0');
@@ -281,7 +281,7 @@ test('[add-popular-feed#2.3] the pages of Most Favorited have their own address'
   await waitFor(() => expect(address()).toBe('/?feed=popular&page=2'));
   await waitFor(() => expect(cardTitles()).toEqual(['Makale 51']));
   expect(activePages()).toEqual(['2']);
-  expect(activeTabs()).toEqual(['En Beğenilenler']);
+  expect(activeTabs()).toEqual(['Most Favorited']);
   expect(lastQuery('GET /api/articles').get('sort')).toBe('favorites');
   expect(lastQuery('GET /api/articles').get('offset')).toBe('50');
 });
@@ -292,7 +292,7 @@ test('[add-popular-feed#2.3] /?feed=popular&page=2 opens the second page directl
 
   await waitFor(() => expect(cardTitles()).toEqual(['Makale 51']));
   expect(activePages()).toEqual(['2']);
-  expect(activeTabs()).toEqual(['En Beğenilenler']);
+  expect(activeTabs()).toEqual(['Most Favorited']);
 });
 
 test('[add-popular-feed#2.3] a signed-in user finds Most Favorited after Global Feed', async () => {
@@ -301,10 +301,10 @@ test('[add-popular-feed#2.3] a signed-in user finds Most Favorited after Global 
   await openApp('/?feed=popular');
 
   await waitFor(() =>
-    expect(tabNames()).toEqual(['Akışım', 'Genel Akış', 'En Beğenilenler']),
+    expect(tabNames()).toEqual(['Your Feed', 'Global Feed', 'Most Favorited']),
   );
   await waitFor(() => expect(cardTitles()).toEqual(['Older', 'Newer']));
-  expect(activeTabs()).toEqual(['En Beğenilenler']);
+  expect(activeTabs()).toEqual(['Most Favorited']);
 });
 
 // 2.4: listede favori
@@ -314,7 +314,7 @@ test('[add-popular-feed#2.4] favoriting on Most Favorited updates the count but 
   withArticles([article('Newer', 0), article('Older', 1)]);
   signIn();
   await openApp('/?feed=popular');
-  await waitFor(() => expect(tabNames()).toContain('Akışım'));
+  await waitFor(() => expect(tabNames()).toContain('Your Feed'));
   await waitFor(() => expect(cardTitles()).toEqual(['Older', 'Newer']));
 
   fireEvent.click(cardButton('Newer')!);
@@ -339,11 +339,11 @@ test('[add-popular-feed#2.5] leaving page 2 of Most Favorited opens the first pa
   await openApp('/?feed=popular&page=2');
   await waitFor(() => expect(cardTitles()).toEqual(['Makale 51']));
 
-  clickTab('Genel Akış');
+  clickTab('Global Feed');
 
   await waitFor(() => expect(address()).toBe('/'));
   await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 50))));
-  expect(activeTabs()).toEqual(['Genel Akış']);
+  expect(activeTabs()).toEqual(['Global Feed']);
   expect(activePages()).toEqual(['1']);
   expect(lastQuery('GET /api/articles').has('sort')).toBe(false);
 });

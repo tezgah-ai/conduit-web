@@ -10,15 +10,15 @@ function NotificationItem({ notification }: { notification: Notification }) {
   const to = article
     ? `/article/${encodeURIComponent(article.slug)}`
     : `/profile/${encodeURIComponent(actor.username)}`;
-  const sentence = {
-    follow: `${actor.username} sizi takip etmeye başladı`,
-    comment: `${actor.username}, ${article?.title} makalesine yorum yaptı`,
-    favorite: `${actor.username}, ${article?.title} makalesini favorilerine ekledi`,
+  const action = {
+    follow: 'started following you',
+    comment: `commented on ${article?.title}`,
+    favorite: `favorited ${article?.title}`,
   }[type];
 
   return (
     <div className="article-preview notification-item">
-      <Link to={to}>{sentence}</Link>
+      <Link to={to}>{`${actor.username} ${action}`}</Link>
     </div>
   );
 }
@@ -45,7 +45,7 @@ function NotificationFeed({ page }: { page: number }) {
   return (
     <>
       {list.notifications.length === 0 && (
-        <div className="empty-notifications-message">Henüz bildirim yok.</div>
+        <div className="empty-notifications-message">No notifications are here... yet.</div>
       )}
       {list.notifications.map((notification) => (
         <NotificationItem notification={notification} key={notification.id} />
@@ -64,7 +64,7 @@ export function NotificationsPage() {
       <div className="container page">
         <div className="row">
           <div className="col-xs-12 col-md-10 offset-md-1">
-            <h1>Bildirimler</h1>
+            <h1>Notifications</h1>
             <NotificationFeed key={page} page={page} />
           </div>
         </div>

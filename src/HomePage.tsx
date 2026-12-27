@@ -69,11 +69,11 @@ function ArticleCard({ article, onFavorite, showPinned }: CardProps) {
           ))}
         </ul>
       )}
-      {showPinned && article.pinned && <span className="tag-default tag-pill">Sabitlendi</span>}
+      {showPinned && article.pinned && <span className="tag-default tag-pill">Pinned</span>}
       <Link to={`/article/${encodeURIComponent(article.slug)}`} className="preview-link">
         <h1>{article.title}</h1>
         <p>{article.description}</p>
-        <span>Devamını oku...</span>
+        <span>Read more...</span>
         <ul className="tag-list">
           {article.tagList.map((tag) => (
             <li className="tag-default tag-pill tag-outline" key={tag}>
@@ -182,7 +182,7 @@ export function Feed({
   return (
     <>
       {list.articles.length === 0 && (
-        <div className="empty-feed-message">Henüz makale yok.</div>
+        <div className="empty-feed-message">No articles are here... yet.</div>
       )}
       {list.articles.map((article) => (
         <ArticleCard
@@ -255,7 +255,7 @@ export function HomePage({ session }: { session: Session }) {
       <div className="banner">
         <div className="container">
           <h1 className="logo-font">conduit</h1>
-          <p>Bilginizi paylaşabileceğiniz bir yer.</p>
+          <p>A place to share your knowledge.</p>
         </div>
       </div>
       <div className="container page">
@@ -270,7 +270,7 @@ export function HomePage({ session }: { session: Session }) {
                       className={following ? 'nav-link active' : 'nav-link'}
                       to={FOLLOWING_PATH}
                     >
-                      Akışım
+                      Your Feed
                     </Link>
                   </li>
                 )}
@@ -281,12 +281,12 @@ export function HomePage({ session }: { session: Session }) {
                     }
                     to="/"
                   >
-                    Genel Akış
+                    Global Feed
                   </Link>
                 </li>
                 <li className="nav-item">
                   <Link className={popular ? 'nav-link active' : 'nav-link'} to={POPULAR_PATH}>
-                    En Beğenilenler
+                    Most Favorited
                   </Link>
                 </li>
                 {tag !== undefined && (
@@ -302,7 +302,7 @@ export function HomePage({ session }: { session: Session }) {
           </div>
           <div className="col-md-3">
             <div className="sidebar">
-              <p>Popüler Etiketler</p>
+              <p>Popular Tags</p>
               <div className="tag-list">
                 {tags.map(({ name, count }) => (
                   <Link className="tag-pill tag-default" to={tagPath(name)} key={name}>

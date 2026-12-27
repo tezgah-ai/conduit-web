@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 
-// `Link Kopyalandı` yazısının ekranda kaldığı süre.
+// `Link Copied` yazısının ekranda kaldığı süre.
 const COPIED_MS = 2000;
 
 export function CopyLinkButton({ slug }: { slug: string }) {
-  // Başarılı kopyalama sayısı; 0 ise `Linki Kopyala` gösterilir. Her artış süreyi baştan başlatır.
+  // Başarılı kopyalama sayısı; 0 ise `Copy Link` gösterilir. Her artış süreyi baştan başlatır.
   const [copies, setCopies] = useState(0);
   // Panoya yazılamadıysa elle kopyalanacak link.
   const [manualLink, setManualLink] = useState<string | null>(null);
@@ -31,13 +31,13 @@ export function CopyLinkButton({ slug }: { slug: string }) {
   return (
     <>
       <button className="btn btn-sm btn-outline-secondary" type="button" onClick={copy}>
-        {copies > 0 ? 'Link Kopyalandı' : 'Linki Kopyala'}
+        {copies > 0 ? 'Link Copied' : 'Copy Link'}
       </button>
       {manualLink !== null && (
         <input
           className="form-control"
           type="text"
-          aria-label="Makale linki"
+          aria-label="Article link"
           readOnly
           value={manualLink}
           onFocus={(event) => event.target.select()}

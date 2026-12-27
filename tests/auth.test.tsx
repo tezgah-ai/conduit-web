@@ -111,7 +111,7 @@ function fill(name: string, value: string) {
   fireEvent.change(input!, { target: { value } });
 }
 
-const press = (name: 'Giriş Yap' | 'Kayıt Ol') =>
+const press = (name: 'Sign in' | 'Sign up') =>
   fireEvent.click(screen.getByRole('button', { name }));
 
 function signedIn(user: User = jake) {
@@ -186,21 +186,21 @@ test('[add-auth#2.1] keeps the token when GET /api/user fails with a network err
 test('[add-auth#2.2] /register shows the sign up form', async () => {
   await openApp('/register');
 
-  expect(screen.getByRole('heading', { level: 1, name: 'Kayıt Ol' })).toBeTruthy();
+  expect(screen.getByRole('heading', { level: 1, name: 'Sign up' })).toBeTruthy();
   expect(document.querySelector('input[name="username"]')).not.toBeNull();
   expect(document.querySelector('input[name="email"]')).not.toBeNull();
   expect(document.querySelector('input[name="password"]')?.getAttribute('type')).toBe('password');
-  expect(screen.getByRole('button', { name: 'Kayıt Ol' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Sign up' })).toBeTruthy();
 });
 
 test('[add-auth#2.2] /login shows the sign in form', async () => {
   await openApp('/login');
 
-  expect(screen.getByRole('heading', { level: 1, name: 'Giriş Yap' })).toBeTruthy();
+  expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeTruthy();
   expect(document.querySelector('input[name="username"]')).toBeNull();
   expect(document.querySelector('input[name="email"]')).not.toBeNull();
   expect(document.querySelector('input[name="password"]')?.getAttribute('type')).toBe('password');
-  expect(screen.getByRole('button', { name: 'Giriş Yap' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
 });
 
 test('[add-auth#2.2] registering sends the form, stores the token and opens the home page', async () => {
@@ -211,7 +211,7 @@ test('[add-auth#2.2] registering sends the form, stores the token and opens the 
   fill('username', 'jake');
   fill('email', 'jake@jake.jake');
   fill('password', 'jakejake');
-  press('Kayıt Ol');
+  press('Sign up');
 
   await waitFor(() => expect(address()).toBe('/'));
   const [call] = callsTo('POST /api/users');
@@ -230,7 +230,7 @@ test('[add-auth#2.2] logging in sends the form, stores the token and opens the h
 
   fill('email', 'jake@jake.jake');
   fill('password', 'jakejake');
-  press('Giriş Yap');
+  press('Sign in');
 
   await waitFor(() => expect(address()).toBe('/'));
   const [call] = callsTo('POST /api/users/login');
@@ -242,7 +242,7 @@ test('[add-auth#2.2] logging in sends the form, stores the token and opens the h
   await waitFor(() => expect(navLinks()).toContainEqual({ text: 'jake', href: '/profile/jake' }));
 });
 
-test('[add-auth#2.2] each API error is listed in Turkish in its own item', async () => {
+test('[add-auth#2.2] each API error is listed as "<field> <message>" in its own item', async () => {
   on('POST /api/users', () =>
     json(422, {
       errors: { username: ["can't be blank"], email: ['is invalid', 'has already been taken'] },
@@ -250,14 +250,14 @@ test('[add-auth#2.2] each API error is listed in Turkish in its own item', async
   );
   await openApp('/register');
 
-  press('Kayıt Ol');
+  press('Sign up');
 
   await waitFor(() => expect(errorMessages()).toHaveLength(3));
   expect(errorMessages()).toEqual(
     expect.arrayContaining([
-      'Kullanıcı adı boş bırakılamaz',
-      'E-posta geçersiz',
-      'E-posta zaten kullanılıyor',
+      "username can't be blank",
+      'email is invalid',
+      'email has already been taken',
     ]),
   );
   expect(address()).toBe('/register');
@@ -270,9 +270,9 @@ test('[add-auth#2.2] the browser does not block submitting a malformed email', a
 
   fill('email', 'not-an-email');
   fill('password', 'jakejake');
-  press('Giriş Yap');
+  press('Sign in');
 
-  await waitFor(() => expect(errorMessages()).toEqual(['E-posta geçersiz']));
+  await waitFor(() => expect(errorMessages()).toEqual(['email is invalid']));
   expect(callsTo('POST /api/users/login')).toHaveLength(1);
 });
 
@@ -282,44 +282,44 @@ test('[add-auth#2.2] wrong credentials keep the visitor on /login without a toke
 
   fill('email', 'jake@jake.jake');
   fill('password', 'wrong');
-  press('Giriş Yap');
+  press('Sign in');
 
-  await waitFor(() => expect(errorMessages()).toEqual(['E-posta ya da şifre hatalı']));
+  await waitFor(() => expect(errorMessages()).toEqual(['credentials invalid']));
   expect(address()).toBe('/login');
   expect(localStorage.getItem('jwtToken')).toBeNull();
 });
 
 // 2.3: navbar
 
-test('[add-auth#2.3] a visitor sees Ana Sayfa, Giriş Yap and Kayıt Ol in the navbar', async () => {
+test('[add-auth#2.3] a visitor sees Home, Sign in and Sign up in the navbar', async () => {
   await openApp('/');
 
   await waitFor(() =>
     expect(navLinks()).toEqual(
       expect.arrayContaining([
-        { text: 'Ana Sayfa', href: '/' },
-        { text: 'Giriş Yap', href: '/login' },
-        { text: 'Kayıt Ol', href: '/register' },
+        { text: 'Home', href: '/' },
+        { text: 'Sign in', href: '/login' },
+        { text: 'Sign up', href: '/register' },
       ]),
     ),
   );
 });
 
-test('[add-auth#2.3] a signed in user sees Ana Sayfa and the username link in the navbar', async () => {
+test('[add-auth#2.3] a signed in user sees Home and the username link in the navbar', async () => {
   signedIn();
   await openApp('/');
 
   await waitFor(() => expect(navLinks()).toContainEqual({ text: 'jake', href: '/profile/jake' }));
-  expect(navLinks()).toContainEqual({ text: 'Ana Sayfa', href: '/' });
-  expect(navLinks().map((link) => link.text)).not.toContain('Giriş Yap');
-  expect(navLinks().map((link) => link.text)).not.toContain('Kayıt Ol');
+  expect(navLinks()).toContainEqual({ text: 'Home', href: '/' });
+  expect(navLinks().map((link) => link.text)).not.toContain('Sign in');
+  expect(navLinks().map((link) => link.text)).not.toContain('Sign up');
 });
 
 test('[add-auth#2.3] the footer keeps showing the API version next to the new navbar', async () => {
   await openApp('/login');
 
   expect(await screen.findByText('API 0.1.0')).toBeTruthy();
-  await waitFor(() => expect(navLinks()).toContainEqual({ text: 'Kayıt Ol', href: '/register' }));
+  await waitFor(() => expect(navLinks()).toContainEqual({ text: 'Sign up', href: '/register' }));
 });
 
 // 2.4: window.__conduit_debug__
@@ -348,7 +348,7 @@ test('[add-auth#2.4] the debug interface follows a login made from the form', as
 
   fill('email', 'jake@jake.jake');
   fill('password', 'jakejake');
-  press('Giriş Yap');
+  press('Sign in');
 
   await waitFor(() => expect(debug().getAuthState()).toBe('authenticated'));
   expect(debug().getToken()).toBe(jake.token);
@@ -365,7 +365,7 @@ test('[add-auth#2.5] a session created by registering survives a reload', async 
   fill('username', 'jake');
   fill('email', 'jake@jake.jake');
   fill('password', 'jakejake');
-  press('Kayıt Ol');
+  press('Sign up');
   await waitFor(() => expect(localStorage.getItem('jwtToken')).toBe(jake.token));
 
   cleanup();

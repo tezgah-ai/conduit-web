@@ -118,8 +118,8 @@ async function openArticle(path = `/article/${article.slug}`) {
   );
 }
 
-const copyButton = () => screen.queryByRole('button', { name: 'Linki Kopyala' });
-const copiedButton = () => screen.queryByRole('button', { name: 'Link Kopyalandı' });
+const copyButton = () => screen.queryByRole('button', { name: 'Copy Link' });
+const copiedButton = () => screen.queryByRole('button', { name: 'Link Copied' });
 
 async function findCopyButton() {
   await waitFor(() => expect(copyButton()).not.toBeNull());
@@ -180,7 +180,7 @@ test('[add-article-link-copy#1.1] a draft has no Copy Link button', async () => 
   article = { ...dragon, draft: true };
   await openArticle();
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Makaleyi Sil' })).not.toBeNull(),
+    expect(screen.queryByRole('button', { name: 'Delete Article' })).not.toBeNull(),
   );
 
   expect(copyButton()).toBeNull();
@@ -279,7 +279,7 @@ test.each([
   expect(field.readOnly).toBe(true);
   expect(field.disabled).toBe(false);
   expect(copiedButton()).toBeNull();
-  expect(document.querySelector('.article-page')!.textContent).not.toContain('Link Kopyalandı');
+  expect(document.querySelector('.article-page')!.textContent).not.toContain('Link Copied');
 });
 
 // 1.5: görevde sayılan davranışlar tek akışta
@@ -289,7 +289,7 @@ test('[add-article-link-copy#1.5] the author copies the link and the button text
   const writeText = workingClipboard();
   await openArticle();
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Makaleyi Sil' })).not.toBeNull(),
+    expect(screen.queryByRole('button', { name: 'Delete Article' })).not.toBeNull(),
   );
 
   await pressCopyWithFakeClock();

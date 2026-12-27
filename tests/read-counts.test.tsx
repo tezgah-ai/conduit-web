@@ -314,7 +314,7 @@ test('[add-read-count#2.2] a draft shows no reader count', async () => {
   article = { ...dragon, draft: true };
   await openArticle();
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Makaleyi Sil' })).not.toBeNull(),
+    expect(screen.queryByRole('button', { name: 'Delete Article' })).not.toBeNull(),
   );
   await settle();
 

@@ -55,7 +55,7 @@ const follows = (count: number): Notification[] =>
   );
 
 const followTexts = (from: number, to: number) =>
-  Array.from({ length: from - to + 1 }, (_, index) => `user${from - index} sizi takip etmeye başladı`);
+  Array.from({ length: from - to + 1 }, (_, index) => `user${from - index} started following you`);
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -157,7 +157,7 @@ const notificationsLink = () =>
 
 const homeLink = () =>
   Array.from(document.querySelectorAll('nav.navbar a')).find(
-    (link) => link.textContent?.trim() === 'Ana Sayfa',
+    (link) => link.textContent?.trim() === 'Home',
   )!;
 
 const badge = () => document.querySelector('.notification-count');
@@ -197,7 +197,7 @@ test('[add-notifications#2.1] the navbar shows the Notifications link and the un
   await openApp('/');
 
   await waitFor(() => expect(badgeText()).toBe('2'));
-  expect(notificationsLink()?.textContent).toContain('Bildirimler');
+  expect(notificationsLink()?.textContent).toContain('Notifications');
   const reads = callsTo('GET /api/notifications');
   expect(reads.at(-1)!.headers.get('Authorization')).toBe(`Token ${jake.token}`);
 });
@@ -253,9 +253,9 @@ test('[add-notifications#2.2] the page lists the notifications in API order with
 
   await waitFor(() =>
     expect(itemTexts()).toEqual([
-      `ali, ${dragon.title} makalesini favorilerine ekledi`,
-      `ayse, ${dragon.title} makalesine yorum yaptı`,
-      'anna sizi takip etmeye başladı',
+      `ali favorited ${dragon.title}`,
+      `ayse commented on ${dragon.title}`,
+      'anna started following you',
     ]),
   );
   expect(emptyMessage()).toBeNull();
@@ -361,7 +361,7 @@ test('[add-notifications#2.2] restoring the session keeps the /notifications add
 
   restore(json(200, { user: jake }));
 
-  await waitFor(() => expect(itemTexts()).toEqual(['anna sizi takip etmeye başladı']));
+  await waitFor(() => expect(itemTexts()).toEqual(['anna started following you']));
   expect(address()).toBe('/notifications');
 });
 

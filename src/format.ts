@@ -1,5 +1,5 @@
 export const formatDate = (value: string) =>
-  new Date(value).toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' });
+  new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -18,7 +18,7 @@ export function fromLocalInput(value: string): string {
 }
 
 export const formatSchedule = (value: string) =>
-  `Zamanlandı: ${toLocalInput(value).replace('T', ' ')}`;
+  `Scheduled for ${toLocalInput(value).replace('T', ' ')}`;
 
 // Dakikada 200 sözcükle, yukarı yuvarlanmış ve en az 1. Sözcük, boşluklarla ayrılan ve en az bir
 // harf ya da rakam içeren parçadır.

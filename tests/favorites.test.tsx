@@ -247,10 +247,10 @@ const cardButton = (article: Article) =>
     .find((card) => titleOf(card) === article.title)
     ?.querySelector('button');
 
-// Makale sayfasındaki düğmeler.
-const pageButtons = (name: 'Favorilere Ekle' | 'Favorilerden Çıkar') =>
+// Makale sayfasındaki düğmeler; büyük F "Unfavorite Article" metniyle eşleşmez.
+const pageButtons = (name: 'Favorite Article' | 'Unfavorite Article') =>
   Array.from(document.querySelectorAll('.article-page button')).filter((button) =>
-    (button.textContent ?? '').includes(name),
+    new RegExp(`\\b${name}\\b`).test(button.textContent ?? ''),
   );
 
 const look = (button: Element | null | undefined) => ({
@@ -272,12 +272,12 @@ async function press(button: () => Element | null | undefined) {
   fireEvent.click(button()!);
 }
 
-const tab = (name: 'Makaleler' | 'Favori Makaleler') =>
+const tab = (name: 'My Articles' | 'Favorited Articles') =>
   Array.from(document.querySelectorAll('.profile-page a')).find(
     (link) => link.textContent?.trim() === name,
   );
 
-const isActive = (name: 'Makaleler' | 'Favori Makaleler') =>
+const isActive = (name: 'My Articles' | 'Favorited Articles') =>
   tab(name)?.classList.contains('active');
 
 const userInfo = () => document.querySelector('.profile-page .user-info');
@@ -415,21 +415,21 @@ test('[add-favorites#2.3] cards on a profile page have the favorite button', asy
 test('[add-favorites#2.3] favoriting on the article page changes the text, class and count and survives a reload', async () => {
   withArticles([{ ...dragon, favoritesCount: 29 }]);
   await openSignedIn(anna, `/article/${dragon.slug}`);
-  await waitFor(() => expect(look(pageButtons('Favorilere Ekle')[0])).toEqual(plainLook(29)));
+  await waitFor(() => expect(look(pageButtons('Favorite Article')[0])).toEqual(plainLook(29)));
 
-  await press(() => pageButtons('Favorilere Ekle')[0]);
+  await press(() => pageButtons('Favorite Article')[0]);
 
   await waitFor(() =>
-    expect(look(pageButtons('Favorilerden Çıkar')[0])).toEqual(favoritedLook(30)),
+    expect(look(pageButtons('Unfavorite Article')[0])).toEqual(favoritedLook(30)),
   );
-  expect(pageButtons('Favorilere Ekle')).toHaveLength(0);
+  expect(pageButtons('Favorite Article')).toHaveLength(0);
   expect(address()).toBe(`/article/${dragon.slug}`);
 
   closeApp();
   await openSignedIn(anna, `/article/${dragon.slug}`);
 
   await waitFor(() =>
-    expect(look(pageButtons('Favorilerden Çıkar')[0])).toEqual(favoritedLook(30)),
+    expect(look(pageButtons('Unfavorite Article')[0])).toEqual(favoritedLook(30)),
   );
 });
 
@@ -437,17 +437,17 @@ test('[add-favorites#2.3] unfavoriting on the article page changes the button ba
   favorite(anna, dragon);
   await openSignedIn(anna, `/article/${dragon.slug}`);
 
-  await press(() => pageButtons('Favorilerden Çıkar')[0]);
+  await press(() => pageButtons('Unfavorite Article')[0]);
 
-  await waitFor(() => expect(look(pageButtons('Favorilere Ekle')[0])).toEqual(plainLook(0)));
-  expect(pageButtons('Favorilerden Çıkar')).toHaveLength(0);
+  await waitFor(() => expect(look(pageButtons('Favorite Article')[0])).toEqual(plainLook(0)));
+  expect(pageButtons('Unfavorite Article')).toHaveLength(0);
   expect(favorites.has(`${anna.token} ${dragon.slug}`)).toBe(false);
 });
 
-test('[add-favorites#2.3] a visitor pressing Favorilere Ekle is sent to /login', async () => {
+test('[add-favorites#2.3] a visitor pressing Favorite Article is sent to /login', async () => {
   await openApp(`/article/${dragon.slug}`);
 
-  await press(() => pageButtons('Favorilere Ekle')[0]);
+  await press(() => pageButtons('Favorite Article')[0]);
 
   await waitFor(() => expect(address()).toBe('/login'));
   expect(favoriteWrites()).toHaveLength(0);
@@ -455,16 +455,16 @@ test('[add-favorites#2.3] a visitor pressing Favorilere Ekle is sent to /login',
 
 test('[add-favorites#2.3] the article page offers the favorite button to readers but not to the author', async () => {
   await openSignedIn(anna, `/article/${dragon.slug}`);
-  await waitFor(() => expect(pageButtons('Favorilere Ekle').length).toBeGreaterThan(0));
+  await waitFor(() => expect(pageButtons('Favorite Article').length).toBeGreaterThan(0));
 
   closeApp();
   await openSignedIn(jakeUser, `/article/${dragon.slug}`);
   await waitFor(() =>
-    expect(screen.queryAllByRole('button', { name: 'Makaleyi Sil' }).length).toBeGreaterThan(0),
+    expect(screen.queryAllByRole('button', { name: 'Delete Article' }).length).toBeGreaterThan(0),
   );
 
-  expect(pageButtons('Favorilere Ekle')).toHaveLength(0);
-  expect(pageButtons('Favorilerden Çıkar')).toHaveLength(0);
+  expect(pageButtons('Favorite Article')).toHaveLength(0);
+  expect(pageButtons('Unfavorite Article')).toHaveLength(0);
 });
 
 // 2.4: profil sekmeleri ve /profile/:username/favorites
@@ -473,25 +473,25 @@ test('[add-favorites#2.4] the profile tabs move between own and favorited articl
   favorite(jakeUser, phoenix);
   await openApp('/profile/jake');
   await waitFor(() => expect(cardTitles()).toEqual([dragon.title]));
-  expect(isActive('Makaleler')).toBe(true);
-  expect(isActive('Favori Makaleler')).toBe(false);
-  expect(tab('Favori Makaleler')?.getAttribute('href')).toBe('/profile/jake/favorites');
+  expect(isActive('My Articles')).toBe(true);
+  expect(isActive('Favorited Articles')).toBe(false);
+  expect(tab('Favorited Articles')?.getAttribute('href')).toBe('/profile/jake/favorites');
 
-  fireEvent.click(tab('Favori Makaleler')!);
+  fireEvent.click(tab('Favorited Articles')!);
 
   await waitFor(() => expect(address()).toBe('/profile/jake/favorites'));
   await waitFor(() => expect(cardTitles()).toEqual([phoenix.title]));
-  await waitFor(() => expect(isActive('Favori Makaleler')).toBe(true));
-  expect(isActive('Makaleler')).toBe(false);
+  await waitFor(() => expect(isActive('Favorited Articles')).toBe(true));
+  expect(isActive('My Articles')).toBe(false);
   expect(userInfo()?.textContent).toContain('jake');
   expect(userInfo()?.textContent).toContain(jake.bio);
 
-  fireEvent.click(tab('Makaleler')!);
+  fireEvent.click(tab('My Articles')!);
 
   await waitFor(() => expect(address()).toBe('/profile/jake'));
   await waitFor(() => expect(cardTitles()).toEqual([dragon.title]));
-  expect(isActive('Makaleler')).toBe(true);
-  expect(isActive('Favori Makaleler')).toBe(false);
+  expect(isActive('My Articles')).toBe(true);
+  expect(isActive('Favorited Articles')).toBe(false);
 });
 
 test('[add-favorites#2.4] a user without favorites has the empty feed message', async () => {
@@ -501,10 +501,10 @@ test('[add-favorites#2.4] a user without favorites has the empty feed message', 
   expect(cards()).toHaveLength(0);
 });
 
-test('[add-favorites#2.4] the favorites page of a missing user shows "Profil bulunamadı"', async () => {
+test('[add-favorites#2.4] the favorites page of a missing user shows "Profile not found"', async () => {
   await openApp('/profile/nobody/favorites');
 
-  expect(await screen.findByText('Profil bulunamadı')).toBeTruthy();
+  expect(await screen.findByText('Profile not found')).toBeTruthy();
 });
 
 test('[add-favorites#2.4] the favorites page is paginated by 20', async () => {

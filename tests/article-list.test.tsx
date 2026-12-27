@@ -208,7 +208,7 @@ test('[add-article-list#2.2] the home page has an active Global Feed tab and the
   await openApp('/');
 
   await waitFor(() => expect(cardTitles()).toEqual([phoenix.title, dragon.title]));
-  expect(activeTabs()).toEqual(['Genel Akış']);
+  expect(activeTabs()).toEqual(['Global Feed']);
 });
 
 test('[add-article-list#2.2] a card shows the author, date, title, description and tags', async () => {

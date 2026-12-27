@@ -235,37 +235,37 @@ test('[add-personal-feed#2.2] a signed-in user sees Your Feed next to an active 
   await openApp('/');
 
   await waitFor(() =>
-    expect(tabNames()).toEqual(['Akışım', 'Genel Akış', 'En Beğenilenler']),
+    expect(tabNames()).toEqual(['Your Feed', 'Global Feed', 'Most Favorited']),
   );
-  expect(activeTabs()).toEqual(['Genel Akış']);
+  expect(activeTabs()).toEqual(['Global Feed']);
   await waitFor(() => expect(cardTitles()).toEqual([stranger.title, followed.title]));
 });
 
 test('[add-personal-feed#2.2] Your Feed disappears after logging out', async () => {
   signIn();
   await openApp('/');
-  await waitFor(() => expect(tabNames()).toContain('Akışım'));
+  await waitFor(() => expect(tabNames()).toContain('Your Feed'));
 
-  fireEvent.click(screen.getByRole('link', { name: 'Ayarlar' }));
-  fireEvent.click(await screen.findByRole('button', { name: /Çıkış Yap/ }));
-  await waitFor(() => expect(screen.queryByRole('link', { name: 'Ayarlar' })).toBeNull());
+  fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Or click here to logout/ }));
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull());
   fireEvent.click(screen.getByRole('link', { name: 'conduit' }));
 
-  await waitFor(() => expect(tabNames()).toEqual(['Genel Akış', 'En Beğenilenler']));
+  await waitFor(() => expect(tabNames()).toEqual(['Global Feed', 'Most Favorited']));
 });
 
 test('[add-personal-feed#2.2] the tag page has a Your Feed tab that opens the personal feed', async () => {
   signIn();
   await openApp('/tag/dragons');
   await waitFor(() =>
-    expect(tabNames()).toEqual(['Akışım', 'Genel Akış', 'En Beğenilenler', 'dragons']),
+    expect(tabNames()).toEqual(['Your Feed', 'Global Feed', 'Most Favorited', 'dragons']),
   );
   expect(activeTabs()).toEqual(['dragons']);
 
-  clickTab('Akışım');
+  clickTab('Your Feed');
 
   await waitFor(() => expect(address()).toBe('/?feed=following'));
-  await waitFor(() => expect(activeTabs()).toEqual(['Akışım']));
+  await waitFor(() => expect(activeTabs()).toEqual(['Your Feed']));
   await waitFor(() => expect(cardTitles()).toEqual([followed.title]));
 });
 
@@ -274,14 +274,14 @@ test('[add-personal-feed#2.2] the tag page has a Your Feed tab that opens the pe
 test('[add-personal-feed#2.3] clicking Your Feed shows only the followed articles', async () => {
   signIn();
   await openApp('/');
-  await waitFor(() => expect(tabNames()).toContain('Akışım'));
+  await waitFor(() => expect(tabNames()).toContain('Your Feed'));
   await waitFor(() => expect(cards()).toHaveLength(2));
 
-  clickTab('Akışım');
+  clickTab('Your Feed');
 
   await waitFor(() => expect(address()).toBe('/?feed=following'));
   await waitFor(() => expect(cardTitles()).toEqual([followed.title]));
-  expect(activeTabs()).toEqual(['Akışım']);
+  expect(activeTabs()).toEqual(['Your Feed']);
 });
 
 test('[add-personal-feed#2.3] /?feed=following shows the feed to a user and Global Feed to a visitor', async () => {
@@ -289,7 +289,7 @@ test('[add-personal-feed#2.3] /?feed=following shows the feed to a user and Glob
   await openApp('/?feed=following');
 
   await waitFor(() => expect(cardTitles()).toEqual([followed.title]));
-  expect(activeTabs()).toEqual(['Akışım']);
+  expect(activeTabs()).toEqual(['Your Feed']);
   expect(lastFeedCall().query.get('limit')).toBe('50');
   expect(lastFeedCall().query.get('offset') ?? '0').toBe('0');
 
@@ -298,8 +298,8 @@ test('[add-personal-feed#2.3] /?feed=following shows the feed to a user and Glob
   await openApp('/?feed=following');
 
   await waitFor(() => expect(cardTitles()).toEqual([stranger.title, followed.title]));
-  expect(tabNames()).toEqual(['Genel Akış', 'En Beğenilenler']);
-  expect(activeTabs()).toEqual(['Genel Akış']);
+  expect(tabNames()).toEqual(['Global Feed', 'Most Favorited']);
+  expect(activeTabs()).toEqual(['Global Feed']);
 });
 
 test('[add-personal-feed#2.3] no list is shown before the session is known', async () => {
@@ -331,8 +331,8 @@ test('[add-personal-feed#2.3] an expired token falls back to Global Feed only af
   await act(async () => answer(json(401, { errors: { token: ['is invalid'] } })));
 
   await waitFor(() => expect(cardTitles()).toEqual([stranger.title, followed.title]));
-  expect(tabNames()).toEqual(['Genel Akış', 'En Beğenilenler']);
-  expect(activeTabs()).toEqual(['Genel Akış']);
+  expect(tabNames()).toEqual(['Global Feed', 'Most Favorited']);
+  expect(activeTabs()).toEqual(['Global Feed']);
 });
 
 test('[add-personal-feed#2.3] an empty feed shows the empty feed message without cards', async () => {
@@ -356,13 +356,13 @@ test('[add-personal-feed#2.3] a failed feed request shows "İstek tamamlanamadı
 test('[add-personal-feed#2.3] Global Feed leads from the personal feed back to all articles', async () => {
   signIn();
   await openApp('/?feed=following');
-  await waitFor(() => expect(activeTabs()).toEqual(['Akışım']));
+  await waitFor(() => expect(activeTabs()).toEqual(['Your Feed']));
 
-  clickTab('Genel Akış');
+  clickTab('Global Feed');
 
   await waitFor(() => expect(address()).toBe('/'));
   await waitFor(() => expect(cardTitles()).toEqual([stranger.title, followed.title]));
-  expect(activeTabs()).toEqual(['Genel Akış']);
+  expect(activeTabs()).toEqual(['Global Feed']);
 });
 
 // 2.4: sayfalama
@@ -379,7 +379,7 @@ test('[add-personal-feed#2.4] the page buttons stay in the personal feed', async
   await waitFor(() => expect(address()).toBe('/?feed=following&page=2'));
   await waitFor(() => expect(cardTitles()).toEqual(['Makale 1']));
   expect(activePages()).toEqual(['2']);
-  expect(activeTabs()).toEqual(['Akışım']);
+  expect(activeTabs()).toEqual(['Your Feed']);
 
   clickPage('1');
 
@@ -395,6 +395,6 @@ test('[add-personal-feed#2.4] /?feed=following&page=2 opens the second page of t
 
   await waitFor(() => expect(cardTitles()).toEqual(['Makale 1']));
   expect(activePages()).toEqual(['2']);
-  expect(activeTabs()).toEqual(['Akışım']);
+  expect(activeTabs()).toEqual(['Your Feed']);
   expect(lastFeedCall().query.get('offset')).toBe('50');
 });

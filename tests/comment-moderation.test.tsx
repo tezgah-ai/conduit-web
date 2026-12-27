@@ -161,18 +161,18 @@ function cardOf(body: string) {
   return card!;
 }
 
-const button = (body: string, name: 'Gizle' | 'Göster') =>
+const button = (body: string, name: 'Hide' | 'Unhide') =>
   within(cardOf(body)).queryByRole('button', { name });
 
-const isMarkedHidden = (body: string) => cardOf(body).textContent!.includes('Gizli');
+const isMarkedHidden = (body: string) => cardOf(body).textContent!.includes('Hidden');
 
 const moderationButtons = () =>
-  within(document.body).queryAllByRole('button', { name: /^(Gizle|Göster)$/ });
+  within(document.body).queryAllByRole('button', { name: /^(Hide|Unhide)$/ });
 
 const errorMessages = () =>
   Array.from(document.querySelectorAll('ul.error-messages li'), (li) => li.textContent?.trim());
 
-async function press(body: string, name: 'Gizle' | 'Göster') {
+async function press(body: string, name: 'Hide' | 'Unhide') {
   await waitFor(() => expect(button(body, name)).not.toBeNull());
   fireEvent.click(button(body, name)!);
 }
@@ -194,7 +194,7 @@ test('[add-comment-moderation#2.1] Hide sends POST .../comments/:id/hide with th
   withComments([comment(7, 'anna yorumu', 'anna')]);
   await openArticle();
 
-  await press('anna yorumu', 'Gizle');
+  await press('anna yorumu', 'Hide');
 
   const route = `POST ${hidePath(7)}`;
   await waitFor(() => expect(callsTo(route)).toHaveLength(1));
@@ -206,7 +206,7 @@ test('[add-comment-moderation#2.1] Unhide sends DELETE .../comments/:id/hide wit
   withComments([comment(7, 'anna yorumu', 'anna', true)]);
   await openArticle();
 
-  await press('anna yorumu', 'Göster');
+  await press('anna yorumu', 'Unhide');
 
   const route = `DELETE ${hidePath(7)}`;
   await waitFor(() => expect(callsTo(route)).toHaveLength(1));
@@ -224,12 +224,12 @@ test('[add-comment-moderation#2.2] the article author gets Hide or Unhide on eve
   ]);
   await openArticle();
 
-  await waitFor(() => expect(button('gizli yorum', 'Göster')).not.toBeNull());
-  expect(button('gizli yorum', 'Gizle')).toBeNull();
+  await waitFor(() => expect(button('gizli yorum', 'Unhide')).not.toBeNull());
+  expect(button('gizli yorum', 'Hide')).toBeNull();
   expect(isMarkedHidden('gizli yorum')).toBe(true);
   for (const body of ['açık yorum', 'yazarın yorumu']) {
-    expect(button(body, 'Gizle')).not.toBeNull();
-    expect(button(body, 'Göster')).toBeNull();
+    expect(button(body, 'Hide')).not.toBeNull();
+    expect(button(body, 'Unhide')).toBeNull();
     expect(isMarkedHidden(body)).toBe(false);
   }
 });
@@ -260,12 +260,12 @@ test('[add-comment-moderation#2.2] Hide marks only that comment and turns into U
   withComments([comment(2, 'gizlenecek', 'anna'), comment(1, 'kalacak', 'anna')]);
   await openArticle();
 
-  await press('gizlenecek', 'Gizle');
+  await press('gizlenecek', 'Hide');
 
-  await waitFor(() => expect(button('gizlenecek', 'Göster')).not.toBeNull());
-  expect(button('gizlenecek', 'Gizle')).toBeNull();
+  await waitFor(() => expect(button('gizlenecek', 'Unhide')).not.toBeNull());
+  expect(button('gizlenecek', 'Hide')).toBeNull();
   expect(isMarkedHidden('gizlenecek')).toBe(true);
-  expect(button('kalacak', 'Gizle')).not.toBeNull();
+  expect(button('kalacak', 'Hide')).not.toBeNull();
   expect(isMarkedHidden('kalacak')).toBe(false);
 });
 
@@ -275,9 +275,9 @@ test('[add-comment-moderation#2.2] a rejected Hide lists the API error', async (
   on(`POST ${hidePath(7)}`, () => json(404, { errors: { comment: ['not found'] } }));
   await openArticle();
 
-  await press('silinmiş yorum', 'Gizle');
+  await press('silinmiş yorum', 'Hide');
 
-  await waitFor(() => expect(errorMessages()).toEqual(['Yorum bulunamadı']));
+  await waitFor(() => expect(errorMessages()).toEqual(['comment not found']));
 });
 
 test('[add-comment-moderation#2.2] a rejected Unhide lists the API error and stays hidden', async () => {
@@ -286,11 +286,11 @@ test('[add-comment-moderation#2.2] a rejected Unhide lists the API error and sta
   on(`DELETE ${hidePath(7)}`, () => json(403, { errors: { comment: ['forbidden'] } }));
   await openArticle();
 
-  await press('gizli yorum', 'Göster');
+  await press('gizli yorum', 'Unhide');
 
-  await waitFor(() => expect(errorMessages()).toEqual(['Bu yorum için yetkiniz yok']));
+  await waitFor(() => expect(errorMessages()).toEqual(['comment forbidden']));
   expect(isMarkedHidden('gizli yorum')).toBe(true);
-  expect(button('gizli yorum', 'Göster')).not.toBeNull();
+  expect(button('gizli yorum', 'Unhide')).not.toBeNull();
 });
 
 // add-author-comment-deletion 2.2: yazar gizli yorumu da sayfadan siler
@@ -317,11 +317,11 @@ test('[add-comment-moderation#2.3] a comment can be hidden and opened again on t
   withComments([comment(7, 'anna yorumu', 'anna')]);
   await openArticle();
 
-  await press('anna yorumu', 'Gizle');
+  await press('anna yorumu', 'Hide');
   await waitFor(() => expect(isMarkedHidden('anna yorumu')).toBe(true));
-  await press('anna yorumu', 'Göster');
+  await press('anna yorumu', 'Unhide');
 
-  await waitFor(() => expect(button('anna yorumu', 'Gizle')).not.toBeNull());
-  expect(button('anna yorumu', 'Göster')).toBeNull();
+  await waitFor(() => expect(button('anna yorumu', 'Hide')).not.toBeNull());
+  expect(button('anna yorumu', 'Unhide')).toBeNull();
   expect(isMarkedHidden('anna yorumu')).toBe(false);
 });
