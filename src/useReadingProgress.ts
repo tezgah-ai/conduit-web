@@ -11,7 +11,9 @@ const REPORT_DELAY = 1000;
 function whenImagesLoaded(content: HTMLElement, ready: () => void): () => void {
   const failed = new Set<EventTarget>();
   let done = false;
+  let first: number | undefined;
   function stop() {
+    window.clearTimeout(first);
     content.removeEventListener('load', check, true);
     content.removeEventListener('error', fail, true);
   }
@@ -29,7 +31,8 @@ function whenImagesLoaded(content: HTMLElement, ready: () => void): () => void {
   // Görsellerin `load` ve `error` olayları yukarı çıkmaz: capture aşamasında dinlenir.
   content.addEventListener('load', check, true);
   content.addEventListener('error', fail, true);
-  check();
+  // İlk bakış bir tur sonradır: gövdenin üstüne sonradan çizilen `İçindekiler` de yerleşmiş olur.
+  first = window.setTimeout(check);
   return stop;
 }
 

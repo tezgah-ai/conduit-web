@@ -26,11 +26,8 @@ import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
 import { readerId } from './readerId';
 import { storedToken } from './session';
-<<<<<<< HEAD
-import { useReportProgress, useResume } from './useReadingProgress';
-=======
 import { TableOfContents } from './TableOfContents';
->>>>>>> origin/main
+import { useReportProgress, useResume } from './useReadingProgress';
 
 type Props = {
   slug: string;
