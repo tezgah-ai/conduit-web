@@ -119,7 +119,7 @@ beforeEach(() => {
   on('GET /api/tags', () => json(200, { tags: [] }));
   on('GET /api/articles', () => json(200, { articles: [], articlesCount: 0 }));
   on('GET /api/articles/feed', () => json(200, { articles: [], articlesCount: 0 }));
-  on(`GET ${articlePath}/read-count`, () => json(200, { readCount: 7 }));
+  on(`GET ${articlePath}/reads`, () => json(200, { readCount: 7 }));
   withArticle();
   localStorage.clear();
   vi.stubGlobal('fetch', vi.fn(fakeFetch));
