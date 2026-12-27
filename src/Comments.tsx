@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import {
   createComment,
+  createReply,
   deleteComment,
   fetchComments,
   setCommentHidden,
@@ -67,6 +68,47 @@ function CommentEditor({ initialText, onSave, onCancel }: EditorProps) {
   );
 }
 
+type ReplyFormProps = {
+  // Cevap kaydedilirse formu üst bileşen kapatır; reddedilirse metin korunur.
+  onSend: (text: string) => Promise<void>;
+  onCancel: () => void;
+};
+
+function ReplyForm({ onSend, onCancel }: ReplyFormProps) {
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    setSending(true);
+    await onSend(draft);
+    setSending(false);
+  }
+
+  return (
+    <form className="reply-form" onSubmit={send}>
+      <textarea
+        className="form-control"
+        placeholder="Cevap yazın..."
+        rows={3}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+      />
+      <button className="btn btn-sm btn-primary" type="submit" disabled={sending}>
+        Cevabı Gönder
+      </button>{' '}
+      <button
+        className="btn btn-sm btn-outline-secondary"
+        type="button"
+        disabled={sending}
+        onClick={onCancel}
+      >
+        Vazgeç
+      </button>
+    </form>
+  );
+}
+
 export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props) {
   const [list, setList] = useState<CommentList | { status: 'loading' }>({ status: 'loading' });
   const [text, setText] = useState('');
@@ -74,6 +116,8 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
   const [posting, setPosting] = useState(false);
   // Düzenlemeye açık yorumların id'leri.
   const [editing, setEditing] = useState<number[]>([]);
+  // Cevap formu açık olan yorumların id'leri.
+  const [replying, setReplying] = useState<number[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -113,7 +157,12 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
     setErrors([]);
     const result = await deleteComment(token, slug, id);
     if (result.ok) {
-      update((current) => current.filter((comment) => comment.id !== id));
+      // Silinen yorumun cevapları kalır ve API'deki gibi üst yorumsuz olur.
+      update((current) =>
+        current
+          .filter((comment) => comment.id !== id)
+          .map((comment) => (comment.parentId === id ? { ...comment, parentId: null } : comment)),
+      );
     } else {
       setErrors(result.errors);
     }
@@ -147,6 +196,125 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
       setErrors(result.errors);
     }
   }
+
+  const openReply = (id: number) =>
+    setReplying((current) => (current.includes(id) ? current : [...current, id]));
+
+  const closeReply = (id: number) =>
+    setReplying((current) => current.filter((item) => item !== id));
+
+  async function reply(token: string, parentId: number, body: string) {
+    setErrors([]);
+    const result = await createReply(token, slug, parentId, body);
+    if (result.ok) {
+      // Liste en yeniden eskiye sıralı kalır.
+      update((current) => [result.comment, ...current]);
+      closeReply(parentId);
+    } else {
+      setErrors(result.errors);
+    }
+  }
+
+  function cancelReply(id: number) {
+    setErrors([]);
+    closeReply(id);
+  }
+
+  function renderCard(comment: Comment, nested: boolean) {
+    const { author } = comment;
+    const profilePath = `/profile/${encodeURIComponent(author.username)}`;
+    return (
+      <div className={nested ? 'card comment-reply' : 'card'} key={comment.id}>
+        {user?.username === author.username && editing.includes(comment.id) ? (
+          <CommentEditor
+            initialText={comment.body}
+            onSave={(body) => save(storedToken() ?? user.token, comment.id, body)}
+            onCancel={() => cancel(comment.id)}
+          />
+        ) : (
+          <div className="card-block">
+            <p className="card-text">{comment.body}</p>
+          </div>
+        )}
+        <div className="card-footer">
+          <Link to={profilePath} className="comment-author">
+            <img src={avatarSrc(author)} className="comment-author-img" alt="" />
+          </Link>{' '}
+          <Link to={profilePath} className="comment-author">
+            {author.username}
+          </Link>
+          <span className="date-posted">{formatDate(comment.createdAt)}</span>
+          {comment.editedAt && <span className="date-posted">Düzenlendi</span>}
+          {comment.hidden && <span className="tag-default tag-pill">Gizli</span>}
+          {/* Üst yorumu görünmeyen cevap da cevaptır; ona cevap yazılamaz. */}
+          {!closed && user && comment.parentId == null && (
+            <button
+              className="btn btn-sm btn-outline-secondary"
+              type="button"
+              onClick={() => openReply(comment.id)}
+            >
+              Cevapla
+            </button>
+          )}
+          {user?.username === articleAuthor && (
+            <button
+              className="btn btn-sm btn-outline-secondary"
+              type="button"
+              onClick={() => moderate(storedToken() ?? user.token, comment.id, !comment.hidden)}
+            >
+              {comment.hidden ? 'Göster' : 'Gizle'}
+            </button>
+          )}
+          {user?.username === author.username && !editing.includes(comment.id) && (
+            <button
+              className="btn btn-sm btn-outline-secondary"
+              type="button"
+              onClick={() => setEditing((current) => [...current, comment.id])}
+            >
+              Düzenle
+            </button>
+          )}
+          {(user?.username === author.username || user?.username === articleAuthor) && (
+            <span className="mod-options">
+              {/* İkon fontu yüklenmediği için simgenin görünür bir karakteri vardır. */}
+              <i
+                className="ion-trash-a"
+                role="button"
+                tabIndex={0}
+                aria-label="Yorumu sil"
+                onClick={() => remove(storedToken() ?? user.token, comment.id)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') remove(storedToken() ?? user.token, comment.id);
+                }}
+              >
+                🗑
+              </i>
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Üst yorumu listede olmayan (silinmiş ya da görünmeyen) cevap üst düzeyde gösterilir.
+  const listed = new Set(comments.map((comment) => comment.id));
+  const thread = comments
+    .filter((comment) => comment.parentId == null || !listed.has(comment.parentId))
+    .flatMap((comment) => [
+      renderCard(comment, false),
+      // Cevaplar eskiden yeniye gösterilir.
+      ...comments
+        .filter((item) => item.parentId === comment.id)
+        .reverse()
+        .map((item) => renderCard(item, true)),
+      !closed && user && replying.includes(comment.id) && (
+        <ReplyForm
+          key={`reply-${comment.id}`}
+          onSend={(body) => reply(storedToken() ?? user.token, comment.id, body)}
+          onCancel={() => cancelReply(comment.id)}
+        />
+      ),
+    ]);
 
   return (
     <div className="row">
@@ -188,71 +356,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
           </p>
         )}
         {list.status === 'error' && <p>{list.message}</p>}
-        {comments.map((comment) => {
-          const { author } = comment;
-          const profilePath = `/profile/${encodeURIComponent(author.username)}`;
-          return (
-            <div className="card" key={comment.id}>
-              {user?.username === author.username && editing.includes(comment.id) ? (
-                <CommentEditor
-                  initialText={comment.body}
-                  onSave={(body) => save(storedToken() ?? user.token, comment.id, body)}
-                  onCancel={() => cancel(comment.id)}
-                />
-              ) : (
-                <div className="card-block">
-                  <p className="card-text">{comment.body}</p>
-                </div>
-              )}
-              <div className="card-footer">
-                <Link to={profilePath} className="comment-author">
-                  <img src={avatarSrc(author)} className="comment-author-img" alt="" />
-                </Link>{' '}
-                <Link to={profilePath} className="comment-author">
-                  {author.username}
-                </Link>
-                <span className="date-posted">{formatDate(comment.createdAt)}</span>
-                {comment.editedAt && <span className="date-posted">Düzenlendi</span>}
-                {comment.hidden && <span className="tag-default tag-pill">Gizli</span>}
-                {user?.username === articleAuthor && (
-                  <button
-                    className="btn btn-sm btn-outline-secondary"
-                    type="button"
-                    onClick={() => moderate(storedToken() ?? user.token, comment.id, !comment.hidden)}
-                  >
-                    {comment.hidden ? 'Göster' : 'Gizle'}
-                  </button>
-                )}
-                {user?.username === author.username && !editing.includes(comment.id) && (
-                  <button
-                    className="btn btn-sm btn-outline-secondary"
-                    type="button"
-                    onClick={() => setEditing((current) => [...current, comment.id])}
-                  >
-                    Düzenle
-                  </button>
-                )}
-                {(user?.username === author.username || user?.username === articleAuthor) && (
-                  <span className="mod-options">
-                    {/* İkon fontu yüklenmediği için simgenin görünür bir karakteri vardır. */}
-                    <i
-                      className="ion-trash-a"
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Yorumu sil"
-                      onClick={() => remove(storedToken() ?? user.token, comment.id)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') remove(storedToken() ?? user.token, comment.id);
-                      }}
-                    >
-                      🗑
-                    </i>
-                  </span>
-                )}
-              </div>
-            </div>
-          );
-        })}
+        {thread}
       </div>
     </div>
   );
