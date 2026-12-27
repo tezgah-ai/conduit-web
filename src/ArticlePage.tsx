@@ -19,6 +19,7 @@ import { FollowButton } from './FollowButton';
 import { formatDate, formatSchedule, readingMinutes } from './format';
 import { Markdown } from './Markdown';
 import { ReadLaterButton } from './ReadLaterButton';
+import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
 import { readerId } from './readerId';
 import { storedToken } from './session';
@@ -39,6 +40,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [locking, setLocking] = useState(false);
   const [pinning, setPinning] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -147,7 +149,12 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
 
   return (
     <div className="article-page">
+<<<<<<< HEAD
       <div className="banner" style={{ position: 'relative' }}>
+=======
+      <ReadingLine contentRef={contentRef} />
+      <div className="banner">
+>>>>>>> origin/main
         <div className="container">
           {/* Akışın dışındadır: kaldırılınca okunan metin yerinden oynamaz. */}
           {resume && (
