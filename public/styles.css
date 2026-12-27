@@ -1664,13 +1664,6 @@ footer > .container {
   margin-bottom: 0.5rem;
 }
 
-<<<<<<< HEAD
-.profile-page .user-info .action-btn {
-  float: right;
-  color: var(--text-muted);
-  border: 1px solid var(--text-muted);
-  margin: 0 0 8px 8px;
-=======
 .profile-page .user-info .error-messages {
   color: var(--ct);
 }
@@ -1713,7 +1706,6 @@ footer > .container {
 .profile-page .user-info .btn.action-btn:focus-visible {
   outline: 2px solid var(--ct);
   outline-offset: 2px;
->>>>>>> origin/main
 }
 
 .profile-page .articles-toggle {
