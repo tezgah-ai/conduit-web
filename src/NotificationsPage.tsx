@@ -14,6 +14,7 @@ function NotificationItem({ notification }: { notification: Notification }) {
     follow: `${actor.username} sizi takip etmeye başladı`,
     comment: `${actor.username}, ${article?.title} makalesine yorum yaptı`,
     favorite: `${actor.username}, ${article?.title} makalesini favorilerine ekledi`,
+    mention: `${actor.username}, ${article?.title} makalesindeki bir yorumda sizden bahsetti`,
   }[type];
 
   return (
