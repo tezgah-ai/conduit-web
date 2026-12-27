@@ -61,7 +61,7 @@ function addDeclaration(target: Map<string, Declaration>, text: string) {
 
 // Kısayolu tarayıcı gibi uzun adlarına açar; böylece sonradan gelen kısayol ya da uzun ad kazanır.
 function longhands(property: string, value: string): [string, string][] {
-  if (!['margin', 'padding', 'border-radius', 'gap'].includes(property)) return [];
+  if (!['margin', 'padding', 'border-radius', 'gap', 'overflow'].includes(property)) return [];
   const [first = value, second = first, third = first, fourth = second] = split(
     split(value, '/')[0].replace(/\s+/g, ' '),
     ' ',
@@ -72,6 +72,12 @@ function longhands(property: string, value: string): [string, string][] {
       ['column-gap', second],
     ];
   }
+  if (property === 'overflow') {
+    return [
+      ['overflow-x', first],
+      ['overflow-y', second],
+    ];
+  }
   const names =
     property === 'border-radius'
       ? ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map((c) => `border-${c}-radius`)
@@ -79,20 +85,28 @@ function longhands(property: string, value: string): [string, string][] {
   return [first, second, third, fourth].map((part, index) => [names[index], part]);
 }
 
-function mediaMatches(query: string, width: number): boolean {
-  return split(query, ',').some((alternative) =>
-    alternative.split(/\band\b/i).every((part) => {
-      const text = part.trim().toLowerCase();
-      if (text === '' || text === 'screen' || text === 'all' || text === 'only screen') return true;
-      const match = /^\(\s*(min|max)-width\s*:\s*([\d.]+)(px|rem|em)\s*\)$/.exec(text);
-      if (!match) return false;
-      const limit = Number(match[2]) * (match[3] === 'px' ? 1 : 16);
-      return match[1] === 'min' ? width >= limit : width <= limit;
-    }),
-  );
+export type Media = 'screen' | 'print';
+
+function mediaMatches(query: string, width: number, media: Media): boolean {
+  return split(query, ',').some((alternative) => {
+    const negated = /^\s*not\s+/i.test(alternative);
+    const matches = alternative
+      .replace(/^\s*not\s+/i, '')
+      .split(/\band\b/i)
+      .every((part) => {
+        const text = part.trim().toLowerCase().replace(/^only\s+/, '');
+        if (text === '' || text === 'all') return true;
+        if (text === 'screen' || text === 'print') return text === media;
+        const match = /^\(\s*(min|max)-width\s*:\s*([\d.]+)(px|rem|em)\s*\)$/.exec(text);
+        if (!match) return false;
+        const limit = Number(match[2]) * (match[3] === 'px' ? 1 : 16);
+        return match[1] === 'min' ? width >= limit : width <= limit;
+      });
+    return matches !== negated;
+  });
 }
 
-function parseRules(css: string, width: number): Rule[] {
+function parseRules(css: string, width: number, media: Media): Rule[] {
   const rules: Rule[] = [];
   const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
   let index = 0;
@@ -126,8 +140,10 @@ function parseRules(css: string, width: number): Rule[] {
         const prelude = buffer.trim();
         buffer = '';
         if (prelude.startsWith('@')) {
-          const media = /^@media\s+([\s\S]+)$/i.exec(prelude);
-          const applies = media ? mediaMatches(media[1], width) : /^@(supports|layer)\b/i.test(prelude);
+          const query = /^@media\s+([\s\S]+)$/i.exec(prelude);
+          const applies = query
+            ? mediaMatches(query[1], width, media)
+            : /^@(supports|layer)\b/i.test(prelude);
           let inner: Map<string, Declaration> | null = null;
           if (selectors.length) {
             inner = new Map();
@@ -288,12 +304,12 @@ export function contrast(first: Rgba, second: Rgba): number {
 export const rgb = ([r, g, b]: Rgba) => `rgb(${r}, ${g}, ${b})`;
 
 // DOM'un o anki hali için hesaplayıcı döner; DOM değişince yeniden çağrılmalıdır.
-export function computedStyles(width = 1024) {
+export function computedStyles(width = 1024, media: Media = 'screen') {
   const css = [
     readFileSync('public/styles.css', 'utf8'),
     ...Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? ''),
   ].join('\n');
-  const rules = parseRules(css, width);
+  const rules = parseRules(css, width, media);
   const cache = new Map<Element, Map<string, string>>();
 
   function cascaded(element: Element): Map<string, string> {
