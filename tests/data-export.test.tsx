@@ -41,6 +41,7 @@ const exportBody = {
   followers: [],
   notifications: [],
   readArticles: [],
+  readLaterArticles: [{ slug: 'sonra-okunacak', title: 'Sonra okunacak' }],
   pinnedArticle: null,
 };
 
