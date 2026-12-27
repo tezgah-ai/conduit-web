@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { pageReady } from './page-ready';
 
 type ApiCall = { method: string; path: string; body: string };
 
@@ -106,6 +107,7 @@ async function openApp(path: string) {
       <LocationProbe />
     </MemoryRouter>,
   );
+  await pageReady();
 }
 
 const address = () => screen.getByTestId('location').textContent;

@@ -1,7 +1,11 @@
 import { Link, NavLink, useLocation } from 'react-router';
 import { avatarSrc } from './avatar';
+<<<<<<< HEAD
 import { hasBottomBar, useBottomBarHidden, useNarrowScreen } from './bottomBar';
 import { READING_LIST_PATH } from './ReadingListPage';
+=======
+import { READING_LIST_PATH } from './paths';
+>>>>>>> origin/main
 import type { Session } from './session';
 import { useTheme } from './theme';
 

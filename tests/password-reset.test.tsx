@@ -2,6 +2,7 @@
 // localStorage üzerinden erişir.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { pageReady } from './page-ready';
 
 type ApiCall = { method: string; path: string; headers: Headers; body: string };
 
@@ -65,12 +66,14 @@ async function openApp(path: string) {
     return <output data-testid="location">{useLocation().pathname}</output>;
   }
 
-  return render(
+  const view = render(
     <MemoryRouter initialEntries={[path]}>
       <App />
       <LocationProbe />
     </MemoryRouter>,
   );
+  await pageReady();
+  return view;
 }
 
 const address = () => screen.getByTestId('location').textContent;
@@ -103,8 +106,8 @@ test('[add-password-reset#2.1] the link opens the forgot password form', async (
   fireEvent.click(forgotLink());
 
   await waitFor(() => expect(address()).toBe('/forgot-password'));
+  expect(await screen.findByRole('button', { name: 'Yenileme bağlantısı gönder' })).toBeTruthy();
   expect(document.querySelector('input[name="email"]')).not.toBeNull();
-  expect(screen.getByRole('button', { name: 'Yenileme bağlantısı gönder' })).toBeTruthy();
 });
 
 // 2.2: /forgot-password
@@ -201,6 +204,7 @@ test('[add-password-reset#2.4] a visitor goes from /login to requesting a reset 
 
   fireEvent.click(forgotLink());
   await waitFor(() => expect(address()).toBe('/forgot-password'));
+  await screen.findByRole('button', { name: 'Yenileme bağlantısı gönder' });
   fill('email', 'jake@jake.jake');
   press('Yenileme bağlantısı gönder');
 
