@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router';
 import {
   deleteArticle,
   fetchArticle,
+  fetchNextArticle,
+  type ArticlePreview,
   fetchReadCount,
   reportRead,
   setCommentsClosed,
@@ -33,6 +35,10 @@ type Props = {
 
 export function ArticlePage({ slug, user, signedOut }: Props) {
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
+  // Sıradaki yazı bağlantısıyla gelindiyse ayrılınan makale; geçmiş kaydında saklanır.
+  const { state } = useLocation();
+  const previous: string | null = typeof state?.previous === 'string' ? state.previous : null;
   const [lookup, setLookup] = useState<ArticleLookup | { status: 'loading' }>({
     status: 'loading',
   });
@@ -63,9 +69,31 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     if (readSlug !== null) reportRead(readSlug, storedToken(), readerId());
   }, [readSlug]);
 
+<<<<<<< HEAD
   const savedProgress = published?.readingProgress ?? 0;
   useReportProgress(contentRef, user ? readSlug : null, savedProgress);
   const resume = useResume(contentRef, readSlug, savedProgress);
+=======
+  const [next, setNext] = useState<ArticlePreview | null>(null);
+
+  useEffect(() => {
+    if (readSlug === null) return;
+    let active = true;
+    fetchNextArticle(readSlug, previous, storedToken()).then((article) => {
+      if (active) setNext(article);
+    });
+    return () => {
+      active = false;
+    };
+  }, [readSlug, previous]);
+
+  // Sıradaki yazı en üstten açılır. Geri dönüşte kaydırmaya karışılmaz.
+  useLayoutEffect(() => {
+    if (navigationType === 'PUSH' && previous !== null) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, []);
+>>>>>>> origin/main
 
   // Okuyucu sayısı yalnızca yazar için istenir.
   const isAuthor = published !== null && user?.username === published.author.username;
@@ -97,7 +125,9 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const { article } = lookup;
   // Eski `slug` ile açılan adres, geçmişe kayıt eklemeden güncel adresle değiştirilir.
   if (article.slug !== slug) {
-    return <Navigate to={`/article/${encodeURIComponent(article.slug)}`} replace />;
+    return (
+      <Navigate to={`/article/${encodeURIComponent(article.slug)}`} state={state} replace />
+    );
   }
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
@@ -291,6 +321,24 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             </li>
           ))}
         </ul>
+        {!article.draft && next && (
+          <div className="next-article" style={{ overflowWrap: 'anywhere' }}>
+            <hr />
+            <h5>Sıradaki yazı</h5>
+            <h3>
+              <Link
+                to={`/article/${encodeURIComponent(next.slug)}`}
+                state={{ previous: article.slug }}
+              >
+                {next.title}
+              </Link>
+            </h3>
+            <p>{next.description}</p>
+            <Link to={`/profile/${encodeURIComponent(next.author.username)}`}>
+              {next.author.username}
+            </Link>
+          </div>
+        )}
         {!article.draft && (
           <>
             <hr />
