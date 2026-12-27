@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router';
+=======
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router';
+>>>>>>> origin/main
 import {
   deleteArticle,
   fetchArticle,
@@ -21,6 +26,7 @@ import { FollowButton } from './FollowButton';
 import { formatDate, formatSchedule, readingMinutes } from './format';
 import { Markdown } from './Markdown';
 import { ReadLaterButton } from './ReadLaterButton';
+import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
 import { readerId } from './readerId';
 import { storedToken } from './session';
@@ -44,6 +50,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [locking, setLocking] = useState(false);
   const [pinning, setPinning] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -169,6 +176,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
 
   return (
     <div className="article-page">
+      <ReadingLine contentRef={contentRef} />
       <div className="banner">
         <div className="container">
           <h1>{article.title}</h1>
@@ -288,7 +296,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
           </ul>
         )}
         <ReadingSettings />
-        <div className="row article-content">
+        <div className="row article-content" ref={contentRef}>
           <div className="col-md-12">
             <Markdown source={article.body} />
           </div>
