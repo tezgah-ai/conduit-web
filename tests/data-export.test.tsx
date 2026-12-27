@@ -39,6 +39,7 @@ const exportBody = {
   favorites: [],
   following: ['veli'],
   followers: [],
+  blockedUsers: ['ayse'],
   notifications: [],
   readArticles: [],
   readLaterArticles: [{ slug: 'sonra-okunacak', title: 'Sonra okunacak' }],
