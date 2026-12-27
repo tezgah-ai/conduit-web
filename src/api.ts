@@ -151,6 +151,8 @@ const SENTENCES = new Map([
   ['article forbidden', 'Bu makale için yetkiniz yok'],
   ['comment forbidden', 'Bu yorum için yetkiniz yok'],
   ['comments closed', 'Yorumlar kapalı'],
+  ['comments blocked', 'Bu makaleye yorum yapamazsınız'],
+  ['comment blocked', 'Bu makaleye yorum yapamazsınız'],
 ]);
 
 function translateError(field: string, message: string): string {
@@ -191,6 +193,8 @@ export type Article = {
   commentsClosed: boolean;
   // Yazarın profiline sabitlediği makalede true.
   pinned: boolean;
+  // Oturumdaki kullanıcının okuma listesindeki makalede true.
+  readLater: boolean;
   author: Author;
 };
 
@@ -331,6 +335,18 @@ export async function fetchDrafts(
   return readArticleList(`/api/articles/drafts?${params}`, readInit(token));
 }
 
+// Oturumlu kullanıcının okuma listesi.
+export async function fetchReadLater(
+  query: { limit: number; offset: number },
+  token: string,
+): Promise<ArticleList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  return readArticleList(`/api/user/read-later?${params}`, readInit(token));
+}
+
 async function readArticleList(path: string, init: RequestInit): Promise<ArticleList> {
   try {
     const response = await fetch(path, init);
@@ -345,15 +361,19 @@ async function readArticleList(path: string, init: RequestInit): Promise<Article
   }
 }
 
-// Takipçi sayısı yalnızca profil cevaplarında gelir.
-export type Profile = Author & { followersCount: number };
+// Takipçi sayısı ve engel durumu yalnızca profil cevaplarında gelir.
+export type Profile = Author & {
+  followersCount: number;
+  // Yalnızca istek yapan kullanıcı bu profili engelliyorsa true.
+  blocking: boolean;
+};
 
 export type ProfileLookup =
   | { status: 'ok'; profile: Profile }
   | { status: 'not-found' }
   | { status: 'error'; message: string };
 
-export type FollowResult = { ok: true; profile: Profile } | { ok: false; errors: string[] };
+export type ProfileResult = { ok: true; profile: Profile } | { ok: false; errors: string[] };
 
 const profilePath = (username: string) => `/api/profiles/${encodeURIComponent(username)}`;
 
@@ -381,10 +401,28 @@ export async function setFollowing(
   token: string,
   username: string,
   following: boolean,
-): Promise<FollowResult> {
+): Promise<ProfileResult> {
+  return sendProfileAction(token, `${profilePath(username)}/follow`, following);
+}
+
+// `blocking` true ise engeller, false ise engeli kaldırır.
+export async function setBlocking(
+  token: string,
+  username: string,
+  blocking: boolean,
+): Promise<ProfileResult> {
+  return sendProfileAction(token, `${profilePath(username)}/block`, blocking);
+}
+
+// `active` true ise POST, false ise DELETE gönderir.
+async function sendProfileAction(
+  token: string,
+  path: string,
+  active: boolean,
+): Promise<ProfileResult> {
   try {
-    const response = await fetch(`${profilePath(username)}/follow`, {
-      method: following ? 'POST' : 'DELETE',
+    const response = await fetch(path, {
+      method: active ? 'POST' : 'DELETE',
       headers: { Authorization: `Token ${token}` },
     });
     if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
@@ -403,6 +441,24 @@ export async function setFavorite(
   try {
     const response = await fetch(`${articlePath(slug)}/favorite`, {
       method: favorite ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, article: readArticle(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// `readLater` true ise okuma listesine ekler, false ise çıkarır.
+export async function setReadLater(
+  token: string,
+  slug: string,
+  readLater: boolean,
+): Promise<ArticleResult> {
+  try {
+    const response = await fetch(`${articlePath(slug)}/read-later`, {
+      method: readLater ? 'POST' : 'DELETE',
       headers: { Authorization: `Token ${token}` },
     });
     if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };

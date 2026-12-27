@@ -4,6 +4,7 @@ import {
   fetchArticles,
   fetchDrafts,
   fetchFeed,
+  fetchReadLater,
   fetchTags,
   type ArticleList,
   type ArticlePreview,
@@ -96,12 +97,7 @@ export function Pagination({ path, page, count, pageSize = PAGE_SIZE }: Paginati
   return (
     <ul className="pagination">
       {Array.from({ length: pages }, (_, index) => index + 1).map((number) => (
-        // Stylesheet'teki `display: inline`, float'lu `.page-link` yüzünden öğeyi boyutsuz bırakır.
-        <li
-          className={number === page ? 'page-item active' : 'page-item'}
-          style={{ display: 'inline-block' }}
-          key={number}
-        >
+        <li className={number === page ? 'page-item active' : 'page-item'} key={number}>
           <Link className="page-link" to={number === 1 ? path : `${path}${separator}page=${number}`}>
             {number}
           </Link>
@@ -124,6 +120,9 @@ type FeedProps = {
   following?: boolean;
   // true ise oturumlu kullanıcının taslakları alınır.
   drafts?: boolean;
+  // true ise oturumlu kullanıcının okuma listesi alınır.
+  readLater?: boolean;
+  emptyMessage?: string;
   // true ise `author` listesinde sabit makale üstte gelir ve işaretlenir.
   pinnedFirst?: boolean;
 };
@@ -140,6 +139,8 @@ export function Feed({
   q,
   following,
   drafts,
+  readLater,
+  emptyMessage = 'Henüz makale yok.',
   pinnedFirst,
 }: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
@@ -165,24 +166,26 @@ export function Feed({
       ? fetchDrafts(range, storedToken() ?? '')
       : following
         ? fetchFeed(range, storedToken() ?? '')
-        : fetchArticles(
-            { ...range, sort, tag, author, favorited, q, pinnedFirst },
-            storedToken(),
-          );
+        : readLater
+          ? fetchReadLater(range, storedToken() ?? '')
+          : fetchArticles(
+              { ...range, sort, tag, author, favorited, q, pinnedFirst },
+              storedToken(),
+            );
     request.then((result) => {
       if (active) setList(result);
     });
     return () => {
       active = false;
     };
-  }, [sort, tag, author, favorited, q, following, drafts, pinnedFirst, page, pageSize]);
+  }, [sort, tag, author, favorited, q, following, drafts, readLater, pinnedFirst, page, pageSize]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;
   return (
     <>
       {list.articles.length === 0 && (
-        <div className="empty-feed-message">Henüz makale yok.</div>
+        <div className="empty-feed-message">{emptyMessage}</div>
       )}
       {list.articles.map((article) => (
         <ArticleCard
