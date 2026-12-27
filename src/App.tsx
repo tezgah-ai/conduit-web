@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes, useParams } from 'react-router';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
 import { ArticlePage } from './ArticlePage';
 import { AuthPage } from './AuthPage';
+import { hasBottomBar } from './bottomBar';
 import { EditorPage } from './EditorPage';
 import { HomePage } from './HomePage';
 import { Navbar } from './Navbar';
@@ -52,6 +53,7 @@ export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
   const { session, signIn, updateUser, signOut } = useSession();
   const unreadCount = useUnreadCount(session);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     let active = true;
@@ -135,7 +137,7 @@ export function App() {
         />
         <Route path="*" element={null} />
       </Routes>
-      <footer>
+      <footer className={hasBottomBar(pathname) ? 'with-bottom-bar' : undefined}>
         <div className="container">
           {state.status === 'ok' && <span>{`API ${state.version}`}</span>}
           {state.status === 'error' && <span>API sürümü alınamadı</span>}
