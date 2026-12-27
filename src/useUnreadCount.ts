@@ -22,9 +22,12 @@ export function useUnreadCount(session: Session): number {
     let active = true;
     (async () => {
       if (onNotifications) {
+        // Oturum değişimi localStorage'dan izlenir: geri yüklenen oturumda `token`
+        // (GET /api/user cevabı) saklanan token'dan farklı olabilir.
+        const storedAtStart = storedToken();
         const marked = await markNotificationsRead(token);
         // Sayfadan ayrılınmış olsa da uygulanır; oturum değiştiyse cevap yok sayılır.
-        if (!marked || storedToken() !== token) return;
+        if (!marked || storedToken() !== storedAtStart) return;
         markCount.current += 1;
         setUnread({ token, count: 0 });
       } else {
