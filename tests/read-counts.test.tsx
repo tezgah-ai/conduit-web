@@ -276,12 +276,12 @@ test.each([
 
 // 2.2: yazara okuyucu sayısı
 
-test('[add-read-count#2.2] the author sees the reader count inside .article-meta', async () => {
+test('[translate-reader-count#1.2] the author sees the reader count inside .article-meta', async () => {
   signedIn(jake);
   readCount = 12;
   await openArticle();
 
-  await waitFor(() => expect(readCountText()).toBe('12 readers'));
+  await waitFor(() => expect(readCountText()).toBe('12 okuyucu'));
   for (const request of countRequests()) {
     expect(request.path).toBe(`/api/articles/${dragon.slug}/reads`);
   }
@@ -295,7 +295,7 @@ test.each([
   signedIn(jake);
   readCount = 2;
   await openArticle();
-  await waitFor(() => expect(readCountText()).toBe('2 readers'));
+  await waitFor(() => expect(readCountText()).toBe('2 okuyucu'));
 
   localStorage.clear();
   user = null;
@@ -309,7 +309,7 @@ test.each([
 test('[add-read-count#2.2] a draft shows no reader count', async () => {
   signedIn(jake);
   await openArticle();
-  await waitFor(() => expect(readCountText()).toBe('0 readers'));
+  await waitFor(() => expect(readCountText()).toBe('0 okuyucu'));
 
   article = { ...dragon, draft: true };
   await openArticle();
@@ -338,15 +338,15 @@ test.each([
   expect(document.querySelector('.error-messages')).toBeNull();
 });
 
-// 2.3: tekil ve çoğul metin
+// translate-reader-count 1.1: her sayı için `<N> okuyucu`
 
 test.each([
-  [0, '0 readers'],
-  [1, '1 reader'],
-  [2, '2 readers'],
-  [11, '11 readers'],
-  [21, '21 readers'],
-])('[add-read-count#2.3] a count of %i reads "%s"', async (count, text) => {
+  [0, '0 okuyucu'],
+  [1, '1 okuyucu'],
+  [2, '2 okuyucu'],
+  [11, '11 okuyucu'],
+  [21, '21 okuyucu'],
+])('[translate-reader-count#1.1] a count of %i reads "%s"', async (count, text) => {
   signedIn(jake);
   readCount = count;
   await openArticle();
