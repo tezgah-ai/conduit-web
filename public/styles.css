@@ -1353,15 +1353,9 @@ footer > .container {
 }
 
 .article-page .article-content p {
-<<<<<<< HEAD
   font-family: var(--font-prose);
-  font-size: 1.2rem;
-  line-height: 1.8rem;
-=======
-  font-family: 'Lora', serif;
   font-size: calc(1.2rem + var(--reading-step));
   line-height: calc(1.8rem + var(--reading-step) * 1.5);
->>>>>>> origin/main
   margin-bottom: 2rem;
 }
 
@@ -1975,7 +1969,7 @@ footer > .container {
 
 :root[data-reading-font='sans'] .article-page .article-content p,
 :root[data-reading-font='sans'] .article-page .article-content li {
-  font-family: 'Source Sans Pro', sans-serif;
+  font-family: var(--font-ui);
 }
 
 /* Kâğıt zemin yalnızca açık temadadır; `data-paper` yalnızca makale sayfasında `on` olur. */

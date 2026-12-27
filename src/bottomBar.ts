@@ -1,5 +1,5 @@
 // Dar ekrandaki alt çubuk: hangi sayfada olduğu ve kaydırmaya nasıl tepki verdiği.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 // Bundan küçük oynamalar yön değişikliği sayılmaz.
 const JITTER_PX = 8;
@@ -7,6 +7,22 @@ const JITTER_PX = 8;
 // Makale sayfasında ve editörde alt çubuk yoktur.
 export function hasBottomBar(pathname: string): boolean {
   return !/^\/(article\/|editor(\/|$))/i.test(pathname);
+}
+
+// `public/styles.css`'teki dar ekran kurallarıyla aynı sınır.
+const NARROW_QUERY = '(max-width: 899.98px)';
+
+function subscribeNarrow(listener: () => void) {
+  const query = window.matchMedia?.(NARROW_QUERY);
+  query?.addEventListener('change', listener);
+  return () => query?.removeEventListener('change', listener);
+}
+
+export function useNarrowScreen(): boolean {
+  return useSyncExternalStore(
+    subscribeNarrow,
+    () => window.matchMedia?.(NARROW_QUERY).matches ?? false,
+  );
 }
 
 // Sırayla verilen kaydırma konumlarından alt çubuğun gizli olup olmayacağını söyler.

@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation } from 'react-router';
 import { avatarSrc } from './avatar';
-import { hasBottomBar, useBottomBarHidden } from './bottomBar';
+import { hasBottomBar, useBottomBarHidden, useNarrowScreen } from './bottomBar';
 import { READING_LIST_PATH } from './ReadingListPage';
 import type { Session } from './session';
 import { useTheme } from './theme';
@@ -32,6 +32,7 @@ export function Navbar({ session, unreadCount }: Props) {
   const { theme, toggleTheme } = useTheme();
   const { pathname, key } = useLocation();
   const { hidden, show } = useBottomBarHidden(key);
+  const narrow = useNarrowScreen();
   const tabsClass = [
     'nav navbar-nav navbar-tabs',
     !hasBottomBar(pathname) && 'no-bar',
@@ -102,7 +103,7 @@ export function Navbar({ session, unreadCount }: Props) {
                   to={`/profile/${encodeURIComponent(session.user.username)}`}
                 >
                   <img src={avatarSrc(session.user)} className="user-pic" alt="" />
-                  <span className="nav-username">{session.user.username}</span>
+                  <span className="nav-username">{narrow ? 'Profil' : session.user.username}</span>
                 </NavLink>
               </li>
             </>

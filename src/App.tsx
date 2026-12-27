@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-<<<<<<< HEAD
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
-=======
-import { Navigate, Route, Routes, useMatch, useParams } from 'react-router';
->>>>>>> origin/main
+import { Navigate, Route, Routes, useLocation, useMatch, useParams } from 'react-router';
 import { ArticlePage } from './ArticlePage';
 import { AuthPage } from './AuthPage';
 import { hasBottomBar } from './bottomBar';
@@ -58,11 +54,8 @@ export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
   const { session, signIn, updateUser, signOut } = useSession();
   const unreadCount = useUnreadCount(session);
-<<<<<<< HEAD
   const { pathname } = useLocation();
-=======
   useReadingAttributes(useMatch('/article/:slug') !== null);
->>>>>>> origin/main
 
   useEffect(() => {
     let active = true;
