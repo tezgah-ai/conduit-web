@@ -21,6 +21,7 @@ import { FollowButton } from './FollowButton';
 import { formatDate, formatSchedule, readingMinutes } from './format';
 import { Markdown } from './Markdown';
 import { ReadLaterButton } from './ReadLaterButton';
+import { ReadingSettings } from './ReadingSettings';
 import { readerId } from './readerId';
 import { storedToken } from './session';
 
@@ -286,6 +287,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             ))}
           </ul>
         )}
+        <ReadingSettings />
         <div className="row article-content">
           <div className="col-md-12">
             <Markdown source={article.body} />
