@@ -1,33 +1,49 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { fetchNotifications, type Notification, type NotificationList } from './api';
+import { avatarSrc } from './avatar';
 import { PAGE_SIZE, Pagination, readPage } from './HomePage';
 import { storedToken } from './session';
 import { NOTIFICATIONS_PATH } from './useUnreadCount';
 
 function NotificationItem({ notification }: { notification: Notification }) {
-  const { type, actor, article } = notification;
+  const { type, actor, article, read } = notification;
   const to = article
     ? `/article/${encodeURIComponent(article.slug)}`
     : `/profile/${encodeURIComponent(actor.username)}`;
-  const sentence = {
-    follow: `${actor.username} sizi takip etmeye başladı`,
-    comment: `${actor.username}, ${article?.title} makalesine yorum yaptı`,
-    favorite: `${actor.username}, ${article?.title} makalesini favorilerine ekledi`,
-    mention: `${actor.username}, ${article?.title} makalesindeki bir yorumda sizden bahsetti`,
-    reply: `${actor.username}, ${article?.title} makalesinde yorumunuza cevap verdi`,
-    article: `${actor.username}, ${article?.title} makalesini yayımladı`,
+  // Cümlenin kalın yazılan username'den sonraki kısmı.
+  const rest = {
+    follow: ' sizi takip etmeye başladı',
+    comment: `, ${article?.title} makalesine yorum yaptı`,
+    favorite: `, ${article?.title} makalesini favorilerine ekledi`,
+    mention: `, ${article?.title} makalesindeki bir yorumda sizden bahsetti`,
+    reply: `, ${article?.title} makalesinde yorumunuza cevap verdi`,
+    article: `, ${article?.title} makalesini yayımladı`,
   }[type];
 
   return (
     <div className="article-preview notification-item">
-      <Link to={to}>{sentence}</Link>
+      <Link to={to}>
+        <img src={avatarSrc(actor)} alt="" />
+        <span className="notification-text">
+          <strong>{actor.username}</strong>
+          {rest}
+        </span>
+        {!read && <span className="unread-mark" role="img" aria-label="Okunmadı" />}
+      </Link>
     </div>
   );
 }
 
+type Props = {
+  // Liste isteği sonuçlanınca (başarısız olsa ve sayfadan ayrılınsa da) çağrılır.
+  onListSettled: (storedAtStart: string | null) => void;
+};
+
 // `key` sayfaya bağlıdır: adres değişince eski liste gösterilmez.
-function NotificationFeed({ page }: { page: number }) {
+function NotificationFeed({ page, onListSettled }: Props & { page: number }) {
+  // Aynı sayfaya yeniden gidilmesi de yeni bir açılıştır: liste yenilenir, okunmuş yapılır.
+  const { key } = useLocation();
   const [list, setList] = useState<NotificationList | { status: 'loading' }>({
     status: 'loading',
   });
@@ -35,13 +51,16 @@ function NotificationFeed({ page }: { page: number }) {
   useEffect(() => {
     let active = true;
     const range = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE };
-    fetchNotifications(range, storedToken() ?? '').then((result) => {
+    const storedAtStart = storedToken();
+    // Okunmuş yapma listeden sonra istenir; önce gitseydi okunmamışlar işaretlenemezdi.
+    fetchNotifications(range, storedAtStart ?? '').then((result) => {
       if (active) setList(result);
+      onListSettled(storedAtStart);
     });
     return () => {
       active = false;
     };
-  }, [page]);
+  }, [page, key, onListSettled]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;
@@ -58,7 +77,7 @@ function NotificationFeed({ page }: { page: number }) {
   );
 }
 
-export function NotificationsPage() {
+export function NotificationsPage({ onListSettled }: Props) {
   const [searchParams] = useSearchParams();
   const page = readPage(searchParams.get('page'));
 
@@ -66,9 +85,9 @@ export function NotificationsPage() {
     <div className="notifications-page">
       <div className="container page">
         <div className="row">
-          <div className="col-xs-12 col-md-10 offset-md-1">
+          <div className="col-xs-12 col-md-10 offset-md-1 notification-column">
             <h1>Bildirimler</h1>
-            <NotificationFeed key={page} page={page} />
+            <NotificationFeed key={page} page={page} onListSettled={onListSettled} />
           </div>
         </div>
       </div>

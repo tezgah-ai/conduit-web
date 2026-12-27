@@ -10,7 +10,7 @@ export function ReadingListPage() {
     <div className="reading-list-page">
       <div className="container page">
         <div className="row">
-          <div className="col-xs-12 col-md-10 offset-md-1">
+          <div className="col-xs-12 col-md-10 offset-md-1 list-column">
             <h1>Okuma Listesi</h1>
             {/* `key` sayfaya bağlıdır: adres değişince eski liste gösterilmez. */}
             <Feed
@@ -18,6 +18,7 @@ export function ReadingListPage() {
               path={READING_LIST_PATH}
               page={page}
               readLater
+              authorBelow
               emptyMessage="Okuma listeniz boş."
             />
           </div>
