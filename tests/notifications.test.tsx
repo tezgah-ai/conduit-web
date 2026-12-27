@@ -14,7 +14,7 @@ type User = {
 
 type Notification = {
   id: number;
-  type: 'follow' | 'comment' | 'favorite' | 'mention' | 'reply';
+  type: 'follow' | 'comment' | 'favorite' | 'mention' | 'reply' | 'article';
   actor: { username: string; image: string | null };
   article: { slug: string; title: string } | null;
   createdAt: string;
@@ -466,6 +466,68 @@ test('[add-comment-mentions#2.3] the link of a mention notification has its text
   fireEvent.click(link!);
 
   await waitFor(() => expect(address()).toBe(`/article/${dragon.slug}`));
+});
+
+// add-new-article-notification: `article` bildirimi
+
+test('[add-new-article-notification#2.1] an article notification is listed among the other types with its text', async () => {
+  // Uygulamanın `Notification` tipi `article` türünü kabul etmelidir (typecheck).
+  const published: ApiNotification = {
+    id: 2,
+    type: 'article',
+    actor: { username: 'ali', image: null },
+    article: dragon,
+    createdAt: new Date(Date.UTC(2026, 11, 25, 10, 0, 2)).toISOString(),
+    read: false,
+  };
+  signedIn();
+  withNotifications([notification(3, 'comment', 'ayse'), published, notification(1, 'follow', 'anna')]);
+  await openApp('/notifications');
+
+  await waitFor(() =>
+    expect(itemTexts()).toEqual([
+      `ayse, ${dragon.title} makalesine yorum yaptı`,
+      `ali, ${dragon.title} makalesini yayımladı`,
+      'anna sizi takip etmeye başladı',
+    ]),
+  );
+});
+
+test('[add-new-article-notification#2.2] the link of an article notification has its text and opens the article', async () => {
+  signedIn();
+  withNotifications([notification(1, 'article', 'anna')]);
+  await openApp('/notifications');
+  await waitFor(() => expect(items()).toHaveLength(1));
+
+  const link = items()[0].querySelector('a');
+  expect(link?.textContent?.trim()).toBe(`anna, ${dragon.title} makalesini yayımladı`);
+  expect(link?.getAttribute('href')).toBe(`/article/${dragon.slug}`);
+  fireEvent.click(link!);
+
+  await waitFor(() => expect(address()).toBe(`/article/${dragon.slug}`));
+});
+
+test('[add-new-article-notification#2.2] each article notification names its own actor and article', async () => {
+  signedIn();
+  withNotifications([
+    {
+      ...notification(2, 'article', 'ayse'),
+      article: { slug: 'second-article', title: 'İkinci makale' },
+    },
+    notification(1, 'article', 'ali', true),
+  ]);
+  await openApp('/notifications');
+
+  await waitFor(() =>
+    expect(itemTexts()).toEqual([
+      'ayse, İkinci makale makalesini yayımladı',
+      `ali, ${dragon.title} makalesini yayımladı`,
+    ]),
+  );
+  expect(items().map((item) => item.querySelector('a')?.getAttribute('href'))).toEqual([
+    '/article/second-article',
+    `/article/${dragon.slug}`,
+  ]);
 });
 
 // fix-notification-count-after-reading
