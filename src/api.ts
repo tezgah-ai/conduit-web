@@ -53,6 +53,19 @@ export async function deleteUser(token: string, password: string): Promise<Delet
   }
 }
 
+// Kullanıcının bütün verisi; cevap gövdesi olduğu gibi dosyaya yazılır.
+export async function fetchExport(token: string): Promise<ExportResult> {
+  try {
+    const response = await fetch('/api/user/export', {
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, file: await response.blob() };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 // Şifre yenileme cevapları başarıda gövdesizdir (204).
 export function requestPasswordReset(email: string): Promise<PasswordResetResult> {
   return sendPasswordReset('POST', { email });
@@ -204,6 +217,8 @@ export type ArticleResult = { ok: true; article: Article } | { ok: false; errors
 export type DeleteResult = { ok: true } | { ok: false; errors: string[] };
 
 export type PasswordResetResult = { ok: true } | { ok: false; errors: string[] };
+
+export type ExportResult = { ok: true; file: Blob } | { ok: false; errors: string[] };
 
 const articlePath = (slug: string) => `/api/articles/${encodeURIComponent(slug)}`;
 
