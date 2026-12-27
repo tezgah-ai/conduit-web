@@ -2,6 +2,7 @@
 // localStorage üzerinden erişir.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { avatarLetter } from './avatar-svg';
 
 type Article = {
   slug: string;
@@ -224,14 +225,14 @@ test('[add-article-list#2.2] a card shows the author, date, title, description a
   expect(card.textContent).toContain('training');
 });
 
-test('[add-article-list#2.2] a card shows the author image, or the default avatar without one', async () => {
+test('[add-article-list#2.2] a card shows the author image, or the initial without one', async () => {
   withArticles([phoenix, dragon]);
   await openApp('/');
 
   await waitFor(() => expect(cards()).toHaveLength(2));
   const sources = cards().map((card) => card.querySelector('.article-meta img')?.getAttribute('src'));
   expect(sources[0]).toBe(phoenix.author.image);
-  expect(sources[1]).toContain('default-avatar.svg');
+  expect(avatarLetter(sources[1])).toBe('J');
 });
 
 test('[add-article-list#2.2] the preview link opens the article page', async () => {

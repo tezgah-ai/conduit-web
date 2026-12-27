@@ -2,6 +2,7 @@
 // ve window.__conduit_debug__ üzerinden erişir.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { avatarLetter } from './avatar-svg';
 
 type User = {
   username: string;
@@ -354,11 +355,11 @@ test('[add-profiles#2.2] only the articles of the author are listed, in API orde
   expect(document.querySelectorAll('.profile-page .article-preview')).toHaveLength(3);
 });
 
-test('[add-profiles#2.2] an author without an image gets the default avatar', async () => {
+test('[add-profiles#2.2] an author without an image gets the initial avatar', async () => {
   withProfile({ ...jake, image: null });
   await openApp('/profile/jake');
 
-  await waitFor(() => expect(userImage()).toContain('default-avatar.svg'));
+  await waitFor(() => expect(avatarLetter(userImage())).toBe('J'));
 });
 
 test('[add-profiles#2.2] an author without articles shows the empty feed message', async () => {

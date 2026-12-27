@@ -2,6 +2,7 @@
 // localStorage ve window.__conduit_debug__ üzerinden erişir.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { avatarLetter } from './avatar-svg';
 
 type User = {
   username: string;
@@ -256,13 +257,13 @@ test('[add-profile-settings#2.2] a new password is sent and the password field i
   await waitFor(() => expect(field('password').value).toBe(''));
 });
 
-test('[add-profile-settings#2.2] clearing the image shows the default avatar in the navbar', async () => {
+test('[add-profile-settings#2.2] clearing the image shows the initial avatar in the navbar', async () => {
   await openSettings();
 
   fill('image', '');
   save();
 
-  await waitFor(() => expect(avatar()).toContain('default-avatar.svg'));
+  await waitFor(() => expect(avatarLetter(avatar())).toBe('J'));
   expect(['', null]).toContain(sentUser().image);
 });
 

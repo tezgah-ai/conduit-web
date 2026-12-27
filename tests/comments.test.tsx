@@ -2,6 +2,7 @@
 // üzerinden erişir.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { avatarLetter } from './avatar-svg';
 
 type User = {
   username: string;
@@ -232,7 +233,7 @@ test('[add-comments#2.2] a visitor sees the comments newest first with their aut
   expect(cardOf('ilk').textContent).toContain('jake');
 });
 
-test('[add-comments#2.2] each comment shows the avatar of its author or the default one', async () => {
+test('[add-comments#2.2] each comment shows the avatar of its author or the initial', async () => {
   const image = 'https://example.com/anna.png';
   withComments([comment(2, 'resimli', 'anna', image), comment(1, 'resimsiz', 'jake')]);
   await openArticle();
@@ -241,7 +242,7 @@ test('[add-comments#2.2] each comment shows the avatar of its author or the defa
   const avatar = (body: string) =>
     cardOf(body).querySelector('img.comment-author-img')?.getAttribute('src');
   expect(avatar('resimli')).toBe(image);
-  expect(avatar('resimsiz')).toContain('default-avatar.svg');
+  expect(avatarLetter(avatar('resimsiz'))).toBe('J');
 });
 
 test('[add-comments#2.2] a comment is shown as plain text, without HTML or Markdown', async () => {
