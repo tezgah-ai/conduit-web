@@ -40,7 +40,7 @@ export function FollowButton({ author, className, onChange, onErrors }: Props) {
       onClick={toggle}
     >
       <i className={author.following ? 'ion-minus-round' : 'ion-plus-round'} />{' '}
-      {author.following ? 'Unfollow' : 'Follow'} {author.username}
+      {author.following ? 'Takibi bırak' : 'Takip et'}: {author.username}
     </button>
   );
 }

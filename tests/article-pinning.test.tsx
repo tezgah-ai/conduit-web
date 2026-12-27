@@ -192,8 +192,8 @@ function closeApp() {
 }
 
 const button = (name: string) => screen.queryByRole<HTMLButtonElement>('button', { name });
-const pinButton = () => button('Pin Article');
-const unpinButton = () => button('Unpin Article');
+const pinButton = () => button('Makaleyi Sabitle');
+const unpinButton = () => button('Sabitlemeyi Kaldır');
 
 async function find(query: () => HTMLButtonElement | null) {
   await waitFor(() => expect(query()).not.toBeNull());
@@ -318,8 +318,8 @@ test('[add-article-pinning#2.2] the button is disabled while the request is pend
 });
 
 test.each([
-  { method: 'POST', pinned: false, name: 'Pin Article' },
-  { method: 'DELETE', pinned: true, name: 'Unpin Article' },
+  { method: 'POST', pinned: false, name: 'Makaleyi Sabitle' },
+  { method: 'DELETE', pinned: true, name: 'Sabitlemeyi Kaldır' },
 ])(
   '[add-article-pinning#2.2] a failing $method request keeps the button and shows an error',
   async ({ method, pinned, name }) => {
@@ -347,7 +347,7 @@ test.each([
   if (account) signedIn(account);
   await openApp(`/article/${older.slug}`);
   // Takip düğmesi, oturum durumu belli olduktan sonra yazar olmayanlara görünür.
-  await find(() => button('Follow jake'));
+  await find(() => button('Takip et: jake'));
   if (account) {
     await waitFor(() =>
       expect(document.querySelector('.navbar a[href="/profile/anna"]')).not.toBeNull(),
@@ -362,7 +362,7 @@ test('[add-article-pinning#2.2] a draft has no pin button even for its author', 
   withArticles([{ ...older, draft: true }]);
   signedIn(jake);
   await openApp(`/article/${older.slug}`);
-  await find(() => button('Delete Article'));
+  await find(() => button('Makaleyi Sil'));
 
   expect(pinButton()).toBeNull();
   expect(unpinButton()).toBeNull();
@@ -375,8 +375,8 @@ test('[add-article-pinning#2.3] a visitor sees the pinned article first with the
   await openApp('/profile/jake');
 
   await waitFor(() => expect(cardTitles()).toEqual([older.title, newer.title]));
-  expect(cardOf(older.title)!.textContent).toContain('Pinned');
-  expect(cardOf(newer.title)!.textContent).not.toContain('Pinned');
+  expect(cardOf(older.title)!.textContent).toContain('Sabitlendi');
+  expect(cardOf(newer.title)!.textContent).not.toContain('Sabitlendi');
   expect(lastList()!.query.get('pinnedFirst')).toBe('true');
   expect(lastList()!.query.get('author')).toBe('jake');
 });
@@ -396,7 +396,7 @@ test('[add-article-pinning#2.3] the second page of My Articles keeps the pinned 
   // İlk sayfa: sabit "Makale 1" ve 21'den 3'e kadar; ikinci sayfada yalnızca "Makale 2" kalır.
   await waitFor(() => expect(cardTitles()).toEqual(['Makale 2']));
   expect(lastList()!.query.get('pinnedFirst')).toBe('true');
-  expect(pageText()).not.toContain('Pinned');
+  expect(pageText()).not.toContain('Sabitlendi');
 });
 
 // 2.4: düğme, profil sırası ve etiketin öteki listelerde görünmemesi
@@ -410,25 +410,25 @@ test('[add-article-pinning#2.4] an article pinned on its page moves to the top o
   follow('.article-meta a.author');
 
   await waitFor(() => expect(cardTitles()).toEqual([older.title, newer.title]));
-  expect(cardOf(older.title)!.textContent).toContain('Pinned');
+  expect(cardOf(older.title)!.textContent).toContain('Sabitlendi');
 
   follow('nav.navbar a[href="/"]');
 
   await waitFor(() => expect(cardTitles()).toEqual([newer.title, older.title]));
-  expect(pageText()).not.toContain('Pinned');
+  expect(pageText()).not.toContain('Sabitlendi');
 });
 
 test('[add-article-pinning#2.4] the label disappears on the Favorited Articles tab', async () => {
   pinnedSlug = older.slug;
   await openApp('/profile/jake');
-  await waitFor(() => expect(cardOf(older.title)?.textContent).toContain('Pinned'));
+  await waitFor(() => expect(cardOf(older.title)?.textContent).toContain('Sabitlendi'));
 
   follow('.profile-page a[href="/profile/jake/favorites"]');
 
   await waitFor(() => expect(lastList()!.query.get('favorited')).toBe('jake'));
   await waitFor(() => expect(cardTitles()).toEqual([newer.title, older.title]));
   expect(lastList()!.query.has('pinnedFirst')).toBe(false);
-  expect(pageText()).not.toContain('Pinned');
+  expect(pageText()).not.toContain('Sabitlendi');
 });
 
 test.each([
@@ -444,6 +444,6 @@ test.each([
 
   await waitFor(() => expect(cardTitles()).toEqual([newer.title, older.title]));
 
-  expect(pageText()).not.toContain('Pinned');
+  expect(pageText()).not.toContain('Sabitlendi');
   expect(calls.some((call) => call.query.has('pinnedFirst'))).toBe(false);
 });
