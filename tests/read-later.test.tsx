@@ -379,7 +379,7 @@ test('[add-read-later#2.2] the button does not use the favorite button classes',
 test('[add-read-later#2.2] the author gets no read later button', async () => {
   signedIn(jake);
   await openApp(`/article/${first.slug}`);
-  await find(() => button('Makaleyi Sil'));
+  await find(() => button('Diğer işlemler'));
 
   expect(saveButton()).toBeNull();
   expect(removeButton()).toBeNull();

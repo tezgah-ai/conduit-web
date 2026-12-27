@@ -1,6 +1,6 @@
 // add-articles unit test'leri. Uygulamaya yalnızca <App /> (router içinde), fetch, localStorage
 // ve window.__conduit_debug__ üzerinden erişir.
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 type User = {
@@ -224,6 +224,28 @@ const editLinks = () => screen.queryAllByRole('link', { name: 'Makaleyi Düzenle
 
 const deleteButtons = () => screen.queryAllByRole('button', { name: 'Makaleyi Sil' });
 
+const menuToggle = () => screen.queryByRole('button', { name: 'Diğer işlemler' });
+
+// `Makaleyi Sil` menüdedir ve onay penceresi ister.
+async function openMenu() {
+  await waitFor(() => expect(menuToggle()).not.toBeNull());
+  fireEvent.click(menuToggle()!);
+}
+
+async function deleteFromMenu() {
+  // jsdom <dialog> yöntemlerini sağlamayabilir.
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.open = false;
+  };
+  await openMenu();
+  fireEvent.click(deleteButtons()[0]);
+  const dialog = await screen.findByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Makaleyi Sil' }));
+}
+
 const newArticleLink = () =>
   Array.from(document.querySelectorAll('nav.navbar a')).find(
     (link) => link.textContent?.trim() === 'Yeni Makale',
@@ -295,9 +317,8 @@ test('[add-articles#2.1] saving an edit sends PUT /api/articles/:slug with the t
 test('[add-articles#2.1] deleting sends DELETE /api/articles/:slug with the token', async () => {
   signedIn();
   await openArticle();
-  await waitFor(() => expect(deleteButtons().length).toBeGreaterThan(0));
 
-  fireEvent.click(deleteButtons()[0]);
+  await deleteFromMenu();
 
   const route = `DELETE /api/articles/${dragon.slug}`;
   await waitFor(() => expect(callsTo(route)).toHaveLength(1));
@@ -367,6 +388,7 @@ test('[add-articles#2.3] Edit Article takes the author to the filled editor', as
   signedIn();
   await openArticle();
   await waitFor(() => expect(editLinks().length).toBeGreaterThan(0));
+  await openMenu();
   expect(deleteButtons().length).toBeGreaterThan(0);
 
   fireEvent.click(editLinks()[0]);
@@ -378,9 +400,8 @@ test('[add-articles#2.3] Edit Article takes the author to the filled editor', as
 test('[add-articles#2.3] Delete Article removes the article and opens the home page', async () => {
   signedIn();
   await openArticle();
-  await waitFor(() => expect(deleteButtons().length).toBeGreaterThan(0));
 
-  fireEvent.click(deleteButtons()[0]);
+  await deleteFromMenu();
 
   await waitFor(() => expect(address()).toBe('/'));
   expect(callsTo(`DELETE /api/articles/${dragon.slug}`)).toHaveLength(1);

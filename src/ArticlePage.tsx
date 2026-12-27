@@ -13,6 +13,7 @@ import {
   type ArticleLookup,
   type User,
 } from './api';
+import { AuthorMenu } from './AuthorMenu';
 import { avatarSrc } from './avatar';
 import { Comments } from './Comments';
 import { CopyLinkButton } from './CopyLinkButton';
@@ -25,12 +26,15 @@ import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
 import { readerId } from './readerId';
 import { storedToken } from './session';
+import { TableOfContents } from './TableOfContents';
 
 type Props = {
   slug: string;
   user: User | null;
   signedOut: boolean;
 };
+
+type Popup = 'settings' | 'menu';
 
 export function ArticlePage({ slug, user, signedOut }: Props) {
   const navigate = useNavigate();
@@ -45,7 +49,18 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [locking, setLocking] = useState(false);
   const [pinning, setPinning] = useState(false);
+  // Okuma ayarları paneli ile yazar menüsünden en çok biri açıktır.
+  const [popup, setPopup] = useState<Popup | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const errorList = useRef<HTMLUListElement>(null);
+  // Menü işlemi başarısız olduysa hata listesi görünüm alanına getirilir.
+  const revealErrors = useRef(false);
+
+  useEffect(() => {
+    if (!revealErrors.current || errors.length === 0) return;
+    revealErrors.current = false;
+    errorList.current?.scrollIntoView?.({ block: 'center' });
+  }, [errors]);
 
   useEffect(() => {
     let active = true;
@@ -124,12 +139,25 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   }
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
+  const isOwner = user?.username === author.username;
+  // Takip, favori ve okuma listesi ziyaretçiye ve yazar olmayan kullanıcıya gösterilir.
+  const isReader = signedOut || (user !== null && !isOwner);
 
   // Takip ve favori istekleri aynı anda sürebilir: her biri güncel makaleyi değiştirir.
   function patchArticle(change: (current: Article) => Article) {
     setLookup((current) =>
       current.status === 'ok' ? { status: 'ok', article: change(current.article) } : current,
     );
+  }
+
+  // Kapatma isteği, o arada açılan öteki paneli kapatmaz.
+  function togglePopup(name: Popup, open: boolean) {
+    setPopup((current) => (open ? name : current === name ? null : current));
+  }
+
+  function showActionErrors(messages: string[]) {
+    revealErrors.current = true;
+    setErrors(messages);
   }
 
   async function remove(token: string) {
@@ -139,7 +167,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     if (result.ok) {
       navigate('/');
     } else {
-      setErrors(result.errors);
+      showActionErrors(result.errors);
       setDeleting(false);
     }
   }
@@ -152,7 +180,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
       const { commentsClosed } = result.article;
       patchArticle((current) => ({ ...current, commentsClosed }));
     } else {
-      setErrors(result.errors);
+      showActionErrors(result.errors);
     }
     setLocking(false);
   }
@@ -164,7 +192,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     if (result.ok) {
       patchArticle((current) => ({ ...current, pinned: result.article.pinned }));
     } else {
-      setErrors(result.errors);
+      showActionErrors(result.errors);
     }
     setPinning(false);
   }
@@ -175,6 +203,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
       <div className="banner">
         <div className="container">
           <h1>{article.title}</h1>
+          <p className="article-description">{article.description}</p>
           {article.draft && <span className="tag-default tag-pill">Taslak</span>}
           {article.publishAt && <p>{formatSchedule(article.publishAt)}</p>}
           <div className="article-meta">
@@ -198,141 +227,129 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                 </span>
               )}
             </div>
-            {(signedOut || (user && user.username !== author.username)) && (
-              <>
-                <FollowButton
-                  author={author}
-                  className=""
-                  onChange={({ following }) =>
-                    patchArticle((current) => ({
-                      ...current,
-                      author: { ...current.author, following },
-                    }))
-                  }
-                  onErrors={setErrors}
-                />{' '}
-                {!article.draft && (
-                  <>
-                    <FavoriteButton
-                      article={article}
-                      className=""
-                      withLabel
-                      onChange={({ favorited, favoritesCount }) =>
-                        patchArticle((current) => ({ ...current, favorited, favoritesCount }))
-                      }
-                      onErrors={setErrors}
-                    />{' '}
-                    <ReadLaterButton
-                      article={article}
-                      onChange={({ readLater }) =>
-                        patchArticle((current) => ({ ...current, readLater }))
-                      }
-                      onErrors={setErrors}
-                    />
-                  </>
-                )}
-              </>
+            {isReader && (
+              <FollowButton
+                author={author}
+                className=""
+                onChange={({ following }) =>
+                  patchArticle((current) => ({
+                    ...current,
+                    author: { ...current.author, following },
+                  }))
+                }
+                onErrors={setErrors}
+              />
             )}
-            {user?.username === author.username && (
-              <>
-                <Link
-                  className="btn btn-sm btn-outline-secondary"
-                  to={`/editor/${encodeURIComponent(article.slug)}`}
-                >
-                  Makaleyi Düzenle
-                </Link>{' '}
-                {!article.draft && (
-                  <>
-                    <button
-                      className="btn btn-sm btn-outline-secondary"
-                      type="button"
-                      disabled={pinning}
-                      onClick={() => pin(storedToken() ?? user.token, !article.pinned)}
-                    >
-                      {article.pinned ? 'Sabitlemeyi Kaldır' : 'Makaleyi Sabitle'}
-                    </button>{' '}
-                    <button
-                      className="btn btn-sm btn-outline-secondary"
-                      type="button"
-                      disabled={locking}
-                      onClick={() =>
-                        lockComments(storedToken() ?? user.token, !article.commentsClosed)
-                      }
-                    >
-                      {article.commentsClosed ? 'Yorumları Aç' : 'Yorumları Kapat'}
-                    </button>{' '}
-                  </>
-                )}
-                <button
-                  className="btn btn-sm btn-outline-danger"
-                  type="button"
-                  disabled={deleting}
-                  onClick={() => remove(storedToken() ?? user.token)}
-                >
-                  Makaleyi Sil
-                </button>
-              </>
-            )}
-            {!article.draft && (
-              <>
-                {' '}
-                <CopyLinkButton key={article.slug} slug={article.slug} />
-              </>
+            {isOwner && (
+              <Link
+                className="btn btn-sm btn-outline-secondary"
+                to={`/editor/${encodeURIComponent(article.slug)}`}
+              >
+                Makaleyi Düzenle
+              </Link>
             )}
           </div>
         </div>
       </div>
-      <div className="container page">
-        {errors.length > 0 && (
-          <ul className="error-messages">
-            {errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
-        )}
-        <ReadingSettings />
-        <div className="row article-content" ref={contentRef}>
-          <div className="col-md-12">
-            <Markdown source={article.body} />
+      <div className="container page article-layout">
+        <TableOfContents content={contentRef} body={article.body} />
+        <div className="article-toolbar-column">
+          <div className="article-toolbar" role="toolbar" aria-label="İşlemler">
+            {!article.draft && isReader && (
+              <>
+                <FavoriteButton
+                  article={article}
+                  className=""
+                  withLabel
+                  onChange={({ favorited, favoritesCount }) =>
+                    patchArticle((current) => ({ ...current, favorited, favoritesCount }))
+                  }
+                  onErrors={setErrors}
+                />
+                <ReadLaterButton
+                  article={article}
+                  onChange={({ readLater }) =>
+                    patchArticle((current) => ({ ...current, readLater }))
+                  }
+                  onErrors={setErrors}
+                />
+              </>
+            )}
+            {!article.draft && <CopyLinkButton key={article.slug} slug={article.slug} />}
+            <ReadingSettings
+              open={popup === 'settings'}
+              onOpenChange={(open) => togglePopup('settings', open)}
+            />
+            {user && isOwner && (
+              <AuthorMenu
+                open={popup === 'menu'}
+                onOpenChange={(open) => togglePopup('menu', open)}
+                draft={article.draft}
+                pinned={article.pinned}
+                commentsClosed={article.commentsClosed}
+                pinning={pinning}
+                locking={locking}
+                deleting={deleting}
+                onPin={() => pin(storedToken() ?? user.token, !article.pinned)}
+                onLockComments={() =>
+                  lockComments(storedToken() ?? user.token, !article.commentsClosed)
+                }
+                onDelete={() => remove(storedToken() ?? user.token)}
+              />
+            )}
           </div>
         </div>
-        <ul className="tag-list">
-          {article.tagList.map((tag) => (
-            <li className="tag-default tag-pill tag-outline" key={tag}>
-              {tag}
-            </li>
-          ))}
-        </ul>
-        {!article.draft && next && (
-          <div className="next-article" style={{ overflowWrap: 'anywhere' }}>
-            <hr />
-            <h5>Sıradaki yazı</h5>
-            <h3>
-              <Link
-                to={`/article/${encodeURIComponent(next.slug)}`}
-                state={{ previous: article.slug }}
-              >
-                {next.title}
-              </Link>
-            </h3>
-            <p>{next.description}</p>
-            <Link to={`/profile/${encodeURIComponent(next.author.username)}`}>
-              {next.author.username}
-            </Link>
+        <div className="article-main">
+          {errors.length > 0 && (
+            <ul className="error-messages" ref={errorList}>
+              {errors.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
+          )}
+          <div className="row article-content" ref={contentRef}>
+            <div className="col-md-12">
+              <Markdown source={article.body} />
+            </div>
           </div>
-        )}
-        {!article.draft && (
-          <>
-            <hr />
-            <Comments
-              slug={slug}
-              articleAuthor={author.username}
-              closed={article.commentsClosed}
-              user={user}
-              signedOut={signedOut}
-            />
-          </>
-        )}
+          <ul className="tag-list">
+            {article.tagList.map((tag) => (
+              <li className="tag-default tag-pill tag-outline" key={tag}>
+                {tag}
+              </li>
+            ))}
+          </ul>
+          {!article.draft && next && (
+            <div className="next-article" style={{ overflowWrap: 'anywhere' }}>
+              <hr />
+              <h5>Sıradaki yazı</h5>
+              <h3>
+                <Link
+                  to={`/article/${encodeURIComponent(next.slug)}`}
+                  state={{ previous: article.slug }}
+                >
+                  {next.title}
+                </Link>
+              </h3>
+              <p>{next.description}</p>
+              <Link to={`/profile/${encodeURIComponent(next.author.username)}`}>
+                {next.author.username}
+              </Link>
+            </div>
+          )}
+          {!article.draft && (
+            <>
+              <hr />
+              <Comments
+                slug={slug}
+                articleAuthor={author.username}
+                closed={article.commentsClosed}
+                user={user}
+                signedOut={signedOut}
+              />
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

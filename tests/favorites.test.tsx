@@ -460,7 +460,7 @@ test('[add-favorites#2.3] the article page offers the favorite button to readers
   closeApp();
   await openSignedIn(jakeUser, `/article/${dragon.slug}`);
   await waitFor(() =>
-    expect(screen.queryAllByRole('button', { name: 'Makaleyi Sil' }).length).toBeGreaterThan(0),
+    expect(screen.queryAllByRole('button', { name: 'Diğer işlemler' }).length).toBeGreaterThan(0),
   );
 
   expect(pageButtons('Favorilere Ekle')).toHaveLength(0);

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LinkIcon } from './Icons';
 
 // `Link Kopyalandı` yazısının ekranda kaldığı süre.
 const COPIED_MS = 2000;
@@ -28,14 +29,26 @@ export function CopyLinkButton({ slug }: { slug: string }) {
     }
   }
 
+  const label = copies > 0 ? 'Link Kopyalandı' : 'Linki Kopyala';
+
   return (
     <>
-      <button className="btn btn-sm btn-outline-secondary" type="button" onClick={copy}>
-        {copies > 0 ? 'Link Kopyalandı' : 'Linki Kopyala'}
+      <button
+        className="btn btn-sm btn-outline-secondary"
+        type="button"
+        title={label}
+        onClick={copy}
+      >
+        <LinkIcon />
+        <span className="visually-hidden">{label}</span>
       </button>
+      {/* Bölge hep durur ki ekran okuyucu eklenen bildirimi duyursun. */}
+      <div role="status">
+        {copies > 0 && <span className="article-toast">Link Kopyalandı</span>}
+      </div>
       {manualLink !== null && (
         <input
-          className="form-control"
+          className="form-control article-toolbar-link"
           type="text"
           aria-label="Makale linki"
           readOnly
