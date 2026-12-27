@@ -8,6 +8,7 @@ import {
   type ArticleLookup,
   type User,
 } from './api';
+import { Cover } from './Cover';
 import { fromLocalInput, toLocalInput } from './format';
 import { storedToken } from './session';
 
@@ -148,6 +149,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
 
   return (
     <div className="editor-page">
+      <Cover title={values.title} tag={values.tagList[0]} />
       <div className="container page">
         <div className="row">
           <div className="col-md-10 offset-md-1 col-xs-12">
@@ -227,29 +229,31 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                   />
                 </fieldset>
               )}
-              <button className="btn btn-lg pull-xs-right btn-primary" type="submit" disabled={saving}>
-                Makaleyi Yayımla
-              </button>
-              {canSaveDraft && (
-                <button
-                  className="btn btn-lg pull-xs-right btn-outline-primary"
-                  type="button"
-                  disabled={saving}
-                  onClick={() => save('draft')}
-                >
-                  Taslak Kaydet
+              <div className="publish-bar">
+                <button className="btn btn-lg btn-primary" type="submit" disabled={saving}>
+                  Makaleyi Yayımla
                 </button>
-              )}
-              {canSaveDraft && (
-                <button
-                  className="btn btn-lg pull-xs-right btn-outline-primary"
-                  type="button"
-                  disabled={saving}
-                  onClick={() => save('schedule')}
-                >
-                  Makaleyi Zamanla
-                </button>
-              )}
+                {canSaveDraft && (
+                  <button
+                    className="btn btn-lg btn-outline-primary"
+                    type="button"
+                    disabled={saving}
+                    onClick={() => save('draft')}
+                  >
+                    Taslak Kaydet
+                  </button>
+                )}
+                {canSaveDraft && (
+                  <button
+                    className="btn btn-lg btn-outline-primary"
+                    type="button"
+                    disabled={saving}
+                    onClick={() => save('schedule')}
+                  >
+                    Makaleyi Zamanla
+                  </button>
+                )}
+              </div>
             </form>
           </div>
         </div>
