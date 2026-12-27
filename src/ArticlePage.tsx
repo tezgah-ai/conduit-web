@@ -20,6 +20,7 @@ import { FollowButton } from './FollowButton';
 import { formatDate, formatSchedule, readingMinutes } from './format';
 import { Markdown } from './Markdown';
 import { ReadLaterButton } from './ReadLaterButton';
+import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
 import { readerId } from './readerId';
 import { storedToken } from './session';
@@ -42,6 +43,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [locking, setLocking] = useState(false);
   const [pinning, setPinning] = useState(false);
+<<<<<<< HEAD
   // Okuma ayarları paneli ile yazar menüsünden en çok biri açıktır.
   const [popup, setPopup] = useState<Popup | null>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -54,6 +56,9 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     revealErrors.current = false;
     errorList.current?.scrollIntoView?.({ block: 'center' });
   }, [errors]);
+=======
+  const contentRef = useRef<HTMLDivElement>(null);
+>>>>>>> origin/main
 
   useEffect(() => {
     let active = true;
@@ -170,6 +175,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
 
   return (
     <div className="article-page">
+      <ReadingLine contentRef={contentRef} />
       <div className="banner">
         <div className="container">
           <h1>{article.title}</h1>
@@ -221,6 +227,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
           </div>
         </div>
       </div>
+<<<<<<< HEAD
       <div className="container page article-layout">
         <TableOfContents content={content} body={article.body} />
         <div className="article-toolbar-column">
@@ -267,6 +274,20 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                 onDelete={() => remove(storedToken() ?? user.token)}
               />
             )}
+=======
+      <div className="container page">
+        {errors.length > 0 && (
+          <ul className="error-messages">
+            {errors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        )}
+        <ReadingSettings />
+        <div className="row article-content" ref={contentRef}>
+          <div className="col-md-12">
+            <Markdown source={article.body} />
+>>>>>>> origin/main
           </div>
         </div>
         <div className="article-main">
