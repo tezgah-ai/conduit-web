@@ -9,6 +9,7 @@ import {
   type ArticlePreview,
   type PopularTag,
 } from './api';
+import { avatarSrc } from './avatar';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
 import { SEARCH_MAX_LENGTH, SearchBox } from './SearchBox';
@@ -43,7 +44,7 @@ function ArticleCard({ article, onFavorite, showPinned }: CardProps) {
     <div className="article-preview">
       <div className="article-meta">
         <Link to={profilePath}>
-          <img src={author.image || '/default-avatar.svg'} alt="" />
+          <img src={avatarSrc(author)} alt="" />
         </Link>
         <div className="info">
           <Link to={profilePath} className="author">

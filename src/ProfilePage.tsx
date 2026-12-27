@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { fetchProfile, type ProfileLookup, type User } from './api';
+import { avatarSrc } from './avatar';
 import { FollowButton } from './FollowButton';
 import { Feed, readPage } from './HomePage';
 import { storedToken } from './session';
@@ -64,7 +65,7 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
         <div className="container">
           <div className="row">
             <div className="col-xs-12 col-md-10 offset-md-1">
-              <img src={profile.image || '/default-avatar.svg'} className="user-img" alt="" />
+              <img src={avatarSrc(profile)} className="user-img" alt="" />
               <h4>{profile.username}</h4>
               <p>{profile.bio}</p>
               <p className="followers-count">Followers: {profile.followersCount}</p>

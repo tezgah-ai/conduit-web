@@ -10,6 +10,7 @@ import {
   type CommentList,
   type User,
 } from './api';
+import { avatarSrc } from './avatar';
 import { formatDate } from './format';
 import { storedToken } from './session';
 
@@ -23,8 +24,6 @@ type Props = {
   // Oturum henüz yüklenirken ya da alınamadığında ne form ne de giriş linkleri gösterilir.
   signedOut: boolean;
 };
-
-const avatar = (image: string | null) => image || '/default-avatar.svg';
 
 type EditorProps = {
   initialText: string;
@@ -175,7 +174,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
               />
             </div>
             <div className="card-footer">
-              <img src={avatar(user.image)} className="comment-author-img" alt="" />
+              <img src={avatarSrc(user)} className="comment-author-img" alt="" />
               <button className="btn btn-sm btn-primary" type="submit" disabled={posting}>
                 Post Comment
               </button>
@@ -207,7 +206,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
               )}
               <div className="card-footer">
                 <Link to={profilePath} className="comment-author">
-                  <img src={avatar(author.image)} className="comment-author-img" alt="" />
+                  <img src={avatarSrc(author)} className="comment-author-img" alt="" />
                 </Link>{' '}
                 <Link to={profilePath} className="comment-author">
                   {author.username}
