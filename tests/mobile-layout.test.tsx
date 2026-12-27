@@ -6,7 +6,8 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../src/App';
-import { backgroundColor, contrast, styleOf, textColor } from './styles-cascade';
+import { shownText } from './shown-text';
+import { backgroundColor, contrast, mediaApplies, styleOf, textColor } from './styles-cascade';
 
 const NARROW = 360;
 const WIDE = 900;
@@ -265,14 +266,17 @@ test('[adapt-mobile-layout#1.10] a visitor gets every menu link and button once,
 test('[adapt-mobile-layout#1.4] a signed in user keeps the names; page links, Ayarlar and Koyu tema get icons', async () => {
   signedIn();
   await openApp('/');
-  await profileLink();
+  const profile = await profileLink();
 
-  for (const name of ['Ana Sayfa', 'Okuma Listesi', 'Yeni Makale', 'Bildirimler', 'jake', 'Ayarlar']) {
+  for (const name of ['Ana Sayfa', 'Okuma Listesi', 'Yeni Makale', 'Bildirimler', 'Ayarlar']) {
     const links = screen.getAllByRole('link', { name }).filter((l) => l.closest('nav.navbar'));
     expect(links, name).toHaveLength(1);
     expect(links[0].textContent?.trim()).toBe(name);
     expect(links[0].querySelector('svg, img, [aria-hidden="true"]'), name).not.toBeNull();
   }
+  // Profil linkinin adı genişliğe göre değişir (1.8).
+  expect(document.querySelectorAll('nav.navbar a[href="/profile/jake"]')).toHaveLength(1);
+  expect(profile.querySelector('img')).not.toBeNull();
   const buttons = screen.getAllByRole('button', { name: 'Koyu tema' });
   expect(buttons).toHaveLength(1);
   expect(buttons[0].textContent?.trim()).toBe('Koyu tema');
@@ -354,26 +358,63 @@ test('[adapt-mobile-layout#1.7] a page with the bottom bar leaves room for it be
   ).toBe(true);
 });
 
-// 1.8: uzun username
+// 1.8: profil linkinin adı
 
-test('[adapt-mobile-layout#1.8] a very long username is shortened in the menu and keeps its full name', async () => {
+// Pencereyi verilen genişliğe getirir; ekran genişliğine JavaScript ile bakan kod da bunu görür.
+function resizeTo(width: number) {
+  vi.stubGlobal('innerWidth', width);
+  vi.stubGlobal('matchMedia', (media: string) => ({
+    media,
+    matches: mediaApplies(media, width),
+    onchange: null,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+    dispatchEvent: () => false,
+  }));
+}
+
+// Gizli metin erişilebilir ada girmez; `aria-label` varsa adı o belirler.
+const linkName = (link: Element, width: number) =>
+  link.getAttribute('aria-label') ?? shownText(link, width);
+
+test.each([
+  [NARROW, 'Profil'],
+  [WIDE, 'uzunkullaniciadi'],
+])(
+  '[adapt-mobile-layout#1.8] at %i px the only profile link is named %s',
+  async (width, name) => {
+    resizeTo(width);
+    signedIn({ ...jake, username: 'uzunkullaniciadi' });
+    await openApp('/');
+    const link = await profileLink('uzunkullaniciadi');
+
+    expect(shownText(link, width)).toBe(name);
+    expect(linkName(link, width)).toBe(name);
+    expect(
+      document.querySelectorAll('nav.navbar a[href="/profile/uzunkullaniciadi"]'),
+    ).toHaveLength(1);
+    expect(link.querySelector('img')).not.toBeNull();
+  },
+);
+
+test('[adapt-mobile-layout#1.8] a very long username is shortened on wide screens and keeps its full name', async () => {
+  resizeTo(WIDE);
   signedIn({ ...jake, username: LONG });
   await openApp('/');
   const link = await profileLink(LONG);
   const parts = [link, ...Array.from(link.querySelectorAll('*'))];
 
-  for (const width of [NARROW, WIDE]) {
-    expect(
-      parts.some(
-        (element) =>
-          styleOf(element, 'text-overflow', { width }) === 'ellipsis' ||
-          styleOf(element, '-webkit-line-clamp', { width }) !== undefined,
-      ),
-      `${width} px`,
-    ).toBe(true);
-  }
-  expect(link.textContent?.trim()).toBe(LONG);
-  expect(screen.getByRole('link', { name: LONG })).toBe(link);
+  expect(
+    parts.some(
+      (element) =>
+        styleOf(element, 'text-overflow', { width: WIDE }) === 'ellipsis' ||
+        styleOf(element, '-webkit-line-clamp', { width: WIDE }) !== undefined,
+    ),
+  ).toBe(true);
+  expect(shownText(link, WIDE)).toBe(LONG);
+  expect(linkName(link, WIDE)).toBe(LONG);
 });
 
 // 1.9: 360 px'e oturan sayfalar

@@ -170,7 +170,7 @@ function parse(css: string): Rule[] {
 let parsed: Rule[] | undefined;
 const rules = () => (parsed ??= parse(readFileSync('public/styles.css', 'utf8')));
 
-function mediaApplies(query: string, width: number): boolean {
+export function mediaApplies(query: string, width: number): boolean {
   return split(query, /,/).some((item) => {
     if (/print|prefers-|hover|pointer|orientation|forced-colors/.test(item)) return false;
     const pixels = (number: string, unit: string) => Number(number) * (/r?em/.test(unit) ? 16 : 1);

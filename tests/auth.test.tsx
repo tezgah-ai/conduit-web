@@ -3,6 +3,7 @@
 // <App /> render edildiğinde hazır olmalıdır.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { shownText } from './shown-text';
 
 type User = {
   username: string;
@@ -98,7 +99,7 @@ const address = () => screen.getByTestId('location').textContent;
 
 const navLinks = () =>
   Array.from(document.querySelectorAll('nav.navbar a')).map((link) => ({
-    text: link.textContent?.trim(),
+    text: shownText(link),
     href: link.getAttribute('href'),
   }));
 
