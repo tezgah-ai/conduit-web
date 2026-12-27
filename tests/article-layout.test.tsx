@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { computedStyles, rgb } from './css-cascade';
 
 type User = {
   username: string;
@@ -196,6 +197,23 @@ async function openMenu() {
   return toggle;
 }
 
+const openSettings = () => clickOn(button('Okuma ayarları')!);
+const settingsGroup = (name: string) => screen.queryByRole('group', { name });
+
+function panelShown() {
+  const group = settingsGroup('Yazı boyutu');
+  return group !== null && computedStyles().displayed(group);
+}
+
+// Üç grubu birlikte saran en içteki öğe.
+function settingsPanel(): Element {
+  let panel: Element = settingsGroup('Yazı boyutu')!;
+  while (!['Yazı tipi', 'Zemin'].every((name) => panel.contains(settingsGroup(name)))) {
+    panel = panel.parentElement!;
+  }
+  return panel;
+}
+
 const openDialogs = () =>
   screen
     .queryAllByRole('dialog')
@@ -344,29 +362,49 @@ test('[redesign-article-page#1.1] a reader keeps Follow in the banner, the other
 
 // --- 1.2: okuma kolonu ve metin ölçüsü ---
 
-test('[redesign-article-page#1.2] the column is 660px and the text 20px or 18px with 1.62 lines', async () => {
+test('[redesign-article-page#1.2] the column is 660px wide', async () => {
   withArticle({ body: 'Uzun bir paragraf.' });
   await openArticle();
   const rules = styleRules();
   const content = document.querySelector('.article-content')!;
-  const paragraph = content.querySelector('p')!;
 
   const widths = rulesFor(rules, chain(content))
     .filter((rule) => rule.property === 'max-width' || rule.property === 'width')
     .map((rule) => resolve(rules, rule.value));
   expect(widths.some((value) => value.includes('660px'))).toBe(true);
-
-  const own = rulesFor(rules, [paragraph]);
-  const sizes = own
-    .filter((rule) => rule.property === 'font-size')
-    .map((rule) => resolve(rules, rule.value));
-  expect(sizes).toContain('20px');
-  expect(sizes).toContain('18px');
-  const lineHeights = own
-    .filter((rule) => rule.property === 'line-height')
-    .map((rule) => resolve(rules, rule.value));
-  expect(lineHeights).toContain('1.62');
 });
+
+test.each([
+  ['Küçük', -2],
+  ['Normal', 0],
+  ['Büyük', 2],
+  ['En büyük', 4],
+])(
+  '[redesign-article-page#1.2] %s text is 20px from 900px and 18px below, with 1.62 lines',
+  async (name, step) => {
+    withArticle({ body: 'Uzun bir paragraf.\n\n- madde\n\n## Başlık' });
+    await openArticle();
+    openSettings();
+    clickOn(await find(name));
+
+    for (const [width, base] of [
+      [1280, 20],
+      [900, 20],
+      [899, 18],
+      [390, 18],
+    ]) {
+      const styles = computedStyles(width);
+      const paragraph = document.querySelector('.article-content p')!;
+      expect(styles.fontSize(paragraph), `${width}`).toBeCloseTo(base + step, 1);
+      expect(styles.lineHeight(paragraph), `${width}`).toBeCloseTo((base + step) * 1.62, 1);
+      // Liste ve başlık bugünkü boyutlarında kalır; kademe üstlerine eklenir.
+      const item = document.querySelector('.article-content li')!;
+      expect(styles.fontSize(item), `${width}`).toBeCloseTo(16 + step, 1);
+      const heading = document.querySelector('.article-content h2')!;
+      expect(styles.fontSize(heading), `${width}`).toBeCloseTo(32 + step, 1);
+    }
+  },
+);
 
 test('[redesign-article-page#1.2] long words, code blocks and images stay inside the column', async () => {
   withArticle({ body: 'sözcük\n\n```\nkod\n```\n\n![resim](https://example.com/a.png)' });
@@ -396,7 +434,7 @@ test('[redesign-article-page#1.2] long words, code blocks and images stay inside
 test.each([
   ['a visitor', null],
   ['a signed in reader', anna],
-])('[redesign-article-page#1.3] %s gets favorite, read later and copy in the toolbar', async (_who, user) => {
+])('[redesign-article-page#1.3] %s gets favorite, read later, copy and settings in the toolbar', async (_who, user) => {
   if (user) signedIn(user);
   await openArticle();
   await find('Takip et: jake');
@@ -405,16 +443,19 @@ test.each([
   expect(bar.queryByRole('button', { name: 'Favorilere Ekle (3)' })).not.toBeNull();
   expect(bar.queryByRole('button', { name: 'Sonra Oku' })).not.toBeNull();
   expect(bar.queryByRole('button', { name: 'Linki Kopyala' })).not.toBeNull();
+  expect(bar.queryByRole('button', { name: 'Okuma ayarları' })).not.toBeNull();
+  expect(screen.getAllByRole('button', { name: 'Okuma ayarları' })).toHaveLength(1);
   expect(menuToggle()).toBeNull();
 });
 
-test('[redesign-article-page#1.3] the author gets copy and the menu, a draft only the menu', async () => {
+test('[redesign-article-page#1.3] the author gets copy, settings and the menu, a draft no copy', async () => {
   signedIn();
   await openArticle();
   await find('Diğer işlemler');
 
   expect(toolbar().contains(menuToggle())).toBe(true);
   expect(toolbar().contains(button('Linki Kopyala'))).toBe(true);
+  expect(toolbar().contains(button('Okuma ayarları'))).toBe(true);
   expect(button(/Favori/)).toBeNull();
   expect(button('Sonra Oku')).toBeNull();
 
@@ -424,7 +465,40 @@ test('[redesign-article-page#1.3] the author gets copy and the menu, a draft onl
   await find('Diğer işlemler');
 
   expect(toolbar().contains(menuToggle())).toBe(true);
+  expect(toolbar().contains(button('Okuma ayarları'))).toBe(true);
   expect(button('Linki Kopyala')).toBeNull();
+});
+
+test('[redesign-article-page#1.3] the settings panel and the author menu are not open together', async () => {
+  signedIn();
+  await openArticle();
+  const menu = await find('Diğer işlemler');
+
+  openSettings();
+  expect(panelShown()).toBe(true);
+  clickOn(menu);
+  expect(button('Makaleyi Sil')).not.toBeNull();
+  expect(panelShown()).toBe(false);
+
+  openSettings();
+  expect(panelShown()).toBe(true);
+  expect(button('Makaleyi Sil')).toBeNull();
+});
+
+test('[redesign-article-page#1.3] a short screen scrolls inside the settings panel', async () => {
+  await openArticle();
+  openSettings();
+  const rules = styleRules();
+
+  const scrolls = chain(settingsPanel()).some((element) => {
+    const own = rulesFor(rules, [element]);
+    return (
+      own.some((rule) => rule.property === 'max-height') &&
+      own.some((rule) => /^overflow(-y)?$/.test(rule.property) && /auto|scroll/.test(rule.value))
+    );
+  });
+
+  expect(scrolls).toBe(true);
 });
 
 test('[redesign-article-page#1.3] the toolbar can be fixed to the bottom of a narrow screen', async () => {
@@ -744,6 +818,45 @@ test('[redesign-article-page#1.10] the toolbar, menu and dialog are painted with
   const dialog = openDialogs()[0];
   const panels = [dialog, ...dialog.querySelectorAll(':not(button)')];
   expect(themedBackground(panels)).toBe(true);
+});
+
+test('[redesign-article-page#1.10] the settings panel is painted with theme colors', async () => {
+  await openArticle();
+  openSettings();
+  document.documentElement.setAttribute('data-theme', 'dark');
+  const rules = styleRules();
+
+  const panel = settingsPanel();
+  const surfaces = [panel, panel.parentElement!];
+
+  expect(
+    rulesFor(rules, surfaces).some(
+      (rule) =>
+        /^background(-color)?$/.test(rule.property) &&
+        (rule.value.includes('var(') || /data-theme\s*=\s*['"]?dark/.test(rule.selector)),
+    ),
+  ).toBe(true);
+});
+
+test('[redesign-article-page#1.10] on paper the toolbar, panel, menu and dialog are not white', async () => {
+  const WHITE = 'rgb(255, 255, 255)';
+  signedIn();
+  await openArticle();
+  await find('Diğer işlemler');
+  openSettings();
+  clickOn(await find('Kâğıt'));
+  const background = (element: Element) =>
+    rgb(computedStyles(390).visibleBackground(element));
+
+  expect(background(toolbar())).not.toBe(WHITE);
+  expect(background(settingsPanel())).not.toBe(WHITE);
+
+  await openMenu();
+  expect(background(button('Makaleyi Sil')!.parentElement!)).not.toBe(WHITE);
+
+  fireEvent.click(button('Makaleyi Sil')!);
+  await waitFor(() => expect(openDialogs()).toHaveLength(1));
+  expect(background(within(openDialogs()[0]).getByText('Makale silinsin mi?'))).not.toBe(WHITE);
 });
 
 // --- 1.11: silme hatasından sonra yeniden deneme ---
