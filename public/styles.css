@@ -2556,6 +2556,14 @@ footer > .container {
   background-color: transparent;
 }
 
+/* Seçenek grubu butonları hap biçiminde değildir. */
+.reading-settings fieldset .btn {
+  border-top-left-radius: 9px;
+  border-top-right-radius: 9px;
+  border-bottom-right-radius: 9px;
+  border-bottom-left-radius: 9px;
+}
+
 :root .reading-settings .btn.btn-outline-secondary:hover {
   background-color: var(--bg-light);
 }
