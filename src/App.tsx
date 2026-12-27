@@ -6,6 +6,7 @@ import { EditorPage } from './EditorPage';
 import { HomePage } from './HomePage';
 import { Navbar } from './Navbar';
 import { NotificationsPage } from './NotificationsPage';
+import { ForgotPasswordPage, ResetPasswordPage } from './PasswordPages';
 import { ProfilePage, type ProfileTab } from './ProfilePage';
 import { useSession, type Session } from './session';
 import { SettingsPage } from './SettingsPage';
@@ -80,6 +81,8 @@ export function App() {
           path="/register"
           element={<AuthPage key="register" mode="register" onSignIn={signIn} />}
         />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route
           path="/settings"
           element={
