@@ -134,6 +134,14 @@ const errorMessages = () => texts('ul.error-messages li');
 const hasButton = (name: string) =>
   waitFor(() => expect(screen.queryByRole('button', { name })).not.toBeNull());
 
+// Yazar işlemleri `Diğer işlemler` menüsündedir; sorgudan önce menü açılır.
+const hasMenuButton = (name: string) =>
+  waitFor(() => {
+    const toggle = screen.queryByRole('button', { name: 'Diğer işlemler' });
+    if (toggle && toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle);
+    expect(screen.queryByRole('button', { name })).not.toBeNull();
+  });
+
 const hasLink = (name: string, href: string) =>
   waitFor(() =>
     expect(screen.queryAllByRole('link', { name }).map((a) => a.getAttribute('href'))).toContain(
@@ -250,9 +258,9 @@ test('[translate-ui-to-turkish#1.5] the author sees the article actions, date an
   await openApp(`/article/${dragon.slug}`);
 
   await hasLink('Makaleyi Düzenle', `/editor/${dragon.slug}`);
-  await hasButton('Makaleyi Sil');
-  await hasButton('Yorumları Kapat');
-  await hasButton('Makaleyi Sabitle');
+  await hasMenuButton('Makaleyi Sil');
+  await hasMenuButton('Yorumları Kapat');
+  await hasMenuButton('Makaleyi Sabitle');
   await hasButton('Linki Kopyala');
   expect(text(document.querySelector('.article-meta .date'))).toBe('15 Ocak 2026');
   expect(text(document.querySelector('.article-meta .reading-time'))).toBe('1 dk okuma');
@@ -263,13 +271,13 @@ test('[translate-ui-to-turkish#1.5] pinned, closed and draft states are in Turki
   withArticle({ pinned: true, commentsClosed: true });
   await openApp(`/article/${dragon.slug}`);
 
-  await hasButton('Sabitlemeyi Kaldır');
-  await hasButton('Yorumları Aç');
+  await hasMenuButton('Sabitlemeyi Kaldır');
+  await hasMenuButton('Yorumları Aç');
 
   withArticle({ draft: true });
   await openApp(`/article/${dragon.slug}`);
 
-  await hasButton('Makaleyi Sil');
+  await hasMenuButton('Makaleyi Sil');
   expect(texts('.article-page .tag-pill')).toContain('Taslak');
 });
 

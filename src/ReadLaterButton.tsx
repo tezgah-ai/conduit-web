@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { setReadLater, type Article } from './api';
+import { BookmarkIcon } from './Icons';
 import { storedToken } from './session';
 
 type Props = {
@@ -30,14 +31,18 @@ export function ReadLaterButton({ article, onChange, onErrors }: Props) {
     setPending(false);
   }
 
+  const label = article.readLater ? 'Okuma Listesinden Çıkar' : 'Sonra Oku';
+
   return (
     <button
       className="btn btn-sm btn-outline-secondary"
       type="button"
+      title={label}
       disabled={pending}
       onClick={toggle}
     >
-      {article.readLater ? 'Okuma Listesinden Çıkar' : 'Sonra Oku'}
+      <BookmarkIcon filled={article.readLater} />
+      <span className="visually-hidden">{label}</span>
     </button>
   );
 }

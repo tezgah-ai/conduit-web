@@ -569,7 +569,7 @@ test('[add-profiles#2.3] the article page offers Follow to readers but not to th
   await openApp(`/article/${dragon.slug}`);
   await sessionRestored();
   await waitFor(() =>
-    expect(screen.queryAllByRole('button', { name: 'Makaleyi Sil' }).length).toBeGreaterThan(0),
+    expect(screen.queryAllByRole('button', { name: 'Diğer işlemler' }).length).toBeGreaterThan(0),
   );
 
   expect(followButtons('jake')).toHaveLength(0);
