@@ -152,6 +152,22 @@ function bottomSpace(width: number) {
   );
 }
 
+// Ekranın alt kenarına yapışan bir çubuğun (editörün butonları) kendi safe area dolgusu alt menü
+// için ayrılmış boşluk değildir. Dolgunun safe area dışındaki kısmı bir menü linki kadar (44 px)
+// ya da daha büyükse menüye yer ayırıyordur.
+function isOwnSafeAreaPadding(element: Element, width: number) {
+  if (!/^(sticky|fixed)$/.test(styleOf(element, 'position', { width }) ?? '')) return false;
+  if (!/^0(px)?$/.test(styleOf(element, 'bottom', { width }) ?? '')) return false;
+  return ['padding-bottom', 'margin-bottom'].every((property) => {
+    const value = (styleOf(element, property, { width }) ?? '').replace(/env\([^()]*\)/g, '');
+    const pixels = Array.from(
+      value.matchAll(/(\d*\.?\d+)(px|rem|em)/g),
+      ([, number, unit]) => Number(number) * (unit === 'px' ? 1 : 16),
+    );
+    return pixels.reduce((total, length) => total + length, 0) < 44;
+  });
+}
+
 function isShown(element: Element, width: number) {
   if (styleOf(element, 'visibility', { width }) === 'hidden') return false;
   for (let node: Element | null = element; node; node = node.parentElement) {
@@ -334,7 +350,9 @@ test.each([`/article/${article.slug}`, '/editor', `/editor/${article.slug}`])(
     expect(isShown(home, WIDE)).toBe(true);
     expect(isShown(document.querySelector('.navbar-brand')!, NARROW)).toBe(true);
     expect(isShown(screen.getByRole('button', { name: 'Koyu tema' }), NARROW)).toBe(true);
-    expect(bottomSpace(NARROW)).toEqual([]);
+    expect(
+      bottomSpace(NARROW).filter((element) => !isOwnSafeAreaPadding(element, NARROW)),
+    ).toEqual([]);
   },
 );
 
