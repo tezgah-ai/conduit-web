@@ -9,6 +9,7 @@ import {
   type ArticleLookup,
   type User,
 } from './api';
+import { avatarSrc } from './avatar';
 import { Comments } from './Comments';
 import { CopyLinkButton } from './CopyLinkButton';
 import { FavoriteButton } from './FavoriteButton';
@@ -115,7 +116,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
           {article.publishAt && <p>{formatSchedule(article.publishAt)}</p>}
           <div className="article-meta">
             <Link to={profilePath}>
-              <img src={author.image || '/default-avatar.svg'} alt="" />
+              <img src={avatarSrc(author)} alt="" />
             </Link>
             <div className="info">
               <Link to={profilePath} className="author">

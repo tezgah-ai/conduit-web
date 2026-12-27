@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router';
+import { avatarSrc } from './avatar';
 import type { Session } from './session';
 
 type Props = { session: Session; unreadCount: number };
@@ -59,7 +60,7 @@ export function Navbar({ session, unreadCount }: Props) {
                   to={`/profile/${encodeURIComponent(session.user.username)}`}
                 >
                   <img
-                    src={session.user.image || '/default-avatar.svg'}
+                    src={avatarSrc(session.user)}
                     className="user-pic"
                     alt=""
                   />
