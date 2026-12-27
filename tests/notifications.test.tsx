@@ -1,7 +1,8 @@
-// add-notifications unit test'leri. Uygulamaya yalnızca <App /> (router içinde), fetch ve
-// localStorage üzerinden erişir.
+// add-notifications ve add-comment-mentions unit test'leri. Uygulamaya yalnızca <App /> (router
+// içinde), fetch ve localStorage üzerinden erişir.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Notification as ApiNotification } from '../src/api';
 
 type User = {
   username: string;
@@ -13,7 +14,7 @@ type User = {
 
 type Notification = {
   id: number;
-  type: 'follow' | 'comment' | 'favorite';
+  type: 'follow' | 'comment' | 'favorite' | 'mention';
   actor: { username: string; image: string | null };
   article: { slug: string; title: string } | null;
   createdAt: string;
@@ -401,4 +402,68 @@ test('[add-notifications#2.3] following the navbar link removes the count', asyn
   await waitFor(() => expect(address()).toBe('/'));
   await settle();
   expect(badge()).toBeNull();
+});
+
+// add-comment-mentions: `mention` bildirimi
+
+test('[add-comment-mentions#2.1] a mention notification is listed among the other types', async () => {
+  // Uygulamanın `Notification` tipi `mention` türünü kabul etmelidir (typecheck).
+  const mention: ApiNotification = {
+    id: 2,
+    type: 'mention',
+    actor: { username: 'ali', image: null },
+    article: dragon,
+    createdAt: new Date(Date.UTC(2026, 11, 25, 10, 0, 2)).toISOString(),
+    read: false,
+  };
+  signedIn();
+  withNotifications([notification(3, 'comment', 'ayse'), mention, notification(1, 'follow', 'anna')]);
+  await openApp('/notifications');
+
+  await waitFor(() =>
+    expect(itemTexts()).toEqual([
+      `ayse, ${dragon.title} makalesine yorum yaptı`,
+      `ali, ${dragon.title} makalesindeki bir yorumda sizden bahsetti`,
+      'anna sizi takip etmeye başladı',
+    ]),
+  );
+});
+
+test('[add-comment-mentions#2.2] each mention names its own actor and article', async () => {
+  signedIn();
+  withNotifications([
+    {
+      ...notification(2, 'mention', 'ayse'),
+      article: { slug: 'second-article', title: 'İkinci makale' },
+    },
+    notification(1, 'mention', 'ali', true),
+  ]);
+  await openApp('/notifications');
+
+  await waitFor(() =>
+    expect(itemTexts()).toEqual([
+      'ayse, İkinci makale makalesindeki bir yorumda sizden bahsetti',
+      `ali, ${dragon.title} makalesindeki bir yorumda sizden bahsetti`,
+    ]),
+  );
+  expect(items().map((item) => item.querySelector('a')?.getAttribute('href'))).toEqual([
+    '/article/second-article',
+    `/article/${dragon.slug}`,
+  ]);
+});
+
+test('[add-comment-mentions#2.3] the link of a mention notification has its text and opens the article', async () => {
+  signedIn();
+  withNotifications([notification(1, 'mention', 'anna')]);
+  await openApp('/notifications');
+  await waitFor(() => expect(items()).toHaveLength(1));
+
+  const link = items()[0].querySelector('a');
+  expect(link?.textContent?.trim()).toBe(
+    `anna, ${dragon.title} makalesindeki bir yorumda sizden bahsetti`,
+  );
+  expect(link?.getAttribute('href')).toBe(`/article/${dragon.slug}`);
+  fireEvent.click(link!);
+
+  await waitFor(() => expect(address()).toBe(`/article/${dragon.slug}`));
 });
