@@ -2449,7 +2449,6 @@ footer > .container {
   border-color: var(--brand-active);
 }
 
-<<<<<<< HEAD
 /* Dar ekranda panel, alt çubuğun üstünde ve ekranın içinde açılır. */
 @media (max-width: 1099.98px) {
   .reading-panel {
@@ -2459,7 +2458,8 @@ footer > .container {
     width: min(340px, calc(100vw - 24px));
     max-height: calc(100vh - 80px);
   }
-=======
+}
+
 /* ============================================================================
  * READING LINE
  * ============================================================================ */
@@ -2477,5 +2477,4 @@ footer > .container {
 .reading-line-fill {
   height: 100%;
   background-color: var(--brand);
->>>>>>> origin/main
 }
