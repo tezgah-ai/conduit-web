@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
-import { fetchProfile, type ProfileLookup, type User } from './api';
+import { fetchProfile, type Profile, type ProfileLookup, type User } from './api';
 import { avatarSrc } from './avatar';
+import { BlockButton } from './BlockButton';
 import { FollowButton } from './FollowButton';
 import { Feed, readPage } from './HomePage';
 import { storedToken } from './session';
@@ -54,6 +55,9 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
   const listPath = { authored: path, favorites: favoritesPath, drafts: draftsPath }[tab];
   const linkClass = (name: ProfileTab) => (tab === name ? 'nav-link active' : 'nav-link');
 
+  const updateProfile = ({ following, followersCount, blocking }: Profile) =>
+    setLookup({ status: 'ok', profile: { ...profile, following, followersCount, blocking } });
+
   // Taslaklar yalnızca sahibine açıktır.
   if (tab === 'drafts' && (signedOut || (user && !own))) {
     return <Navigate to={path} replace />;
@@ -81,19 +85,25 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
                   <i className="ion-gear-a" /> Profil Ayarlarını Düzenle
                 </Link>
               ) : (
-                (user || signedOut) && (
-                  <FollowButton
-                    author={profile}
-                    className="action-btn"
-                    onChange={({ following, followersCount }) =>
-                      setLookup({
-                        status: 'ok',
-                        profile: { ...profile, following, followersCount },
-                      })
-                    }
-                    onErrors={setErrors}
-                  />
-                )
+                <>
+                  {(user || signedOut) && !profile.blocking && (
+                    <FollowButton
+                      author={profile}
+                      className="action-btn"
+                      onChange={updateProfile}
+                      onErrors={setErrors}
+                    />
+                  )}{' '}
+                  {user && (
+                    <BlockButton
+                      profile={profile}
+                      fallbackToken={user.token}
+                      className="action-btn"
+                      onChange={updateProfile}
+                      onErrors={setErrors}
+                    />
+                  )}
+                </>
               )}
             </div>
           </div>
