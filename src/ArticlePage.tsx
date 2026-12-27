@@ -63,7 +63,6 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     if (readSlug !== null) reportRead(readSlug, storedToken(), readerId());
   }, [readSlug]);
 
-  const contentRef = useRef<HTMLDivElement>(null);
   const savedProgress = published?.readingProgress ?? 0;
   useReportProgress(contentRef, user ? readSlug : null, savedProgress);
   const resume = useResume(contentRef, readSlug, savedProgress);
@@ -149,12 +148,8 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
 
   return (
     <div className="article-page">
-<<<<<<< HEAD
-      <div className="banner" style={{ position: 'relative' }}>
-=======
       <ReadingLine contentRef={contentRef} />
-      <div className="banner">
->>>>>>> origin/main
+      <div className="banner" style={{ position: 'relative' }}>
         <div className="container">
           {/* Akışın dışındadır: kaldırılınca okunan metin yerinden oynamaz. */}
           {resume && (
