@@ -429,5 +429,7 @@ export function computedStyles(width = 1024) {
     color,
     fixedWidth,
     displayed,
+    // Öğeye bildirilen ham değer (var() çözülmüş); bildirilmemişse undefined.
+    value: own,
   };
 }
