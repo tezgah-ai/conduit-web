@@ -1,6 +1,6 @@
 import { startTransition, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { deleteUser, putUser, type User } from './api';
+import { deleteUser, fetchExport, putUser, type User } from './api';
 import { storedToken } from './session';
 
 type Props = {
@@ -17,6 +17,15 @@ const formValues = (user: User) => ({
   password: '',
 });
 
+// Tarayıcının indirme yolu: geçici nesne adresine giden `download` bağlantısı tıklanır.
+function saveFile(file: Blob, name: string) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
 export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
   const navigate = useNavigate();
   const [values, setValues] = useState(() => formValues(user));
@@ -24,6 +33,8 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [deleteErrors, setDeleteErrors] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
+  const [exportErrors, setExportErrors] = useState<string[]>([]);
+  const [exporting, setExporting] = useState(false);
 
   const change = (field: keyof typeof values) => (event: { target: { value: string } }) => {
     const { value } = event.target;
@@ -43,6 +54,15 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
     } else {
       setErrors(result.errors);
     }
+  }
+
+  async function downloadData() {
+    setExportErrors([]);
+    setExporting(true);
+    const result = await fetchExport(storedToken() ?? user.token);
+    if (result.ok) saveFile(result.file, 'conduit-verilerim.json');
+    else setExportErrors(result.errors);
+    setExporting(false);
   }
 
   async function deleteAccount(event: FormEvent) {
@@ -137,6 +157,22 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                 Ayarları Kaydet
               </button>
             </form>
+            <hr />
+            {exportErrors.length > 0 && (
+              <ul className="error-messages">
+                {exportErrors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            )}
+            <button
+              className="btn btn-outline-secondary"
+              type="button"
+              disabled={exporting}
+              onClick={downloadData}
+            >
+              Verilerimi İndir
+            </button>
             <hr />
             <button className="btn btn-outline-danger" type="button" onClick={logout}>
               Çıkış Yap
