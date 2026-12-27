@@ -3,11 +3,8 @@
 // <App /> render edildiğinde hazır olmalıdır.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-<<<<<<< HEAD
-import { shownText } from './shown-text';
-=======
 import { pageReady } from './page-ready';
->>>>>>> origin/main
+import { shownText } from './shown-text';
 
 type User = {
   username: string;

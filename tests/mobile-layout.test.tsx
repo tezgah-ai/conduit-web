@@ -6,6 +6,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../src/App';
+import { pageReady } from './page-ready';
 import { shownText } from './shown-text';
 import { backgroundColor, contrast, mediaApplies, styleOf, textColor } from './styles-cascade';
 
@@ -105,6 +106,7 @@ async function openApp(path: string) {
     </MemoryRouter>,
   );
   await screen.findByText('API 0.1.0');
+  await pageReady();
 }
 
 async function find(selector: string) {
