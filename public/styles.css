@@ -20,16 +20,11 @@
  *       preview-link, author, date, info, attribution, active, disabled,
  *       pull-xs-right, text-xs-center, empty-feed-message
  *
-<<<<<<< HEAD
- * NOTE: settings-page and empty-feed-message are semantic hooks used in
- * templates but require no dedicated styles.
-=======
  * Editor: cover, art (p, q, h), publish-bar
  * Settings: settings-section
  *
- * NOTE: auth-page and empty-feed-message are semantic hooks used in templates
- * but require no dedicated styles.
->>>>>>> origin/main
+ * NOTE: empty-feed-message is a semantic hook used in templates but requires no
+ * dedicated styles.
  *
  * ============================================================================
  */
@@ -1620,51 +1615,6 @@ footer > .container {
   cursor: pointer;
 }
 
-<<<<<<< HEAD
-.editor-page .btn.pull-xs-right {
-  margin: 0 0 8px 8px;
-}
-
-/* ============================================================================
- * AUTH PAGES (giriş, kayıt, şifre)
- * ============================================================================ */
-
-.auth-page .container.page {
-  padding-left: 16px;
-  padding-right: 16px;
-}
-
-.auth-page .auth-column {
-  max-width: 420px;
-  margin: 0 auto;
-}
-
-.auth-page h1 {
-  margin-bottom: 1rem;
-  font-size: clamp(2rem, 1.6rem + 1.8vw, 3rem);
-  font-weight: 800;
-}
-
-.auth-page label {
-  display: block;
-  margin-bottom: 6px;
-  font-weight: 700;
-}
-
-.auth-page .form-control {
-  min-height: 46px;
-  border-radius: 10px;
-}
-
-.auth-page form > a {
-  display: inline-block;
-  margin-bottom: 1rem;
-}
-
-.auth-page form .btn {
-  display: block;
-  width: 100%;
-=======
 /* Kapak önizlemesi: renkler öğedeki --cb, --cp, --ch değişkenlerinden gelir. */
 .editor-page .cover {
   height: clamp(130px, 20vw, 220px);
@@ -1754,7 +1704,47 @@ footer > .container {
   .settings-section {
     grid-template-columns: 240px minmax(0, 1fr);
   }
->>>>>>> origin/main
+}
+
+/* ============================================================================
+ * AUTH PAGES (giriş, kayıt, şifre)
+ * ============================================================================ */
+
+.auth-page .container.page {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.auth-page .auth-column {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.auth-page h1 {
+  margin-bottom: 1rem;
+  font-size: clamp(2rem, 1.6rem + 1.8vw, 3rem);
+  font-weight: 800;
+}
+
+.auth-page label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.auth-page .form-control {
+  min-height: 46px;
+  border-radius: 10px;
+}
+
+.auth-page form > a {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+.auth-page form .btn {
+  display: block;
+  width: 100%;
 }
 
 /* ============================================================================
