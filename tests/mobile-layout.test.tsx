@@ -170,6 +170,21 @@ function isOwnSafeAreaPadding(element: Element, width: number) {
   });
 }
 
+// Makale sayfasının altta sabit işlem çubuğu için footer altında bırakılan boşluk alt menüye ait
+// değildir (AC-article-layout-005). Yalnızca o footer'ın `margin-bottom` değeri hariç tutulur; aynı
+// footer'ın dolgusunda ya da pseudo öğelerinde ayrılan boşluk yine sayılır.
+function isToolbarFooterMargin(element: Element, width: number) {
+  if (!element.matches('.article-page ~ footer')) return false;
+  const reserves = (property: string, pseudo?: 'before' | 'after') =>
+    styleOf(element, property, { width, pseudo })?.includes('safe-area-inset-bottom') ?? false;
+  return (
+    !reserves('padding-bottom') &&
+    (['before', 'after'] as const).every((pseudo) =>
+      ['padding-bottom', 'margin-bottom', 'height'].every((property) => !reserves(property, pseudo)),
+    )
+  );
+}
+
 function isShown(element: Element, width: number) {
   if (styleOf(element, 'visibility', { width }) === 'hidden') return false;
   for (let node: Element | null = element; node; node = node.parentElement) {
@@ -353,7 +368,10 @@ test.each([`/article/${article.slug}`, '/editor', `/editor/${article.slug}`])(
     expect(isShown(document.querySelector('.navbar-brand')!, NARROW)).toBe(true);
     expect(isShown(screen.getByRole('button', { name: 'Koyu tema' }), NARROW)).toBe(true);
     expect(
-      bottomSpace(NARROW).filter((element) => !isOwnSafeAreaPadding(element, NARROW)),
+      bottomSpace(NARROW).filter(
+        (element) =>
+          !isOwnSafeAreaPadding(element, NARROW) && !isToolbarFooterMargin(element, NARROW),
+      ),
     ).toEqual([]);
   },
 );
