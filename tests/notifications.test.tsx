@@ -467,3 +467,189 @@ test('[add-comment-mentions#2.3] the link of a mention notification has its text
 
   await waitFor(() => expect(address()).toBe(`/article/${dragon.slug}`));
 });
+
+// fix-notification-count-after-reading
+
+const twoUnread = () => [notification(2, 'follow', 'anna'), notification(1, 'follow', 'ali')];
+
+// `POST /api/notifications/read` cevabını dönen fonksiyon çağrılana kadar bekletir. Sahte API
+// bildirimleri ancak cevap verilirken okunmuş yapar; `answer` verilirse cevap o olur.
+function holdMarkRead() {
+  const markRead = routes['POST /api/notifications/read'];
+  const pending: ((answer: Handler) => void)[] = [];
+  on(
+    'POST /api/notifications/read',
+    (call) => new Promise<Response>((resolve) => pending.push((answer) => resolve(answer(call)))),
+  );
+  return async (answer: Handler = markRead) => {
+    pending.splice(0).forEach((release) => release(answer));
+    await settle();
+  };
+}
+
+test.each(['/notifications/', '/Notifications', '/NOTIFICATIONS/'])(
+  '[fix-notification-count-after-reading#1.1] opening %s marks all notifications as read',
+  async (path) => {
+    signedIn();
+    withNotifications(twoUnread());
+    await openApp(path);
+
+    await waitFor(() => expect(items()).toHaveLength(2));
+    await waitFor(() =>
+      expect(callsTo('POST /api/notifications/read').length).toBeGreaterThan(0),
+    );
+    expect(callsTo('POST /api/notifications/read')[0].headers.get('Authorization')).toBe(
+      `Token ${jake.token}`,
+    );
+    await settle();
+    expect(badge()).toBeNull();
+  },
+);
+
+test('[fix-notification-count-after-reading#1.2] the count disappears when the response arrives after leaving the page', async () => {
+  signedIn();
+  withNotifications(twoUnread());
+  const respond = holdMarkRead();
+  await openApp('/');
+  await waitFor(() => expect(badgeText()).toBe('2'));
+
+  fireEvent.click(notificationsLink()!);
+  await waitFor(() => expect(callsTo('POST /api/notifications/read').length).toBeGreaterThan(0));
+  fireEvent.click(homeLink());
+  await waitFor(() => expect(address()).toBe('/'));
+  await settle();
+
+  await respond();
+
+  await waitFor(() => expect(badge()).toBeNull());
+  expect(address()).toBe('/');
+});
+
+test('[fix-notification-count-after-reading#1.2] a late count response does not bring the old count back', async () => {
+  signedIn();
+  withNotifications(twoUnread());
+  const respond = holdMarkRead();
+  await openApp('/');
+  await waitFor(() => expect(badgeText()).toBe('2'));
+
+  fireEvent.click(notificationsLink()!);
+  await waitFor(() => expect(callsTo('POST /api/notifications/read').length).toBeGreaterThan(0));
+  await waitFor(() => expect(items()).toHaveLength(2));
+
+  // Sayfadan ayrıldıktan sonra başlayan sorgular o anki (eski) sayıyla cevaplanır, ama
+  // cevapları okunmuş yapma tamamlandıktan sonra ulaşır.
+  const list = routes['GET /api/notifications'];
+  const stale: (() => void)[] = [];
+  on('GET /api/notifications', async (call) => {
+    const response = await list(call);
+    return new Promise<Response>((resolve) => stale.push(() => resolve(response)));
+  });
+  fireEvent.click(homeLink());
+  await waitFor(() => expect(address()).toBe('/'));
+  await settle();
+  on('GET /api/notifications', list);
+
+  await respond();
+  stale.splice(0).forEach((release) => release());
+  await settle();
+
+  await waitFor(() => expect(badge()).toBeNull());
+});
+
+test('[fix-notification-count-after-reading#1.2] the response of an old session does not change the count of the new one', async () => {
+  const anna: User = {
+    username: 'anna',
+    email: 'anna@anna.anna',
+    bio: null,
+    image: null,
+    token: 'anna.payload.signature',
+  };
+  signedIn();
+  withNotifications(twoUnread());
+  const respond = holdMarkRead();
+  on('POST /api/users/login', () => json(200, { user: anna }));
+  await openApp('/notifications');
+  await waitFor(() => expect(callsTo('POST /api/notifications/read').length).toBeGreaterThan(0));
+
+  fireEvent.click(document.querySelector('nav.navbar a[href="/settings"]')!);
+  fireEvent.click(await screen.findByRole('button', { name: 'Çıkış Yap' }));
+  await waitFor(() => expect(address()).toBe('/'));
+  // Yeni oturumun tek okunmamış bildirimi vardır.
+  withNotifications([notification(3, 'follow', 'ayse')]);
+  fireEvent.click(document.querySelector('nav.navbar a[href="/login"]')!);
+  await waitFor(() => expect(document.querySelector('input[name="email"]')).not.toBeNull());
+  fireEvent.change(document.querySelector('input[name="email"]')!, {
+    target: { value: anna.email },
+  });
+  fireEvent.change(document.querySelector('input[name="password"]')!, {
+    target: { value: 'password123' },
+  });
+  fireEvent.submit(document.querySelector('form')!);
+  await waitFor(() => expect(badgeText()).toBe('1'));
+
+  // Eski oturumun isteği başarıyla cevaplanır; yeni oturumun bildirimleri değişmez.
+  await respond(() => json(200, { unreadCount: 0 }));
+
+  expect(badgeText()).toBe('1');
+});
+
+test.each([
+  ['an error status', () => json(500, { errors: { server: ['error'] } })],
+  [
+    'a network failure',
+    (): Response => {
+      throw new TypeError('network');
+    },
+  ],
+])(
+  '[fix-notification-count-after-reading#1.3] the count stays when marking as read ends with %s',
+  async (_name, failure) => {
+    signedIn();
+    withNotifications(twoUnread());
+    on('POST /api/notifications/read', failure);
+    await openApp('/');
+    await waitFor(() => expect(badgeText()).toBe('2'));
+
+    fireEvent.click(notificationsLink()!);
+
+    await waitFor(() => expect(items()).toHaveLength(2));
+    await waitFor(() =>
+      expect(callsTo('POST /api/notifications/read').length).toBeGreaterThan(0),
+    );
+    await settle();
+    expect(badgeText()).toBe('2');
+  },
+);
+
+test('[fix-notification-count-after-reading#1.3] the count stays when the request fails after leaving the page', async () => {
+  signedIn();
+  withNotifications(twoUnread());
+  const respond = holdMarkRead();
+  await openApp('/');
+  await waitFor(() => expect(badgeText()).toBe('2'));
+
+  fireEvent.click(notificationsLink()!);
+  await waitFor(() => expect(callsTo('POST /api/notifications/read').length).toBeGreaterThan(0));
+  fireEvent.click(homeLink());
+  await waitFor(() => expect(address()).toBe('/'));
+
+  await respond(() => json(500, { errors: { server: ['error'] } }));
+
+  expect(badgeText()).toBe('2');
+});
+
+test('[fix-notification-count-after-reading#1.4] leaving a directly opened page before the response still removes the count', async () => {
+  signedIn();
+  withNotifications(twoUnread());
+  const respond = holdMarkRead();
+  await openApp('/Notifications/');
+  await waitFor(() => expect(callsTo('POST /api/notifications/read').length).toBeGreaterThan(0));
+
+  fireEvent.click(homeLink());
+  await waitFor(() => expect(address()).toBe('/'));
+  await settle();
+
+  await respond();
+
+  await waitFor(() => expect(badge()).toBeNull());
+});
