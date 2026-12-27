@@ -3,6 +3,7 @@
 // <App /> render edildiğinde hazır olmalıdır.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { pageReady } from './page-ready';
 
 type User = {
   username: string;
@@ -84,12 +85,14 @@ async function openApp(path: string) {
     return <output data-testid="location">{useLocation().pathname}</output>;
   }
 
-  return render(
+  const view = render(
     <MemoryRouter initialEntries={[path]}>
       <App />
       <LocationProbe />
     </MemoryRouter>,
   );
+  await pageReady();
+  return view;
 }
 
 const debug = () => (window as unknown as { __conduit_debug__: ConduitDebug }).__conduit_debug__;
