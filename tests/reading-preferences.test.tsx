@@ -66,6 +66,9 @@ const json = (status: number, data: unknown) =>
     headers: { 'Content-Type': 'application/json' },
   });
 
+// Verilirse makalenin altında `Sıradaki yazı` bölümü görünür.
+let nextArticle: ReturnType<typeof article> | null = null;
+
 async function fakeFetch(input: RequestInfo | URL) {
   const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
   const path = url.pathname;
@@ -76,6 +79,9 @@ async function fakeFetch(input: RequestInfo | URL) {
   for (const item of [dragon, phoenix]) {
     if (path === `/api/articles/${item.slug}`) return json(200, { article: item });
     if (path === `/api/articles/${item.slug}/comments`) return json(200, { comments: [comment] });
+    if (path === `/api/articles/${item.slug}/next` && nextArticle) {
+      return json(200, { article: nextArticle });
+    }
   }
   return json(404, { errors: { article: ['not found'] } });
 }
@@ -204,6 +210,7 @@ const cardSurfaces = [
 ];
 
 beforeEach(() => {
+  nextArticle = null;
   localStorage.clear();
   resetDocument();
   vi.stubGlobal('fetch', vi.fn(fakeFetch));
@@ -644,4 +651,100 @@ test('[add-reading-preferences#1.9] size and font survive a reload and apply to 
   openPanel();
   expectPressed('Yazı boyutu', 'Büyük');
   expectPressed('Yazı tipi', 'Düz');
+});
+
+// fix-paper-border-visibility: kâğıt zeminde kenarlık ve ayraçlar
+
+const PAPER_LINE = 'rgb(227, 217, 192)';
+
+// Oturumlu kullanıcı; yorumu ve `Sıradaki yazı` bölümü olan makalede paneli açar.
+async function openPanelWithAllLines() {
+  localStorage.setItem('jwtToken', jake.token);
+  nextArticle = phoenix;
+  await openArticle();
+  await waitFor(() => {
+    find('.comment-form textarea');
+    find('.next-article hr');
+  });
+  openPanel();
+}
+
+function settingsPanel() {
+  let panel: Element = group('Yazı boyutu');
+  while (!(panel.contains(group('Yazı tipi')) && panel.contains(group('Zemin')))) {
+    panel = panel.parentElement!;
+  }
+  return panel;
+}
+
+// Ayraçların rengi ve kalınlığı, `öğe kenar` adıyla.
+function lines() {
+  const commentsRule = Array.from(document.querySelectorAll('.article-page hr')).filter(
+    (element) => !element.closest('.next-article, .article-content'),
+  );
+  expect(commentsRule).toHaveLength(1);
+  const card = '.card:not(.comment-form)';
+  const targets: [string, Element, 'top' | 'bottom'][] = [
+    ['panel top', settingsPanel(), 'top'],
+    ['banner top', find('.banner'), 'top'],
+    ['banner bottom', find('.banner'), 'bottom'],
+    ['footer top', find('footer'), 'top'],
+    ['next article hr', find('.next-article hr'), 'top'],
+    ['comments hr', commentsRule[0], 'top'],
+    ['comment card top', find(card), 'top'],
+    ['comment card footer top', find(`${card} .card-footer`), 'top'],
+  ];
+  const styles = computedStyles();
+  return targets.map(([name, element, side]) => ({
+    name,
+    color: rgb(styles.borderColor(element, side)),
+    width: styles.value(element, `border-${side}-width`),
+  }));
+}
+
+const onPaper = (before: ReturnType<typeof lines>) =>
+  before.map((line) => ({ ...line, color: PAPER_LINE }));
+
+test('[fix-paper-border-visibility#1.1] paper sets the darker --border tone for article page lines', async () => {
+  await openArticle();
+  openPanel();
+
+  choose('Zemin', 'Kâğıt');
+
+  const styles = computedStyles();
+  expect(rgb(styles.borderColor(settingsPanel(), 'top'))).toBe(PAPER_LINE);
+  // `--border` kullanan öteki çizgiler: etiket ve işlem çubuğu butonu.
+  expect(rgb(styles.borderColor(find('.tag-list .tag-outline'), 'top'))).toBe(PAPER_LINE);
+  expect(rgb(styles.borderColor(settingsButton(), 'top'))).toBe(PAPER_LINE);
+});
+
+test('[fix-paper-border-visibility#1.2] on paper the separators take the paper tone and keep their width', async () => {
+  await openPanelWithAllLines();
+  const white = lines();
+
+  choose('Zemin', 'Kâğıt');
+
+  expect(lines()).toEqual(onPaper(white));
+});
+
+test('[fix-paper-border-visibility#1.3] Beyaz and Gece keep their own line colours after paper', async () => {
+  await openPanelWithAllLines();
+  choose('Zemin', 'Gece');
+  await waitFor(() => expect(theme()).toBe('dark'));
+  const night = lines();
+  choose('Zemin', 'Beyaz');
+  await waitFor(() => expect(theme()).toBe('light'));
+  const white = lines();
+  for (const line of [...white, ...night]) expect(line.color, line.name).not.toBe(PAPER_LINE);
+
+  choose('Zemin', 'Kâğıt');
+  expect(lines()).toEqual(onPaper(white));
+
+  choose('Zemin', 'Beyaz');
+  expect(lines()).toEqual(white);
+
+  choose('Zemin', 'Kâğıt');
+  choose('Zemin', 'Gece');
+  await waitFor(() => expect(theme()).toBe('dark'));
+  expect(lines()).toEqual(night);
 });
