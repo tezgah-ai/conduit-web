@@ -52,13 +52,22 @@ const json = (status: number, body: unknown) =>
 // --- Yerleşim taklidi ---------------------------------------------------------------------------
 // Ekran 720 px; gövde (`.article-content`) sayfa başından 320 px aşağıda başlar ve uzun makalede
 // 4000 px'tir. Ekranın alt kenarı gövdenin %p'sine `scrollFor(p)` konumunda gelir.
+// Testler aksini söylemedikçe ekran geniştir (1280 px): `İşlemler` çubuğu yandadır, alt kenarı
+// örtmez. Dar ekranda (390 px) çubuk alta sabittir ve alt sınır çubuğun üst kenarıdır; bu sınır
+// gövdenin %p'sine `narrowScrollFor(p)` konumunda gelir.
+const WIDE = 1280;
+const NARROW = 390;
+// Stil dosyasındaki 57 px'ten bilerek farklı: ölçüm çubuğun gerçek yüksekliğini kullanmalı.
+const BAR = 100;
 const VIEWPORT = 720;
 const BODY_TOP = 320;
 const LONG = 4000;
 const SHORT = 200;
 const PAGE_HEIGHT = 8000; // etiketler ve yorumlar gövdeden sonra gelir
 const scrollFor = (percent: number) => BODY_TOP + (LONG * percent) / 100 - VIEWPORT;
+const narrowScrollFor = (percent: number) => scrollFor(percent) + BAR;
 
+let screenWidth = WIDE;
 let scrollTop = 0;
 let bodyHeight = LONG;
 let imagesLoaded = true;
@@ -74,8 +83,17 @@ function override(target: object, name: string, descriptor: PropertyDescriptor) 
   });
 }
 
+const inToolbar = (element: Element) =>
+  element.closest('[role="toolbar"][aria-label="İşlemler"]') !== null;
+
+// `İşlemler` çubuğunun ekrandaki yeri; kaydırmayla değişmez.
+function toolbarBox(): { top: number; height: number } {
+  return screenWidth < 1100 ? { top: VIEWPORT - BAR, height: BAR } : { top: 24, height: 300 };
+}
+
 // Gövdedeki bir öğenin sayfa başına göre konumu; paragraflar gövdeyi eşit böler.
 function box(element: Element): { top: number; height: number } {
+  if (inToolbar(element)) return toolbarBox();
   const content = element.closest('.article-content');
   if (!content) return { top: 0, height: 0 };
   const paragraph = element.closest('p');
@@ -104,6 +122,26 @@ function installLayout() {
   const scrollBy = (first?: unknown, second?: unknown) =>
     moveTo(scrollTop + (targetTop(first, second) ?? 0));
 
+  override(window, 'innerWidth', { get: () => screenWidth });
+  override(document.documentElement, 'clientWidth', { get: () => screenWidth });
+  vi.stubGlobal('matchMedia', (query: string) => {
+    const min = /min-width:\s*([\d.]+)/.exec(query);
+    const max = /max-width:\s*([\d.]+)/.exec(query);
+    return {
+      media: query,
+      get matches() {
+        return (
+          Boolean(min || max) &&
+          (!min || screenWidth >= Number(min[1])) &&
+          (!max || screenWidth <= Number(max[1]))
+        );
+      },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+    };
+  });
   override(window, 'innerHeight', { get: () => VIEWPORT });
   override(window, 'scrollY', { get: () => scrollTop });
   override(window, 'pageYOffset', { get: () => scrollTop });
@@ -122,7 +160,7 @@ function installLayout() {
     writable: true,
     value(this: Element) {
       const { top, height } = box(this);
-      const y = top - scrollTop;
+      const y = inToolbar(this) ? top : top - scrollTop;
       return { x: 0, y, top: y, bottom: y + height, left: 0, right: 600, width: 600, height };
     },
   });
@@ -228,6 +266,7 @@ beforeEach(() => {
   user = null;
   requests = [];
   answerProgress = () => new Response(null, { status: 204 });
+  screenWidth = WIDE;
   scrollTop = 0;
   bodyHeight = LONG;
   imagesLoaded = true;
@@ -422,6 +461,39 @@ test(
   SLOW,
 );
 
+test.each([40, 100])(
+  '[add-reading-progress#2.1] on a narrow screen %i is reported when that point reaches the top of the action bar',
+  async (percent) => {
+    screenWidth = NARROW;
+    signedIn();
+    await openArticle();
+
+    await scrollPage(narrowScrollFor(percent));
+
+    await waitForValues([percent]);
+  },
+  SLOW,
+);
+
+test(
+  '[add-reading-progress#2.1] a body whose end is behind the action bar is not read until scrolled above it',
+  async () => {
+    screenWidth = NARROW;
+    signedIn();
+    article = { ...dragon, body: 'Kısa gövde' };
+    // Gövde 670 px'te biter: ekrana sığar, ama çubuğun üst kenarının (620 px) altında kalır.
+    bodyHeight = 350;
+    await openArticle();
+
+    await pastDeadline();
+    expect(sentValues()).not.toContain(100);
+
+    await scrollPage(50);
+    await waitFor(() => expect(sentValues()).toContain(100), { timeout: REPORT_DEADLINE + 100 });
+  },
+  SLOW,
+);
+
 // --- 2.2: sayfadan ayrılırken gönderme ----------------------------------------------------------
 
 test(
@@ -589,6 +661,31 @@ test(
   },
   SLOW,
 );
+
+test('[add-reading-progress#2.3] on a narrow screen the button brings the saved point above the action bar', async () => {
+  screenWidth = NARROW;
+  signedIn();
+  article = { ...dragon, readingProgress: 50 };
+  await openArticle();
+
+  fireEvent.click(await findResumeButton());
+  await settle();
+
+  expect(scrollTop).toBeGreaterThanOrEqual(narrowScrollFor(49));
+  expect(scrollTop).toBeLessThanOrEqual(narrowScrollFor(51));
+  expect(resumeButton()).toBeNull();
+});
+
+test('[add-reading-progress#2.3] on a narrow screen there is a button when the saved point is behind the action bar', async () => {
+  screenWidth = NARROW;
+  signedIn();
+  // %9 noktası 680 px'tedir: ekranın içinde, çubuğun üst kenarının (620 px) altında.
+  article = { ...dragon, readingProgress: 9 };
+  await openArticle();
+
+  await findResumeButton();
+  expect(scrollTop).toBe(0);
+});
 
 // --- 2.4: okuma listesinde ilerleme -------------------------------------------------------------
 
