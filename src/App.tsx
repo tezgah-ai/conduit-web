@@ -8,6 +8,7 @@ import { Navbar } from './Navbar';
 import { NotificationsPage } from './NotificationsPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './PasswordPages';
 import { ProfilePage, type ProfileTab } from './ProfilePage';
+import { READING_LIST_PATH, ReadingListPage } from './ReadingListPage';
 import { useSession, type Session } from './session';
 import { SettingsPage } from './SettingsPage';
 import { useUnreadCount } from './useUnreadCount';
@@ -98,6 +99,18 @@ export function App() {
           element={
             session.status === 'authenticated' ? (
               <NotificationsPage />
+            ) : session.status === 'unauthenticated' ? (
+              <Navigate to="/login" replace />
+            ) : session.status === 'unavailable' ? (
+              <p>İstek tamamlanamadı</p>
+            ) : null
+          }
+        />
+        <Route
+          path={READING_LIST_PATH}
+          element={
+            session.status === 'authenticated' ? (
+              <ReadingListPage />
             ) : session.status === 'unauthenticated' ? (
               <Navigate to="/login" replace />
             ) : session.status === 'unavailable' ? (
