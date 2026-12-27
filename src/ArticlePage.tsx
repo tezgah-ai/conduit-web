@@ -1,10 +1,5 @@
-<<<<<<< HEAD
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router';
-=======
-import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
->>>>>>> origin/main
 import {
   deleteArticle,
   fetchArticle,
