@@ -138,6 +138,8 @@ const SENTENCES = new Map([
   ['article forbidden', 'Bu makale için yetkiniz yok'],
   ['comment forbidden', 'Bu yorum için yetkiniz yok'],
   ['comments closed', 'Yorumlar kapalı'],
+  ['comments blocked', 'Bu makaleye yorum yapamazsınız'],
+  ['comment blocked', 'Bu makaleye yorum yapamazsınız'],
 ]);
 
 function translateError(field: string, message: string): string {
@@ -344,15 +346,19 @@ async function readArticleList(path: string, init: RequestInit): Promise<Article
   }
 }
 
-// Takipçi sayısı yalnızca profil cevaplarında gelir.
-export type Profile = Author & { followersCount: number };
+// Takipçi sayısı ve engel durumu yalnızca profil cevaplarında gelir.
+export type Profile = Author & {
+  followersCount: number;
+  // Yalnızca istek yapan kullanıcı bu profili engelliyorsa true.
+  blocking: boolean;
+};
 
 export type ProfileLookup =
   | { status: 'ok'; profile: Profile }
   | { status: 'not-found' }
   | { status: 'error'; message: string };
 
-export type FollowResult = { ok: true; profile: Profile } | { ok: false; errors: string[] };
+export type ProfileResult = { ok: true; profile: Profile } | { ok: false; errors: string[] };
 
 const profilePath = (username: string) => `/api/profiles/${encodeURIComponent(username)}`;
 
@@ -380,10 +386,28 @@ export async function setFollowing(
   token: string,
   username: string,
   following: boolean,
-): Promise<FollowResult> {
+): Promise<ProfileResult> {
+  return sendProfileAction(token, `${profilePath(username)}/follow`, following);
+}
+
+// `blocking` true ise engeller, false ise engeli kaldırır.
+export async function setBlocking(
+  token: string,
+  username: string,
+  blocking: boolean,
+): Promise<ProfileResult> {
+  return sendProfileAction(token, `${profilePath(username)}/block`, blocking);
+}
+
+// `active` true ise POST, false ise DELETE gönderir.
+async function sendProfileAction(
+  token: string,
+  path: string,
+  active: boolean,
+): Promise<ProfileResult> {
   try {
-    const response = await fetch(`${profilePath(username)}/follow`, {
-      method: following ? 'POST' : 'DELETE',
+    const response = await fetch(path, {
+      method: active ? 'POST' : 'DELETE',
       headers: { Authorization: `Token ${token}` },
     });
     if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
