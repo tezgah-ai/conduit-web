@@ -97,12 +97,7 @@ export function Pagination({ path, page, count, pageSize = PAGE_SIZE }: Paginati
   return (
     <ul className="pagination">
       {Array.from({ length: pages }, (_, index) => index + 1).map((number) => (
-        // Stylesheet'teki `display: inline`, float'lu `.page-link` yüzünden öğeyi boyutsuz bırakır.
-        <li
-          className={number === page ? 'page-item active' : 'page-item'}
-          style={{ display: 'inline-block' }}
-          key={number}
-        >
+        <li className={number === page ? 'page-item active' : 'page-item'} key={number}>
           <Link className="page-link" to={number === 1 ? path : `${path}${separator}page=${number}`}>
             {number}
           </Link>
