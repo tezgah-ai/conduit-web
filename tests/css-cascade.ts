@@ -53,7 +53,30 @@ function addDeclaration(target: Map<string, Declaration>, text: string) {
     set('font-size', match ? match[1] : value);
     set('line-height', match ? (match[2] ?? 'normal') : value);
     set('font-family', match ? match[3] : value);
-  } else set(property, value);
+  } else {
+    set(property, value);
+    for (const [name, part] of longhands(property, value)) set(name, part);
+  }
+}
+
+// Kısayolu tarayıcı gibi uzun adlarına açar; böylece sonradan gelen kısayol ya da uzun ad kazanır.
+function longhands(property: string, value: string): [string, string][] {
+  if (!['margin', 'padding', 'border-radius', 'gap'].includes(property)) return [];
+  const [first = value, second = first, third = first, fourth = second] = split(
+    split(value, '/')[0].replace(/\s+/g, ' '),
+    ' ',
+  );
+  if (property === 'gap') {
+    return [
+      ['row-gap', first],
+      ['column-gap', second],
+    ];
+  }
+  const names =
+    property === 'border-radius'
+      ? ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map((c) => `border-${c}-radius`)
+      : ['top', 'right', 'bottom', 'left'].map((side) => `${property}-${side}`);
+  return [first, second, third, fourth].map((part, index) => [names[index], part]);
 }
 
 function mediaMatches(query: string, width: number): boolean {
@@ -412,6 +435,14 @@ export function computedStyles(width = 1024) {
     return evaluate(value, fontSize(element), rootSize()).value;
   }
 
+  // Bildirilen uzunluğun px değeri; bildirilmemiş ya da `auto` olan 0 sayılır.
+  function length(element: Element, property: string): number {
+    const value = own(element, property);
+    if (!value) return 0;
+    const result = evaluate(value, fontSize(element), rootSize()).value;
+    return Number.isFinite(result) ? result : 0;
+  }
+
   function displayed(element: Element): boolean {
     for (let node: Element | null = element; node; node = node.parentElement) {
       if (node.hasAttribute('hidden') || own(node, 'display') === 'none') return false;
@@ -428,6 +459,7 @@ export function computedStyles(width = 1024) {
     visibleBackground,
     color,
     fixedWidth,
+    length,
     displayed,
     // Öğeye bildirilen ham değer (var() çözülmüş); bildirilmemişse undefined.
     value: own,

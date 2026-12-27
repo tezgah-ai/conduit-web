@@ -153,7 +153,7 @@ test.each([
   ['a visitor', null],
   ['a signed in reader', anna],
   ['the author', jake],
-])('[add-article-link-copy#1.1] %s gets Copy Link inside .article-meta', async (_who, account) => {
+])('[add-article-link-copy#1.1] %s gets Copy Link inside the toolbar', async (_who, account) => {
   if (account) signedIn(account);
   await openArticle();
   if (account) {
@@ -167,7 +167,7 @@ test.each([
 
   const button = await findCopyButton();
 
-  expect(button.closest('.article-meta')).not.toBeNull();
+  expect(screen.getByRole('toolbar', { name: 'İşlemler' }).contains(button)).toBe(true);
 });
 
 test('[add-article-link-copy#1.1] a draft has no Copy Link button', async () => {
@@ -180,7 +180,7 @@ test('[add-article-link-copy#1.1] a draft has no Copy Link button', async () => 
   article = { ...dragon, draft: true };
   await openArticle();
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Makaleyi Sil' })).not.toBeNull(),
+    expect(screen.queryByRole('button', { name: 'Diğer işlemler' })).not.toBeNull(),
   );
 
   expect(copyButton()).toBeNull();
@@ -289,7 +289,7 @@ test('[add-article-link-copy#1.5] the author copies the link and the button text
   const writeText = workingClipboard();
   await openArticle();
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Makaleyi Sil' })).not.toBeNull(),
+    expect(screen.queryByRole('button', { name: 'Diğer işlemler' })).not.toBeNull(),
   );
 
   await pressCopyWithFakeClock();

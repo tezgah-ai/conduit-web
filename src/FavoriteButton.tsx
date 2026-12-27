@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { setFavorite, type Article } from './api';
+import { HeartIcon } from './Icons';
 import { storedToken } from './session';
 
 type Props = {
@@ -40,10 +41,20 @@ export function FavoriteButton({ article, className, withLabel, onChange, onErro
       disabled={pending}
       onClick={toggle}
     >
-      <i className="ion-heart" />{' '}
-      {withLabel
-        ? `${article.favorited ? 'Favorilerden Çıkar' : 'Favorilere Ekle'} (${article.favoritesCount})`
-        : article.favoritesCount}
+      {withLabel ? (
+        <>
+          <HeartIcon filled={article.favorited} />
+          <span className="visually-hidden">
+            {`${article.favorited ? 'Favorilerden Çıkar' : 'Favorilere Ekle'} (${article.favoritesCount})`}
+          </span>
+          {/* Görünen sayı stil dosyasından çizilir: düğmenin metnine ve adına ikinci kez girmez. */}
+          <span className="toolbar-count" aria-hidden="true" data-count={article.favoritesCount} />
+        </>
+      ) : (
+        <>
+          <i className="ion-heart" /> {article.favoritesCount}
+        </>
+      )}
     </button>
   );
 }

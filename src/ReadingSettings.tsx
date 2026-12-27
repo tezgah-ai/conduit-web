@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   setPaper,
   setReadingFont,
@@ -65,8 +64,12 @@ function Group<T extends string>({ label, options, selected, onSelect }: GroupPr
   );
 }
 
-export function ReadingSettings() {
-  const [open, setOpen] = useState(false);
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+export function ReadingSettings({ open, onOpenChange }: Props) {
   const { size, font, paper } = useReadingPreferences();
   const { theme } = useTheme();
   const background = theme === 'dark' ? 'night' : paper === 'on' ? 'paper' : 'white';
@@ -76,10 +79,12 @@ export function ReadingSettings() {
       <button
         className="btn btn-sm btn-outline-secondary"
         type="button"
+        title="Okuma ayarları"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => onOpenChange(!open)}
       >
-        Okuma ayarları
+        <span aria-hidden="true">Aa</span>
+        <span className="visually-hidden">Okuma ayarları</span>
       </button>
       {open && (
         <div className="reading-panel">
