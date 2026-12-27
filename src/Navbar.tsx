@@ -14,19 +14,19 @@ export function Navbar({ session, unreadCount }: Props) {
         <ul className="nav navbar-nav pull-xs-right">
           <li className="nav-item">
             <NavLink className="nav-link" to="/" end>
-              Home
+              Ana Sayfa
             </NavLink>
           </li>
           {session.status === 'unauthenticated' && (
             <>
               <li className="nav-item">
                 <NavLink className="nav-link" to="/login">
-                  Sign in
+                  Giriş Yap
                 </NavLink>
               </li>
               <li className="nav-item">
                 <NavLink className="nav-link" to="/register">
-                  Sign up
+                  Kayıt Ol
                 </NavLink>
               </li>
             </>
@@ -35,12 +35,12 @@ export function Navbar({ session, unreadCount }: Props) {
             <>
               <li className="nav-item">
                 <NavLink className="nav-link" to="/editor">
-                  New Article
+                  Yeni Makale
                 </NavLink>
               </li>
               <li className="nav-item">
                 <NavLink className="nav-link" to="/notifications">
-                  Notifications
+                  Bildirimler
                   {unreadCount > 0 && (
                     <>
                       {' '}
@@ -51,7 +51,7 @@ export function Navbar({ session, unreadCount }: Props) {
               </li>
               <li className="nav-item">
                 <NavLink className="nav-link" to="/settings">
-                  Settings
+                  Ayarlar
                 </NavLink>
               </li>
               <li className="nav-item">

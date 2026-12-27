@@ -40,7 +40,7 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
     return (
       <div className="profile-page">
         <div className="container page">
-          <p>{lookup.status === 'not-found' ? 'Profile not found' : lookup.message}</p>
+          <p>{lookup.status === 'not-found' ? 'Profil bulunamadı' : lookup.message}</p>
         </div>
       </div>
     );
@@ -68,7 +68,7 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
               <img src={avatarSrc(profile)} className="user-img" alt="" />
               <h4>{profile.username}</h4>
               <p>{profile.bio}</p>
-              <p className="followers-count">Followers: {profile.followersCount}</p>
+              <p className="followers-count">Takipçi: {profile.followersCount}</p>
               {errors.length > 0 && (
                 <ul className="error-messages">
                   {errors.map((error) => (
@@ -78,7 +78,7 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
               )}
               {own ? (
                 <Link className="btn btn-sm btn-outline-secondary action-btn" to="/settings">
-                  <i className="ion-gear-a" /> Edit Profile Settings
+                  <i className="ion-gear-a" /> Profil Ayarlarını Düzenle
                 </Link>
               ) : (
                 (user || signedOut) && (
@@ -106,18 +106,18 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
               <ul className="nav nav-pills outline-active">
                 <li className="nav-item">
                   <Link className={linkClass('authored')} to={path}>
-                    My Articles
+                    Makaleler
                   </Link>
                 </li>
                 <li className="nav-item">
                   <Link className={linkClass('favorites')} to={favoritesPath}>
-                    Favorited Articles
+                    Favori Makaleler
                   </Link>
                 </li>
                 {own && (
                   <li className="nav-item">
                     <Link className={linkClass('drafts')} to={draftsPath}>
-                      Drafts
+                      Taslaklar
                     </Link>
                   </li>
                 )}

@@ -69,17 +69,19 @@ export function ForgotPasswordPage() {
 
   return (
     <PasswordForm
-      title="Forgot password"
+      title="Şifremi unuttum"
       name="email"
-      placeholder="Email"
-      button="Send reset link"
+      placeholder="E-posta"
+      button="Yenileme bağlantısı gönder"
       value={email}
       errors={errors}
       onChange={setEmail}
       onSubmit={submit}
     >
       {sent && (
-        <p className="text-xs-center">If an account exists for that email, we sent a reset link.</p>
+        <p className="text-xs-center">
+          Bu e-postaya ait bir hesap varsa yenileme bağlantısı gönderdik.
+        </p>
       )}
     </PasswordForm>
   );
@@ -101,10 +103,10 @@ export function ResetPasswordPage() {
 
   return (
     <PasswordForm
-      title="Reset password"
+      title="Şifre yenileme"
       name="password"
-      placeholder="New password"
-      button="Reset password"
+      placeholder="Yeni şifre"
+      button="Şifreyi yenile"
       value={password}
       errors={errors}
       onChange={setPassword}

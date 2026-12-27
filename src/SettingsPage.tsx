@@ -73,7 +73,7 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
       <div className="container page">
         <div className="row">
           <div className="col-md-6 offset-md-3 col-xs-12">
-            <h1 className="text-xs-center">Your Settings</h1>
+            <h1 className="text-xs-center">Ayarlarınız</h1>
             {errors.length > 0 && (
               <ul className="error-messages">
                 {errors.map((error) => (
@@ -88,7 +88,7 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                   className="form-control"
                   name="image"
                   type="text"
-                  placeholder="URL of profile picture"
+                  placeholder="Profil resmi adresi (URL)"
                   value={values.image}
                   onChange={change('image')}
                 />
@@ -98,7 +98,7 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                   className="form-control form-control-lg"
                   name="username"
                   type="text"
-                  placeholder="Your Name"
+                  placeholder="Kullanıcı adı"
                   value={values.username}
                   onChange={change('username')}
                 />
@@ -108,7 +108,7 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                   className="form-control form-control-lg"
                   name="bio"
                   rows={8}
-                  placeholder="Short bio about you"
+                  placeholder="Kısaca kendinizden bahsedin"
                   value={values.bio}
                   onChange={change('bio')}
                 />
@@ -118,7 +118,7 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                   className="form-control form-control-lg"
                   name="email"
                   type="text"
-                  placeholder="Email"
+                  placeholder="E-posta"
                   value={values.email}
                   onChange={change('email')}
                 />
@@ -128,23 +128,23 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                   className="form-control form-control-lg"
                   name="password"
                   type="password"
-                  placeholder="New Password"
+                  placeholder="Yeni şifre"
                   value={values.password}
                   onChange={change('password')}
                 />
               </fieldset>
               <button className="btn btn-lg btn-primary pull-xs-right" type="submit">
-                Update Settings
+                Ayarları Kaydet
               </button>
             </form>
             <hr />
             <button className="btn btn-outline-danger" type="button" onClick={logout}>
-              Or click here to logout.
+              Çıkış Yap
             </button>
             <hr />
             <p>
-              Deleting your account is permanent and cannot be undone. Your articles (including
-              drafts) and comments will be deleted too.
+              Hesabınızı silmek kalıcıdır ve geri alınamaz. Makaleleriniz (taslaklar dahil) ve
+              yorumlarınız da silinir.
             </p>
             {deleteErrors.length > 0 && (
               <ul className="error-messages">
@@ -159,13 +159,13 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                   className="form-control form-control-lg"
                   name="currentPassword"
                   type="password"
-                  placeholder="Current Password"
+                  placeholder="Mevcut şifre"
                   value={currentPassword}
                   onChange={(event) => setCurrentPassword(event.target.value)}
                 />
               </fieldset>
               <button className="btn btn-outline-danger" type="submit" disabled={deleting}>
-                Delete Account
+                Hesabı Sil
               </button>
             </form>
           </div>
