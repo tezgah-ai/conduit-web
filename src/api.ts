@@ -227,6 +227,38 @@ export async function fetchArticle(slug: string, token: string | null): Promise<
   }
 }
 
+// Okumayı bildirir. Bildirim sayfanın parçası değildir: hata yok sayılır.
+export async function reportRead(
+  slug: string,
+  token: string | null,
+  readerId: string,
+): Promise<void> {
+  try {
+    await fetch(`${articlePath(slug)}/reads`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Token ${token}` } : {}),
+      },
+      body: JSON.stringify({ readerId }),
+    });
+  } catch {
+    // Okuma sayılmaz; okuyucuya gösterilecek bir şey yoktur.
+  }
+}
+
+// Yalnızca yazara açıktır; alınamazsa `null`.
+export async function fetchReadCount(slug: string, token: string): Promise<number | null> {
+  try {
+    const response = await fetch(`${articlePath(slug)}/reads`, readInit(token));
+    if (!response.ok) return null;
+    const body = await response.json();
+    return typeof body?.readCount === 'number' ? body.readCount : null;
+  } catch {
+    return null;
+  }
+}
+
 export type ArticlePreview = Omit<Article, 'body'>;
 
 export type ArticleList =
