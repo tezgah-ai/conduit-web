@@ -34,19 +34,13 @@ type CardProps = {
   onFavorite: (article: ArticlePreview) => void;
   // Yalnızca sabit makalenin öne alındığı listede true.
   showPinned?: boolean;
-<<<<<<< HEAD
   // Yalnızca okuma listesinde true.
   showProgress?: boolean;
-};
-
-function ArticleCard({ article, onFavorite, showPinned, showProgress }: CardProps) {
-=======
   // true ise yazar satırı başlık ve açıklamanın altındadır.
   authorBelow?: boolean;
 };
 
-function ArticleCard({ article, onFavorite, showPinned, authorBelow }: CardProps) {
->>>>>>> origin/main
+function ArticleCard({ article, onFavorite, showPinned, showProgress, authorBelow }: CardProps) {
   const [errors, setErrors] = useState<string[]>([]);
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
@@ -215,11 +209,8 @@ export function Feed({
           article={article}
           onFavorite={applyFavorite}
           showPinned={pinnedFirst}
-<<<<<<< HEAD
           showProgress={readLater}
-=======
           authorBelow={authorBelow}
->>>>>>> origin/main
           key={article.slug}
         />
       ))}
