@@ -3,6 +3,8 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import {
   deleteArticle,
   fetchArticle,
+  fetchReadCount,
+  reportRead,
   setCommentsClosed,
   setPinned,
   type Article,
@@ -16,6 +18,7 @@ import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
 import { formatDate, formatSchedule, readingMinutes } from './format';
 import { Markdown } from './Markdown';
+import { readerId } from './readerId';
 import { storedToken } from './session';
 
 type Props = {
@@ -43,6 +46,33 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
       active = false;
     };
   }, [slug]);
+
+  // Okuması bildirilecek makale: yayımlanmış ve güncel adresiyle açılmış olan.
+  const published =
+    lookup.status === 'ok' && !lookup.article.draft && lookup.article.slug === slug
+      ? lookup.article
+      : null;
+  const readSlug = published?.slug ?? null;
+
+  useEffect(() => {
+    if (readSlug !== null) reportRead(readSlug, storedToken(), readerId());
+  }, [readSlug]);
+
+  // Okuyucu sayısı yalnızca yazar için istenir.
+  const isAuthor = published !== null && user?.username === published.author.username;
+  const [readCount, setReadCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    const token = storedToken();
+    if (!isAuthor || !token) return;
+    let active = true;
+    fetchReadCount(slug, token).then((count) => {
+      if (active) setReadCount(count);
+    });
+    return () => {
+      active = false;
+    };
+  }, [slug, isAuthor]);
 
   if (lookup.status === 'loading') return null;
   if (lookup.status !== 'ok') {
@@ -129,6 +159,11 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               <span className="reading-time" style={{ marginLeft: '0.5rem', fontSize: '0.8rem' }}>
                 {readingMinutes(article.body)} min read
               </span>
+              {isAuthor && readCount !== null && (
+                <span className="read-count" style={{ marginLeft: '0.5rem', fontSize: '0.8rem' }}>
+                  {readCount} {readCount === 1 ? 'reader' : 'readers'}
+                </span>
+              )}
             </div>
             {(signedOut || (user && user.username !== author.username)) && (
               <>
