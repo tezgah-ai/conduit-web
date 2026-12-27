@@ -226,6 +226,25 @@ export type ExportResult = { ok: true; file: Blob } | { ok: false; errors: strin
 
 const articlePath = (slug: string) => `/api/articles/${encodeURIComponent(slug)}`;
 
+// Sıradaki makale sayfanın zorunlu parçası değildir: yoksa ya da alınamazsa `null`.
+export async function fetchNextArticle(
+  slug: string,
+  previous: string | null,
+  token: string | null,
+): Promise<ArticlePreview | null> {
+  const query = previous === null ? '' : `?${new URLSearchParams({ previous })}`;
+  try {
+    const response = await fetch(`${articlePath(slug)}/next${query}`, readInit(token));
+    if (!response.ok) return null;
+    const article = (await response.json())?.article;
+    return typeof article?.slug === 'string' && typeof article.author?.username === 'string'
+      ? article
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 function readArticle(body: any): Article {
   if (typeof body?.article?.slug !== 'string') throw new Error('invalid body');
   return body.article;

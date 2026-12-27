@@ -2187,6 +2187,11 @@ footer > .container {
   background-color: #f0e8d4;
 }
 
+/* Marka yeşili kâğıt zeminde soluk kalır; sıradaki yazının bağlantıları koyu tonu kullanır. */
+:root[data-paper='on'][data-theme='light'] .next-article a {
+  color: var(--brand-dark);
+}
+
 .reading-settings {
   max-width: var(--content-width);
   margin: 0 auto 1.5rem;
