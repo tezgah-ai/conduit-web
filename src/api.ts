@@ -93,6 +93,8 @@ export type Article = {
   // Zamanlanmamış ve yayımlanmış makalede `null`; UTC.
   publishAt: string | null;
   commentsClosed: boolean;
+  // Yazarın profiline sabitlediği makalede true.
+  pinned: boolean;
   author: Author;
 };
 
@@ -155,6 +157,8 @@ export async function fetchArticles(
     author?: string;
     favorited?: string;
     q?: string;
+    // `author` ile birlikte yazarın sabit makalesini ilk sıraya alır.
+    pinnedFirst?: boolean;
   },
   token: string | null,
 ): Promise<ArticleList> {
@@ -167,6 +171,7 @@ export async function fetchArticles(
   if (query.author !== undefined) params.set('author', query.author);
   if (query.favorited !== undefined) params.set('favorited', query.favorited);
   if (query.q !== undefined) params.set('q', query.q);
+  if (query.pinnedFirst !== undefined) params.set('pinnedFirst', String(query.pinnedFirst));
   return readArticleList(`/api/articles?${params}`, readInit(token));
 }
 
@@ -266,6 +271,24 @@ export async function setFavorite(
   try {
     const response = await fetch(`${articlePath(slug)}/favorite`, {
       method: favorite ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, article: readArticle(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// `pinned` true ise makaleyi profile sabitler, false ise sabitlemeyi kaldırır.
+export async function setPinned(
+  token: string,
+  slug: string,
+  pinned: boolean,
+): Promise<ArticleResult> {
+  try {
+    const response = await fetch(`${articlePath(slug)}/pin`, {
+      method: pinned ? 'POST' : 'DELETE',
       headers: { Authorization: `Token ${token}` },
     });
     if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };

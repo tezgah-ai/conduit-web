@@ -129,6 +129,7 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
                 author={tab === 'authored' ? username : undefined}
                 favorited={tab === 'favorites' ? username : undefined}
                 drafts={tab === 'drafts'}
+                pinnedFirst={tab === 'authored' ? true : undefined}
                 path={listPath}
                 page={page}
               />
