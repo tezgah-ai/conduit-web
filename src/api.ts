@@ -592,7 +592,7 @@ export async function setCommentHidden(
 
 export type Notification = {
   id: number;
-  type: 'follow' | 'comment' | 'favorite';
+  type: 'follow' | 'comment' | 'favorite' | 'mention';
   actor: { username: string; image: string | null };
   // Takip bildiriminde `null`.
   article: { slug: string; title: string } | null;
