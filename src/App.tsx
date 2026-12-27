@@ -1,15 +1,7 @@
-<<<<<<< HEAD
-import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes, useLocation, useMatch, useParams } from 'react-router';
-import { ArticlePage } from './ArticlePage';
-import { AuthPage } from './AuthPage';
-import { hasBottomBar } from './bottomBar';
-import { EditorPage } from './EditorPage';
-=======
 import { lazy, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useMatch, useParams } from 'react-router';
 import { LoadableArticlePage } from './articlePageLoader';
->>>>>>> origin/main
+import { hasBottomBar } from './bottomBar';
 import { HomePage } from './HomePage';
 import { Navbar } from './Navbar';
 import { PageErrorBoundary, PageLoading } from './PageBoundary';
@@ -86,11 +78,7 @@ export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
   const { session, signIn, updateUser, signOut } = useSession();
   const { unreadCount, markAllRead } = useUnreadCount(session);
-<<<<<<< HEAD
-  const { pathname } = useLocation();
-=======
   const location = useLocation();
->>>>>>> origin/main
   useReadingAttributes(useMatch('/article/:slug') !== null);
 
   useEffect(() => {
@@ -114,70 +102,6 @@ export function App() {
   return (
     <>
       <Navbar session={session} unreadCount={unreadCount} />
-<<<<<<< HEAD
-      <Routes>
-        <Route path="/" element={<HomePage session={session} />} />
-        <Route path="/tag/:tag" element={<HomePage session={session} />} />
-        <Route path="/login" element={<AuthPage key="login" mode="login" onSignIn={signIn} />} />
-        <Route
-          path="/register"
-          element={<AuthPage key="register" mode="register" onSignIn={signIn} />}
-        />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route
-          path="/settings"
-          element={
-            session.status === 'authenticated' ? (
-              <SettingsPage user={session.user} onUpdate={updateUser} onSignOut={signOut} />
-            ) : session.status === 'unauthenticated' ? (
-              <Navigate to="/login" replace />
-            ) : null
-          }
-        />
-        <Route
-          path="/notifications"
-          element={
-            session.status === 'authenticated' ? (
-              <NotificationsPage onListSettled={markAllRead} />
-            ) : session.status === 'unauthenticated' ? (
-              <Navigate to="/login" replace />
-            ) : session.status === 'unavailable' ? (
-              <p>İstek tamamlanamadı</p>
-            ) : null
-          }
-        />
-        <Route
-          path={READING_LIST_PATH}
-          element={
-            session.status === 'authenticated' ? (
-              <ReadingListPage />
-            ) : session.status === 'unauthenticated' ? (
-              <Navigate to="/login" replace />
-            ) : session.status === 'unavailable' ? (
-              <p>İstek tamamlanamadı</p>
-            ) : null
-          }
-        />
-        <Route path="/editor" element={<EditorRoute session={session} />} />
-        <Route path="/editor/:slug" element={<EditorRoute session={session} />} />
-        <Route path="/article/:slug" element={<ArticleRoute session={session} />} />
-        <Route
-          path="/profile/:username"
-          element={<ProfileRoute session={session} tab="authored" />}
-        />
-        <Route
-          path="/profile/:username/favorites"
-          element={<ProfileRoute session={session} tab="favorites" />}
-        />
-        <Route
-          path="/profile/:username/drafts"
-          element={<ProfileRoute session={session} tab="drafts" />}
-        />
-        <Route path="*" element={null} />
-      </Routes>
-      <footer className={hasBottomBar(pathname) ? 'with-bottom-bar' : undefined}>
-=======
       <PageErrorBoundary resetKey={location.key}>
         <Routes>
           <Route path="/" element={<HomePage session={session} />} />
@@ -272,8 +196,7 @@ export function App() {
           <Route path="*" element={null} />
         </Routes>
       </PageErrorBoundary>
-      <footer>
->>>>>>> origin/main
+      <footer className={hasBottomBar(location.pathname) ? 'with-bottom-bar' : undefined}>
         <div className="container">
           {state.status === 'ok' && <span>{`API ${state.version}`}</span>}
           {state.status === 'error' && <span>API sürümü alınamadı</span>}
