@@ -69,11 +69,10 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     if (readSlug !== null) reportRead(readSlug, storedToken(), readerId());
   }, [readSlug]);
 
-<<<<<<< HEAD
   const savedProgress = published?.readingProgress ?? 0;
   useReportProgress(contentRef, user ? readSlug : null, savedProgress);
   const resume = useResume(contentRef, readSlug, savedProgress);
-=======
+
   const [next, setNext] = useState<ArticlePreview | null>(null);
 
   useEffect(() => {
@@ -93,7 +92,6 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }, []);
->>>>>>> origin/main
 
   // Okuyucu sayısı yalnızca yazar için istenir.
   const isAuthor = published !== null && user?.username === published.author.username;
