@@ -1524,3 +1524,140 @@ footer > .container {
   margin-right: 5px;
   cursor: pointer;
 }
+
+/* ============================================================================
+ * THEME TOGGLE
+ * ============================================================================ */
+
+/* Buton yazısı navbar zemininde okunacak renktedir. */
+.btn-outline-secondary.theme-toggle {
+  color: var(--text);
+}
+
+.btn-outline-secondary.theme-toggle:hover,
+.btn-outline-secondary.theme-toggle:focus {
+  color: var(--text);
+  background-color: var(--bg-light);
+}
+
+/* ============================================================================
+ * DARK THEME
+ * ============================================================================ */
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --brand-hover: #4cc35e;
+  --brand-active: #63cd73;
+  --brand-dark: #7dd88b;
+
+  --danger: #e08585;
+  --danger-light: #8f5757;
+
+  --text: #e4e6e8;
+  --text-muted: #a9adb2;
+  --text-disabled: #8d959c;
+
+  --border: #383b40;
+  --bg-light: #2c2f33;
+
+  --page-bg: #17181a;
+  --surface-bg: #212326;
+  --on-accent: #0f1a10;
+}
+
+:root[data-theme='dark'] body,
+:root[data-theme='dark'] .banner,
+:root[data-theme='dark'] footer,
+:root[data-theme='dark'] .profile-page .user-info,
+:root[data-theme='dark'] .nav-pills.outline-active .nav-link.active {
+  background-color: var(--page-bg);
+}
+
+:root[data-theme='dark'] .navbar,
+:root[data-theme='dark'] .card,
+:root[data-theme='dark'] .form-control,
+:root[data-theme='dark'] .page-link {
+  background-color: var(--surface-bg);
+}
+
+:root[data-theme='dark'] .card-footer,
+:root[data-theme='dark'] .form-control:disabled,
+:root[data-theme='dark'] .form-control[readonly],
+:root[data-theme='dark'] .page-link:focus,
+:root[data-theme='dark'] .page-link:hover,
+:root[data-theme='dark'] .page-item.active .page-link,
+:root[data-theme='dark'] .tag-default:hover,
+:root[data-theme='dark'] .tag-default[href]:focus {
+  background-color: var(--bg-light);
+}
+
+:root[data-theme='dark'] hr,
+:root[data-theme='dark'] .banner,
+:root[data-theme='dark'] footer,
+:root[data-theme='dark'] .card,
+:root[data-theme='dark'] .card .card-footer,
+:root[data-theme='dark'] .form-control,
+:root[data-theme='dark'] .page-link,
+:root[data-theme='dark'] .page-item.active .page-link,
+:root[data-theme='dark'] .tag-default,
+:root[data-theme='dark'] .article-preview,
+:root[data-theme='dark'] .home-page .sidebar,
+:root[data-theme='dark'] .profile-page .user-info {
+  border-color: var(--border);
+}
+
+:root[data-theme='dark'] .form-control:focus {
+  border-color: var(--input-focus);
+}
+
+:root[data-theme='dark'] .navbar-brand,
+:root[data-theme='dark'] .navbar-light .navbar-brand,
+:root[data-theme='dark'] .form-control,
+:root[data-theme='dark'] .page-item.active .page-link,
+:root[data-theme='dark'] .tag-default,
+:root[data-theme='dark'] footer .logo-font,
+:root[data-theme='dark'] footer a,
+:root[data-theme='dark'] .article-page .banner h1,
+:root[data-theme='dark'] .article-page .card .mod-options,
+:root[data-theme='dark'] .nav-pills.outline-active .nav-link:not(.active):hover {
+  color: var(--text);
+}
+
+:root[data-theme='dark'] .tag-default.tag-outline {
+  color: var(--text-lighter);
+}
+
+:root[data-theme='dark'] .navbar-light .navbar-nav .nav-link {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+:root[data-theme='dark'] .navbar-light .navbar-nav .nav-link:focus,
+:root[data-theme='dark'] .navbar-light .navbar-nav .nav-link:hover {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+:root[data-theme='dark'] .navbar-light .navbar-nav .nav-link.active {
+  color: #fff;
+}
+
+/* Dolu renkli zeminlerde beyaz yazı yeterli kontrast vermez. */
+:root[data-theme='dark'] .btn-primary,
+:root[data-theme='dark'] .btn-outline-primary:hover,
+:root[data-theme='dark'] .btn-outline-primary:focus,
+:root[data-theme='dark'] .btn-outline-primary:active,
+:root[data-theme='dark'] .btn-outline-primary.active,
+:root[data-theme='dark'] .btn-outline-secondary:hover,
+:root[data-theme='dark'] .btn-outline-secondary:focus,
+:root[data-theme='dark'] .btn-outline-secondary:active,
+:root[data-theme='dark'] .btn-outline-danger:hover,
+:root[data-theme='dark'] .btn-outline-danger:focus,
+:root[data-theme='dark'] .btn-outline-danger:active {
+  color: var(--on-accent);
+}
+
+/* Koyu temada tema butonu basılı görünür. */
+:root[data-theme='dark'] .btn-outline-secondary.theme-toggle {
+  color: var(--text);
+  background-color: var(--bg-light);
+}

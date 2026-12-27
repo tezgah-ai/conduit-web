@@ -2,10 +2,13 @@ import { Link, NavLink } from 'react-router';
 import { avatarSrc } from './avatar';
 import { READING_LIST_PATH } from './ReadingListPage';
 import type { Session } from './session';
+import { useTheme } from './theme';
 
 type Props = { session: Session; unreadCount: number };
 
 export function Navbar({ session, unreadCount }: Props) {
+  const { theme, toggleTheme } = useTheme();
+
   return (
     <nav className="navbar navbar-light">
       <div className="container">
@@ -75,6 +78,16 @@ export function Navbar({ session, unreadCount }: Props) {
               </li>
             </>
           )}
+          <li className="nav-item">
+            <button
+              className="btn btn-sm btn-outline-secondary theme-toggle"
+              type="button"
+              aria-pressed={theme === 'dark'}
+              onClick={toggleTheme}
+            >
+              Koyu tema
+            </button>
+          </li>
         </ul>
       </div>
     </nav>
