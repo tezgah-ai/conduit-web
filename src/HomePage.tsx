@@ -4,6 +4,7 @@ import {
   fetchArticles,
   fetchDrafts,
   fetchFeed,
+  fetchReadLater,
   fetchTags,
   type ArticleList,
   type ArticlePreview,
@@ -124,6 +125,9 @@ type FeedProps = {
   following?: boolean;
   // true ise oturumlu kullanıcının taslakları alınır.
   drafts?: boolean;
+  // true ise oturumlu kullanıcının okuma listesi alınır.
+  readLater?: boolean;
+  emptyMessage?: string;
   // true ise `author` listesinde sabit makale üstte gelir ve işaretlenir.
   pinnedFirst?: boolean;
 };
@@ -140,6 +144,8 @@ export function Feed({
   q,
   following,
   drafts,
+  readLater,
+  emptyMessage = 'Henüz makale yok.',
   pinnedFirst,
 }: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
@@ -165,24 +171,26 @@ export function Feed({
       ? fetchDrafts(range, storedToken() ?? '')
       : following
         ? fetchFeed(range, storedToken() ?? '')
-        : fetchArticles(
-            { ...range, sort, tag, author, favorited, q, pinnedFirst },
-            storedToken(),
-          );
+        : readLater
+          ? fetchReadLater(range, storedToken() ?? '')
+          : fetchArticles(
+              { ...range, sort, tag, author, favorited, q, pinnedFirst },
+              storedToken(),
+            );
     request.then((result) => {
       if (active) setList(result);
     });
     return () => {
       active = false;
     };
-  }, [sort, tag, author, favorited, q, following, drafts, pinnedFirst, page, pageSize]);
+  }, [sort, tag, author, favorited, q, following, drafts, readLater, pinnedFirst, page, pageSize]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;
   return (
     <>
       {list.articles.length === 0 && (
-        <div className="empty-feed-message">Henüz makale yok.</div>
+        <div className="empty-feed-message">{emptyMessage}</div>
       )}
       {list.articles.map((article) => (
         <ArticleCard
