@@ -1,4 +1,4 @@
-import { startTransition, useState, type FormEvent } from 'react';
+import { startTransition, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { deleteUser, fetchExport, putUser, type User } from './api';
 import { storedToken } from './session';
@@ -16,6 +16,19 @@ const formValues = (user: User) => ({
   email: user.email,
   password: '',
 });
+
+// Başlık ve açıklaması geniş ekranda içeriğin solunda, dar ekranda üstünde durur.
+function Section(props: { title: string; description: string; children: ReactNode }) {
+  return (
+    <section className="settings-section">
+      <div>
+        <h2>{props.title}</h2>
+        <p>{props.description}</p>
+      </div>
+      <div>{props.children}</div>
+    </section>
+  );
+}
 
 // Tarayıcının indirme yolu: geçici nesne adresine giden `download` bağlantısı tıklanır.
 function saveFile(file: Blob, name: string) {
@@ -92,118 +105,125 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
     <div className="settings-page">
       <div className="container page">
         <div className="row">
-          <div className="col-md-6 offset-md-3 col-xs-12">
+          <div className="col-md-10 offset-md-1 col-xs-12">
             <h1 className="text-xs-center">Ayarlarınız</h1>
-            {errors.length > 0 && (
-              <ul className="error-messages">
-                {errors.map((error) => (
-                  <li key={error}>{error}</li>
-                ))}
-              </ul>
-            )}
-            {/* Doğrulama API'ye aittir; tarayıcı gönderimi engellemez. */}
-            <form noValidate onSubmit={submit}>
-              <fieldset className="form-group">
-                <input
-                  className="form-control"
-                  name="image"
-                  type="text"
-                  placeholder="Profil resmi adresi (URL)"
-                  value={values.image}
-                  onChange={change('image')}
-                />
-              </fieldset>
-              <fieldset className="form-group">
-                <input
-                  className="form-control form-control-lg"
-                  name="username"
-                  type="text"
-                  placeholder="Kullanıcı adı"
-                  value={values.username}
-                  onChange={change('username')}
-                />
-              </fieldset>
-              <fieldset className="form-group">
-                <textarea
-                  className="form-control form-control-lg"
-                  name="bio"
-                  rows={8}
-                  placeholder="Kısaca kendinizden bahsedin"
-                  value={values.bio}
-                  onChange={change('bio')}
-                />
-              </fieldset>
-              <fieldset className="form-group">
-                <input
-                  className="form-control form-control-lg"
-                  name="email"
-                  type="text"
-                  placeholder="E-posta"
-                  value={values.email}
-                  onChange={change('email')}
-                />
-              </fieldset>
-              <fieldset className="form-group">
-                <input
-                  className="form-control form-control-lg"
-                  name="password"
-                  type="password"
-                  placeholder="Yeni şifre"
-                  value={values.password}
-                  onChange={change('password')}
-                />
-              </fieldset>
-              <button className="btn btn-lg btn-primary pull-xs-right" type="submit">
-                Ayarları Kaydet
-              </button>
-            </form>
-            <hr />
-            {exportErrors.length > 0 && (
-              <ul className="error-messages">
-                {exportErrors.map((error) => (
-                  <li key={error}>{error}</li>
-                ))}
-              </ul>
-            )}
-            <button
-              className="btn btn-outline-secondary"
-              type="button"
-              disabled={exporting}
-              onClick={downloadData}
+            <Section title="Profil" description="Makalelerinizde ve yorumlarınızda görünür.">
+              {errors.length > 0 && (
+                <ul className="error-messages">
+                  {errors.map((error) => (
+                    <li key={error}>{error}</li>
+                  ))}
+                </ul>
+              )}
+              {/* Doğrulama API'ye aittir; tarayıcı gönderimi engellemez. */}
+              <form noValidate onSubmit={submit}>
+                <fieldset className="form-group">
+                  <input
+                    className="form-control"
+                    name="image"
+                    type="text"
+                    placeholder="Profil resmi adresi (URL)"
+                    value={values.image}
+                    onChange={change('image')}
+                  />
+                </fieldset>
+                <fieldset className="form-group">
+                  <input
+                    className="form-control form-control-lg"
+                    name="username"
+                    type="text"
+                    placeholder="Kullanıcı adı"
+                    value={values.username}
+                    onChange={change('username')}
+                  />
+                </fieldset>
+                <fieldset className="form-group">
+                  <textarea
+                    className="form-control form-control-lg"
+                    name="bio"
+                    rows={8}
+                    placeholder="Kısaca kendinizden bahsedin"
+                    value={values.bio}
+                    onChange={change('bio')}
+                  />
+                </fieldset>
+                <fieldset className="form-group">
+                  <input
+                    className="form-control form-control-lg"
+                    name="email"
+                    type="text"
+                    placeholder="E-posta"
+                    value={values.email}
+                    onChange={change('email')}
+                  />
+                </fieldset>
+                <fieldset className="form-group">
+                  <input
+                    className="form-control form-control-lg"
+                    name="password"
+                    type="password"
+                    placeholder="Yeni şifre"
+                    value={values.password}
+                    onChange={change('password')}
+                  />
+                </fieldset>
+                <button className="btn btn-lg btn-primary" type="submit">
+                  Ayarları Kaydet
+                </button>
+              </form>
+            </Section>
+            <Section
+              title="Verileriniz"
+              description="Makale, yorum ve profil bilgileriniz tek dosyada."
             >
-              Verilerimi İndir
-            </button>
-            <hr />
-            <button className="btn btn-outline-danger" type="button" onClick={logout}>
-              Çıkış Yap
-            </button>
-            <hr />
-            <p>
-              Hesabınızı silmek kalıcıdır ve geri alınamaz. Makaleleriniz (taslaklar dahil) ve
-              yorumlarınız da silinir.
-            </p>
-            {deleteErrors.length > 0 && (
-              <ul className="error-messages">
-                {deleteErrors.map((error) => (
-                  <li key={error}>{error}</li>
-                ))}
-              </ul>
-            )}
-            <form noValidate onSubmit={deleteAccount}>
-              <fieldset className="form-group">
-                <input
-                  className="form-control form-control-lg"
-                  name="currentPassword"
-                  type="password"
-                  placeholder="Mevcut şifre"
-                  value={currentPassword}
-                  onChange={(event) => setCurrentPassword(event.target.value)}
-                />
-              </fieldset>
-              <button className="btn btn-outline-danger" type="submit" disabled={deleting}>
-                Hesabı Sil
+              {exportErrors.length > 0 && (
+                <ul className="error-messages">
+                  {exportErrors.map((error) => (
+                    <li key={error}>{error}</li>
+                  ))}
+                </ul>
+              )}
+              <button
+                className="btn btn-outline-secondary"
+                type="button"
+                disabled={exporting}
+                onClick={downloadData}
+              >
+                Verilerimi İndir
               </button>
-            </form>
+            </Section>
+            <Section title="Oturum" description="Bu cihazdaki oturumu kapatır.">
+              <button className="btn btn-outline-danger" type="button" onClick={logout}>
+                Çıkış Yap
+              </button>
+            </Section>
+            <Section
+              title="Hesabı sil"
+              description="Hesabınızı silmek kalıcıdır ve geri alınamaz. Makaleleriniz (taslaklar dahil) ve yorumlarınız da silinir."
+            >
+              {deleteErrors.length > 0 && (
+                <ul className="error-messages">
+                  {deleteErrors.map((error) => (
+                    <li key={error}>{error}</li>
+                  ))}
+                </ul>
+              )}
+              <form noValidate onSubmit={deleteAccount}>
+                <fieldset className="form-group">
+                  <input
+                    className="form-control form-control-lg"
+                    name="currentPassword"
+                    type="password"
+                    placeholder="Mevcut şifre"
+                    value={currentPassword}
+                    onChange={(event) => setCurrentPassword(event.target.value)}
+                  />
+                </fieldset>
+                <button className="btn btn-outline-danger" type="submit" disabled={deleting}>
+                  Hesabı Sil
+                </button>
+              </form>
+            </Section>
           </div>
         </div>
       </div>

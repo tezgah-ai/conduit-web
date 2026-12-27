@@ -17,6 +17,26 @@
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       })();
     </script>
+    <!-- Okuma ayarları ilk çizimden önce uygulanır; kural src/readingPreferences.ts ile aynıdır. -->
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var size = localStorage.getItem('reading-size');
+        var article = /^\/article\/[^/]+\/?$/i.test(window.location.pathname);
+        root.setAttribute(
+          'data-reading-size',
+          size === 'small' || size === 'large' || size === 'xlarge' ? size : 'normal',
+        );
+        root.setAttribute(
+          'data-reading-font',
+          localStorage.getItem('reading-font') === 'sans' ? 'sans' : 'serif',
+        );
+        root.setAttribute(
+          'data-paper',
+          article && localStorage.getItem('paper') === 'on' ? 'on' : 'off',
+        );
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

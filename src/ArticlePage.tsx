@@ -19,6 +19,7 @@ import { FollowButton } from './FollowButton';
 import { formatDate, formatSchedule, readingMinutes } from './format';
 import { Markdown } from './Markdown';
 import { ReadLaterButton } from './ReadLaterButton';
+import { ReadingSettings } from './ReadingSettings';
 import { readerId } from './readerId';
 import { storedToken } from './session';
 import { useReportProgress, useResume } from './useReadingProgress';
@@ -275,7 +276,12 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             ))}
           </ul>
         )}
+<<<<<<< HEAD
         <div className="row article-content" ref={contentRef}>
+=======
+        <ReadingSettings />
+        <div className="row article-content">
+>>>>>>> origin/main
           <div className="col-md-12">
             <Markdown source={article.body} />
           </div>
