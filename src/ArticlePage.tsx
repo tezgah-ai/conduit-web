@@ -4,6 +4,7 @@ import {
   deleteArticle,
   fetchArticle,
   setCommentsClosed,
+  setPinned,
   type Article,
   type ArticleLookup,
   type User,
@@ -30,6 +31,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const [errors, setErrors] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
   const [locking, setLocking] = useState(false);
+  const [pinning, setPinning] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -92,6 +94,18 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     setLocking(false);
   }
 
+  async function pin(token: string, pinned: boolean) {
+    setErrors([]);
+    setPinning(true);
+    const result = await setPinned(token, slug, pinned);
+    if (result.ok) {
+      patchArticle((current) => ({ ...current, pinned: result.article.pinned }));
+    } else {
+      setErrors(result.errors);
+    }
+    setPinning(false);
+  }
+
   return (
     <div className="article-page">
       <div className="banner">
@@ -151,6 +165,14 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                 </Link>{' '}
                 {!article.draft && (
                   <>
+                    <button
+                      className="btn btn-sm btn-outline-secondary"
+                      type="button"
+                      disabled={pinning}
+                      onClick={() => pin(storedToken() ?? user.token, !article.pinned)}
+                    >
+                      {article.pinned ? 'Unpin Article' : 'Pin Article'}
+                    </button>{' '}
                     <button
                       className="btn btn-sm btn-outline-secondary"
                       type="button"
