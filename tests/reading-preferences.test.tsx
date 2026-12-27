@@ -202,7 +202,8 @@ const lastFamily = (selector: string) =>
     .replace(/["']/g, '');
 const background = (selector: string) => rgb(computedStyles().visibleBackground(find(selector)));
 
-const pageSurfaces = ['body', 'nav.navbar', '.banner', 'footer'];
+// Makale sayfasının `.banner` alanı her zeminde kapak rengindedir (article-covers.test.tsx).
+const pageSurfaces = ['body', 'nav.navbar', 'footer'];
 const cardSurfaces = [
   '.card:not(.comment-form)',
   '.card:not(.comment-form) .card-footer',

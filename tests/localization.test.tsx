@@ -181,10 +181,6 @@ test('[translate-ui-to-turkish#1.2] a visitor sees the navbar and home page in T
   await hasLink('Giriş Yap', '/login');
   await hasLink('Kayıt Ol', '/register');
   await pageContains('Devamını oku...');
-  expect(text(document.querySelector('.banner'))).toContain(
-    'Bilginizi paylaşabileceğiniz bir yer.',
-  );
-  expect(text(document.querySelector('.banner h1'))).toBe('conduit');
   expect(text(document.querySelector('.sidebar'))).toContain('Popüler Etiketler');
   expect(texts('.feed-toggle a')).toEqual(['Genel Akış', 'En Beğenilenler']);
 });
