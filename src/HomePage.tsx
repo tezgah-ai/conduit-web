@@ -80,11 +80,6 @@ function ArticleCard({ article, onFavorite, showPinned, showProgress, authorBelo
         </ul>
       )}
       {showPinned && article.pinned && <span className="tag-default tag-pill">Sabitlendi</span>}
-      {showProgress && article.readingProgress > 0 && (
-        <span className="reading-progress">
-          {article.readingProgress >= 100 ? 'Okundu' : `%${article.readingProgress} okundu`}
-        </span>
-      )}
       <Link to={`/article/${encodeURIComponent(article.slug)}`} className="preview-link">
         <h1>{article.title}</h1>
         <p>{article.description}</p>
@@ -98,6 +93,11 @@ function ArticleCard({ article, onFavorite, showPinned, showProgress, authorBelo
         </ul>
       </Link>
       {authorBelow && meta}
+      {showProgress && article.readingProgress > 0 && (
+        <span className="reading-progress">
+          {article.readingProgress >= 100 ? 'Okundu' : `%${article.readingProgress} okundu`}
+        </span>
+      )}
     </div>
   );
 }
