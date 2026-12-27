@@ -559,6 +559,8 @@ export type Comment = {
   // Hiç düzenlenmemiş yorumda null.
   editedAt: string | null;
   hidden: boolean;
+  // Cevapta üst yorumun id'si, doğrudan makaleye yazılan yorumda null.
+  parentId: number | null;
   author: Article['author'];
 };
 
@@ -582,13 +584,22 @@ export async function fetchComments(slug: string, token: string | null): Promise
   }
 }
 
-export async function createComment(
+export function createComment(token: string, slug: string, text: string): Promise<CommentResult> {
+  return postComment(token, commentsPath(slug), text);
+}
+
+export function createReply(
   token: string,
   slug: string,
+  parentId: number,
   text: string,
 ): Promise<CommentResult> {
+  return postComment(token, `${commentsPath(slug)}/${parentId}/replies`, text);
+}
+
+async function postComment(token: string, path: string, text: string): Promise<CommentResult> {
   try {
-    const response = await fetch(commentsPath(slug), {
+    const response = await fetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
       body: JSON.stringify({ comment: { body: text } }),
@@ -663,7 +674,7 @@ export async function setCommentHidden(
 
 export type Notification = {
   id: number;
-  type: 'follow' | 'comment' | 'favorite' | 'mention';
+  type: 'follow' | 'comment' | 'favorite' | 'mention' | 'reply';
   actor: { username: string; image: string | null };
   // Takip bildiriminde `null`.
   article: { slug: string; title: string } | null;

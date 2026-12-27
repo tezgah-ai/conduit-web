@@ -1476,6 +1476,20 @@ footer > .container {
   opacity: 1;
 }
 
+/* Cevaplar ve cevap formu üst yorumun altında girintilidir. */
+.article-page .card.comment-reply,
+.article-page .reply-form {
+  margin-left: 2.5rem;
+}
+
+.article-page .reply-form {
+  margin-bottom: 0.75rem;
+}
+
+.article-page .reply-form textarea {
+  margin-bottom: 0.5rem;
+}
+
 /* ============================================================================
  * PROFILE PAGE
  * ============================================================================ */
