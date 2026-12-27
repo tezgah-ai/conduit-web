@@ -1,7 +1,7 @@
 // add-dark-theme unit test'leri. Uygulamaya index.html'deki ilk çizim öncesi script'ler,
-// <App /> (router içinde), fetch ve localStorage üzerinden erişir.
+// <App /> (router içinde), fetch, localStorage ve window.matchMedia üzerinden erişir.
 import { readFileSync } from 'node:fs';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const jake = {
@@ -95,20 +95,53 @@ const navLink = (href: string) =>
     return link!;
   });
 
-function preferDark() {
+type Scheme = 'light' | 'dark';
+type Listener = ((event: unknown) => void) | { handleEvent: (event: unknown) => void };
+
+// Cihazın renk tercihini taklit eder (jsdom'da window.matchMedia yoktur). Dönen fonksiyon
+// tercihi sayfa açıkken değiştirir ve dinleyenlere `change` olayını gönderir.
+function deviceScheme(initial: Scheme) {
+  let current: Scheme = initial;
+  const lists: { notify: () => void }[] = [];
+
   vi.stubGlobal(
     'matchMedia',
-    vi.fn((query: string) => ({
-      matches: /prefers-color-scheme:\s*dark/.test(query),
-      media: query,
-      onchange: null,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      dispatchEvent: () => false,
-    })),
+    vi.fn((query: string) => {
+      const wanted = /prefers-color-scheme\s*:\s*(dark|light)/.exec(query)?.[1];
+      const listeners = new Set<Listener>();
+      let last = wanted === current;
+      const list = {
+        get matches() {
+          return wanted === current;
+        },
+        media: query,
+        onchange: null as Listener | null,
+        addEventListener: (_type: string, listener: Listener) => listeners.add(listener),
+        removeEventListener: (_type: string, listener: Listener) => listeners.delete(listener),
+        addListener: (listener: Listener) => listeners.add(listener),
+        removeListener: (listener: Listener) => listeners.delete(listener),
+        dispatchEvent: () => false,
+      };
+      lists.push({
+        notify: () => {
+          if (list.matches === last) return;
+          last = list.matches;
+          const event = { type: 'change', matches: list.matches, media: query };
+          for (const listener of [...listeners, ...(list.onchange ? [list.onchange] : [])]) {
+            if (typeof listener === 'function') listener(event);
+            else listener.handleEvent(event);
+          }
+        },
+      });
+      return list;
+    }),
   );
+
+  return (next: Scheme) =>
+    act(() => {
+      current = next;
+      for (const list of lists) list.notify();
+    });
 }
 
 beforeEach(() => {
@@ -150,12 +183,75 @@ test('[add-dark-theme#1.1] a signed in user sees the theme button in the navbar'
   expect(toggle().getAttribute('type')).toBe('button');
 });
 
-// 1.2: geçiş, saklama ve uygulama
+// 1.2: cihaz tercihi, geçiş, saklama ve uygulama
 
-test('[add-dark-theme#1.6] the default theme is light, even if the browser prefers dark', async () => {
-  preferDark();
+test.each(['light', 'dark'] as const)(
+  '[add-dark-theme#1.6] without a stored choice a %s device gets the same theme and nothing is stored',
+  async (scheme) => {
+    deviceScheme(scheme);
+
+    await openApp('/');
+
+    await showsTheme(scheme);
+    expect(localStorage.getItem('theme')).toBeNull();
+  },
+);
+
+test('[add-dark-theme#1.6] the theme is light when the browser has no matchMedia', async () => {
+  vi.stubGlobal('matchMedia', undefined);
+
   await openApp('/');
 
+  await showsTheme('light');
+});
+
+test('[add-dark-theme#1.2] an open page follows a change of the device preference', async () => {
+  const setDevice = deviceScheme('light');
+  await openApp('/');
+  await showsTheme('light');
+
+  setDevice('dark');
+  await showsTheme('dark');
+  expect(localStorage.getItem('theme')).toBeNull();
+
+  setDevice('light');
+  await showsTheme('light');
+  expect(localStorage.getItem('theme')).toBeNull();
+});
+
+test.each([
+  ['light', 'dark'],
+  ['dark', 'light'],
+] as const)(
+  '[add-dark-theme#1.6] a stored %s choice wins over a %s device, also after the preference changes',
+  async (stored, scheme) => {
+    const setDevice = deviceScheme(scheme);
+    localStorage.setItem('theme', stored);
+    await openApp('/');
+    await showsTheme(stored);
+
+    setDevice(stored);
+    setDevice(scheme);
+
+    await showsTheme(stored);
+    expect(localStorage.getItem('theme')).toBe(stored);
+  },
+);
+
+test('[add-dark-theme#1.2] a choice made with the button wins over the device preference', async () => {
+  const setDevice = deviceScheme('dark');
+  await openApp('/');
+  await showsTheme('dark');
+
+  fireEvent.click(toggle());
+  await showsTheme('light');
+  expect(localStorage.getItem('theme')).toBe('light');
+
+  setDevice('light');
+  setDevice('dark');
+  await showsTheme('light');
+
+  await openApp('/');
   await showsTheme('light');
 });
 
@@ -172,16 +268,23 @@ test('[add-dark-theme#1.2] the button switches to dark and back and stores the c
   expect(localStorage.getItem('theme')).toBe('light');
 });
 
-test('[add-dark-theme#1.6] an unknown stored value means light and the button then turns dark on', async () => {
-  localStorage.setItem('theme', 'mavi');
-  await openApp('/');
-  await showsTheme('light');
+test.each([
+  ['light', 'dark'],
+  ['dark', 'light'],
+] as const)(
+  '[add-dark-theme#1.6] an unknown stored value follows a %s device and the button then switches to %s',
+  async (scheme, other) => {
+    deviceScheme(scheme);
+    localStorage.setItem('theme', 'mavi');
+    await openApp('/');
+    await showsTheme(scheme);
 
-  fireEvent.click(toggle());
+    fireEvent.click(toggle());
 
-  await showsTheme('dark');
-  expect(localStorage.getItem('theme')).toBe('dark');
-});
+    await showsTheme(other);
+    expect(localStorage.getItem('theme')).toBe(other);
+  },
+);
 
 test('[add-dark-theme#1.2] the choice survives a reload and a page change', async () => {
   await openApp('/');
@@ -221,12 +324,30 @@ test('[add-dark-theme#1.3] index.html applies a stored dark theme before the app
 
 test.each([
   ['nothing', null],
-  ['"light"', 'light'],
   ['an unknown value', 'mavi'],
 ])(
-  '[add-dark-theme#1.3] index.html does not apply dark before the app loads when %s is stored',
+  '[add-dark-theme#1.3] index.html applies dark on a dark device before the app loads when %s is stored',
   (_case, stored) => {
-    preferDark();
+    deviceScheme('dark');
+    if (stored !== null) localStorage.setItem('theme', stored);
+
+    beforeFirstPaint();
+
+    expect(theme()).toBe('dark');
+    expect(localStorage.getItem('theme')).toBe(stored);
+  },
+);
+
+test.each([
+  ['"light" is stored on a dark device', 'light', 'dark'],
+  ['nothing is stored on a light device', null, 'light'],
+  ['an unknown value is stored on a light device', 'mavi', 'light'],
+  ['nothing is stored and matchMedia is missing', null, null],
+] as const)(
+  '[add-dark-theme#1.3] index.html does not apply dark before the app loads when %s',
+  (_case, stored, scheme) => {
+    if (scheme === null) vi.stubGlobal('matchMedia', undefined);
+    else deviceScheme(scheme);
     if (stored !== null) localStorage.setItem('theme', stored);
 
     beforeFirstPaint();
