@@ -178,6 +178,8 @@ export type Article = {
   commentsClosed: boolean;
   // Yazarın profiline sabitlediği makalede true.
   pinned: boolean;
+  // Oturumdaki kullanıcının okuma listesindeki makalede true.
+  readLater: boolean;
   author: Author;
 };
 
@@ -316,6 +318,18 @@ export async function fetchDrafts(
   return readArticleList(`/api/articles/drafts?${params}`, readInit(token));
 }
 
+// Oturumlu kullanıcının okuma listesi.
+export async function fetchReadLater(
+  query: { limit: number; offset: number },
+  token: string,
+): Promise<ArticleList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  return readArticleList(`/api/user/read-later?${params}`, readInit(token));
+}
+
 async function readArticleList(path: string, init: RequestInit): Promise<ArticleList> {
   try {
     const response = await fetch(path, init);
@@ -388,6 +402,24 @@ export async function setFavorite(
   try {
     const response = await fetch(`${articlePath(slug)}/favorite`, {
       method: favorite ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, article: readArticle(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// `readLater` true ise okuma listesine ekler, false ise çıkarır.
+export async function setReadLater(
+  token: string,
+  slug: string,
+  readLater: boolean,
+): Promise<ArticleResult> {
+  try {
+    const response = await fetch(`${articlePath(slug)}/read-later`, {
+      method: readLater ? 'POST' : 'DELETE',
       headers: { Authorization: `Token ${token}` },
     });
     if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };

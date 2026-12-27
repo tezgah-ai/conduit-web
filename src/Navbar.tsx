@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router';
 import { avatarSrc } from './avatar';
+import { READING_LIST_PATH } from './ReadingListPage';
 import type { Session } from './session';
 
 type Props = { session: Session; unreadCount: number };
@@ -36,6 +37,11 @@ export function Navbar({ session, unreadCount }: Props) {
               <li className="nav-item">
                 <NavLink className="nav-link" to="/editor">
                   Yeni Makale
+                </NavLink>
+              </li>
+              <li className="nav-item">
+                <NavLink className="nav-link" to={READING_LIST_PATH}>
+                  Okuma Listesi
                 </NavLink>
               </li>
               <li className="nav-item">
