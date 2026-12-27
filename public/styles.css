@@ -1405,15 +1405,9 @@ footer > .container {
 }
 
 .article-page .article-content p {
-<<<<<<< HEAD
   font-family: var(--font-prose);
-  font-size: calc(1.2rem + var(--reading-step));
-  line-height: calc(1.8rem + var(--reading-step) * 1.5);
-=======
-  font-family: 'Lora', serif;
   font-size: calc(1.25rem + var(--reading-step));
   line-height: 1.62;
->>>>>>> origin/main
   margin-bottom: 2rem;
 }
 
@@ -2372,7 +2366,7 @@ footer > .container {
 .article-page .article-toolbar .btn-outline-secondary:hover,
 .article-page .article-toolbar .btn-outline-secondary:focus {
   color: var(--text);
-  background-color: var(--bg-light);
+  background-color: var(--soft);
 }
 
 /* Bildirim bölgesi çubukta yer kaplamaz; bildirimin kendisi ekrana sabittir. */
@@ -2435,7 +2429,7 @@ footer > .container {
 }
 
 .article-menu-panel button:hover {
-  background: var(--bg-light);
+  background: var(--soft);
 }
 
 .article-menu-panel button.article-menu-danger {
