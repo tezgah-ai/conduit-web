@@ -53,8 +53,12 @@ function ProfileRoute({ session, tab }: { session: Session; tab: ProfileTab }) {
 export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
   const { session, signIn, updateUser, signOut } = useSession();
+<<<<<<< HEAD
   const unreadCount = useUnreadCount(session);
   const { pathname } = useLocation();
+=======
+  const { unreadCount, markAllRead } = useUnreadCount(session);
+>>>>>>> origin/main
   useReadingAttributes(useMatch('/article/:slug') !== null);
 
   useEffect(() => {
@@ -102,7 +106,7 @@ export function App() {
           path="/notifications"
           element={
             session.status === 'authenticated' ? (
-              <NotificationsPage />
+              <NotificationsPage onListSettled={markAllRead} />
             ) : session.status === 'unauthenticated' ? (
               <Navigate to="/login" replace />
             ) : session.status === 'unavailable' ? (

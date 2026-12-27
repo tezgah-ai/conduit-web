@@ -47,8 +47,8 @@ function part(c: number, r: number, a: number, b: number, move: boolean) {
 }
 
 // Truchet karoları: her karonun dört kenarı bağlıdır, bu yüzden kanallar hiç kopmaz. En uzun
-// kanal öne çıkar. Çıktıda `seed` metni yer almaz; yalnızca deseni belirler.
-export function art(seed: string, C = 10, R = 7) {
+// kanal öne çıkar. `all` bütün kanalların, `longest` en uzun kanalın yol verisidir.
+export function channelPaths(seed: string, C = 10, R = 7) {
   let s = hash(seed);
   const random = () => {
     s = (s + 0x6d2b79f5) | 0;
@@ -99,5 +99,11 @@ export function art(seed: string, C = 10, R = 7) {
     run(c, R - 1, 2);
   }
 
+  return { all, longest };
+}
+
+// Desenin HTML'i. Çıktıda `seed` metni yer almaz; yalnızca deseni belirler.
+export function art(seed: string, C = 10, R = 7) {
+  const { all, longest } = channelPaths(seed, C, R);
   return `<span class="art" aria-hidden="true"><svg viewBox="0 0 ${C * 40} ${R * 40}" preserveAspectRatio="xMidYMid slice"><path class="p" d="${all}"/><path class="q" d="${all}"/><path class="h" d="${longest}"/></svg></span>`;
 }
