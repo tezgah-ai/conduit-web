@@ -1,8 +1,10 @@
 // add-next-article unit test'leri. Uygulamaya yalnızca <App /> (router içinde), fetch, localStorage
 // ve pencerenin kaydırma API'si üzerinden erişir. Tarayıcıda geri dönme de sınansın diye
-// BrowserRouter kullanılır.
-import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
+// BrowserRouter kullanılır. Görünüm, public/styles.css'in DOM'a uygulanmasıyla (./css-cascade)
+// doğrulanır.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { computedStyles, contrast, rgb } from './css-cascade';
 
 type User = {
   username: string;
@@ -160,6 +162,9 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   window.history.replaceState(null, '', '/');
+  // Tema ve zemin seçimi <html> attribute'larında kalır; sonraki teste taşınmasın.
+  document.documentElement.removeAttribute('data-theme');
+  document.documentElement.removeAttribute('data-paper');
   Reflect.deleteProperty(document.documentElement, 'scrollTop');
   Reflect.deleteProperty(document.body, 'scrollTop');
   Reflect.deleteProperty(document, 'scrollingElement');
@@ -347,6 +352,41 @@ test.each([
   expect(document.querySelector('.article-page ul.tag-list')?.textContent).toContain('dragons');
   expect(document.querySelector('.error-messages')).toBeNull();
   expect(document.body.textContent).not.toContain('İstek tamamlanamadı');
+});
+
+// 2.5: kâğıt zemin
+
+// `root` içinde verilen metni taşıyan en içteki öğe.
+function textElement(root: Element, text: string) {
+  const found = [root, ...root.querySelectorAll('*')]
+    .reverse()
+    .find((element) => element.textContent?.includes(text));
+  expect(found, text).toBeDefined();
+  return found!;
+}
+
+test('[add-next-article#2.5] on paper the section is not white and its texts are readable', async () => {
+  await openArticle(third);
+  await sectionShowing(second);
+  fireEvent.click(screen.getByRole('button', { name: 'Okuma ayarları' }));
+
+  const background = within(screen.getByRole('group', { name: 'Zemin' }));
+  fireEvent.click(background.getByRole('button', { name: 'Kâğıt' }));
+
+  // Kâğıt zemin uygulanmıştır.
+  await waitFor(() =>
+    expect(rgb(computedStyles().visibleBackground(document.body))).toBe('rgb(246, 239, 223)'),
+  );
+  const shown = await sectionShowing(second);
+  const styles = computedStyles();
+  const white = 'rgb(255, 255, 255)';
+  expect(rgb(styles.visibleBackground(shown))).not.toBe(white);
+  for (const text of [second.title, second.description, second.author.username]) {
+    const element = textElement(shown, text);
+    const behind = styles.visibleBackground(element);
+    expect(rgb(behind), text).not.toBe(white);
+    expect(contrast(styles.color(element), behind), text).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 // 2.4: `previous` değerinin ne zaman gönderildiği
