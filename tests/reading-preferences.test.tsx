@@ -259,11 +259,7 @@ test('[add-reading-preferences#1.1] stored choices are applied and shown in the 
   expectPressed('Yazı boyutu', 'En büyük');
   expectPressed('Yazı tipi', 'Düz');
   expectPressed('Zemin', 'Kâğıt');
-<<<<<<< HEAD
   expect(fontSize(paragraph)).toBeCloseTo(24, 1);
-=======
-  expect(fontSize(paragraph)).toBeCloseTo(23.2, 1);
->>>>>>> origin/main
   expect(lastFamily(paragraph)).toBe('sans-serif');
   expect(background('body')).toBe(PAPER);
 });
@@ -279,11 +275,7 @@ test('[add-reading-preferences#1.1] unknown stored values count as the defaults'
   expectPressed('Yazı boyutu', 'Normal');
   expectPressed('Yazı tipi', 'Tırnaklı');
   expectPressed('Zemin', 'Beyaz');
-<<<<<<< HEAD
   expect(fontSize(paragraph)).toBeCloseTo(20, 1);
-=======
-  expect(fontSize(paragraph)).toBeCloseTo(19.2, 1);
->>>>>>> origin/main
   expect(lastFamily(paragraph)).toBe('serif');
   expect(background('body')).toBe(WHITE);
 });
@@ -315,11 +307,7 @@ test('[add-reading-preferences#1.2] index.html applies size, font and paper on a
 
   firstPaint(`/article/${dragon.slug}`);
 
-<<<<<<< HEAD
   expect(fontSize(paragraph)).toBeCloseTo(22, 1);
-=======
-  expect(fontSize(paragraph)).toBeCloseTo(21.2, 1);
->>>>>>> origin/main
   expect(fontSize('.article-content li')).toBeCloseTo(18, 1);
   expect(lastFamily(paragraph)).toBe('sans-serif');
   for (const surface of pageSurfaces) expect(background(surface), surface).toBe(PAPER);
@@ -333,11 +321,7 @@ test.each(['/', '/login', '/settings'])(
 
     firstPaint(path);
     // Script çalıştı: boyut seçimi uygulanmış, kâğıt zemin uygulanmamıştır.
-<<<<<<< HEAD
     expect(fontSize(paragraph)).toBeCloseTo(22, 1);
-=======
-    expect(fontSize(paragraph)).toBeCloseTo(21.2, 1);
->>>>>>> origin/main
     expect(background('body')).toBe(WHITE);
   },
 );
@@ -349,11 +333,7 @@ test('[add-reading-preferences#1.2] index.html keeps the dark theme over stored 
 
   firstPaint(`/article/${dragon.slug}`);
 
-<<<<<<< HEAD
   expect(fontSize(paragraph)).toBeCloseTo(22, 1);
-=======
-  expect(fontSize(paragraph)).toBeCloseTo(21.2, 1);
->>>>>>> origin/main
   expect(theme()).toBe('dark');
   expect(luminance(computedStyles().visibleBackground(find('body')))).toBeLessThan(0.2);
 });
@@ -488,7 +468,6 @@ test.each([
   },
 );
 
-<<<<<<< HEAD
 test('[add-reading-preferences#1.5] Normal is the default size, also after another step', async () => {
   await openArticle();
   openPanel();
@@ -499,18 +478,6 @@ test('[add-reading-preferences#1.5] Normal is the default size, also after anoth
 
   expect(fontSize(paragraph)).toBeCloseTo(20, 1);
   expect(computedStyles().lineHeight(find(paragraph))).toBeCloseTo(32.4, 1);
-=======
-test('[add-reading-preferences#1.5] Normal is the current size, also after another step', async () => {
-  await openArticle();
-  openPanel();
-  choose('Yazı boyutu', 'Küçük');
-  expect(fontSize(paragraph)).toBeCloseTo(17.2, 1);
-
-  choose('Yazı boyutu', 'Normal');
-
-  expect(fontSize(paragraph)).toBeCloseTo(19.2, 1);
-  expect(computedStyles().lineHeight(find(paragraph))).toBeCloseTo(28.8, 1);
->>>>>>> origin/main
   expect(fontSize('.article-content li')).toBeCloseTo(16, 1);
   expect(fontSize('.article-content h2')).toBeCloseTo(32, 1);
 });
@@ -521,13 +488,8 @@ test('[add-reading-preferences#1.5] the largest step keeps a line height of at l
 
   choose('Yazı boyutu', 'En büyük');
 
-<<<<<<< HEAD
   expect(fontSize(paragraph)).toBeCloseTo(24, 1);
   expect(computedStyles().lineHeight(find(paragraph))).toBeGreaterThanOrEqual(24 * 1.4);
-=======
-  expect(fontSize(paragraph)).toBeCloseTo(23.2, 1);
-  expect(computedStyles().lineHeight(find(paragraph))).toBeGreaterThanOrEqual(23.2 * 1.4);
->>>>>>> origin/main
 });
 
 test('[add-reading-preferences#1.5] the title and comments keep their size', async () => {
@@ -538,11 +500,7 @@ test('[add-reading-preferences#1.5] the title and comments keep their size', asy
 
   choose('Yazı boyutu', 'En büyük');
 
-<<<<<<< HEAD
   expect(fontSize(paragraph)).toBeCloseTo(24, 1);
-=======
-  expect(fontSize(paragraph)).toBeCloseTo(23.2, 1);
->>>>>>> origin/main
   expect(fontSize('.banner h1')).toBe(title);
   expect(fontSize('.card-text')).toBe(commentText);
 });
@@ -681,11 +639,7 @@ test('[add-reading-preferences#1.9] size and font survive a reload and apply to 
   await openArticle(phoenix.slug);
 
   expect(find('.banner h1').textContent).toBe(phoenix.title);
-<<<<<<< HEAD
   expect(fontSize(paragraph)).toBeCloseTo(22, 1);
-=======
-  expect(fontSize(paragraph)).toBeCloseTo(21.2, 1);
->>>>>>> origin/main
   expect(lastFamily(paragraph)).toBe('sans-serif');
   openPanel();
   expectPressed('Yazı boyutu', 'Büyük');
