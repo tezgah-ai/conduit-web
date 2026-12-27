@@ -832,14 +832,9 @@ fieldset[disabled] a.btn {
   gap: 9px;
   min-height: 44px;
   margin-right: 2rem;
-<<<<<<< HEAD
   font-family: var(--font-ui);
   font-weight: 800;
-=======
-  font-weight: 800;
   white-space: nowrap;
-  font-family: 'Lora', serif;
->>>>>>> origin/main
   font-size: 1.5rem;
   color: var(--text);
 }
