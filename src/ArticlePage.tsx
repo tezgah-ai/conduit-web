@@ -31,6 +31,8 @@ type Props = {
   signedOut: boolean;
 };
 
+type Popup = 'settings' | 'menu';
+
 export function ArticlePage({ slug, user, signedOut }: Props) {
   const navigate = useNavigate();
   const [lookup, setLookup] = useState<ArticleLookup | { status: 'loading' }>({
@@ -40,6 +42,8 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [locking, setLocking] = useState(false);
   const [pinning, setPinning] = useState(false);
+  // Okuma ayarları paneli ile yazar menüsünden en çok biri açıktır.
+  const [popup, setPopup] = useState<Popup | null>(null);
   const content = useRef<HTMLDivElement>(null);
   const errorList = useRef<HTMLUListElement>(null);
   // Menü işlemi başarısız olduysa hata listesi görünüm alanına getirilir.
@@ -115,6 +119,11 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     setLookup((current) =>
       current.status === 'ok' ? { status: 'ok', article: change(current.article) } : current,
     );
+  }
+
+  // Kapatma isteği, o arada açılan öteki paneli kapatmaz.
+  function togglePopup(name: Popup, open: boolean) {
+    setPopup((current) => (open ? name : current === name ? null : current));
   }
 
   function showActionErrors(messages: string[]) {
@@ -214,48 +223,52 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
       </div>
       <div className="container page article-layout">
         <TableOfContents content={content} body={article.body} />
-        {(isOwner || !article.draft) && (
-          <div className="article-toolbar-column">
-            <div className="article-toolbar" role="toolbar" aria-label="İşlemler">
-              {!article.draft && isReader && (
-                <>
-                  <FavoriteButton
-                    article={article}
-                    className=""
-                    withLabel
-                    onChange={({ favorited, favoritesCount }) =>
-                      patchArticle((current) => ({ ...current, favorited, favoritesCount }))
-                    }
-                    onErrors={setErrors}
-                  />
-                  <ReadLaterButton
-                    article={article}
-                    onChange={({ readLater }) =>
-                      patchArticle((current) => ({ ...current, readLater }))
-                    }
-                    onErrors={setErrors}
-                  />
-                </>
-              )}
-              {!article.draft && <CopyLinkButton key={article.slug} slug={article.slug} />}
-              {user && isOwner && (
-                <AuthorMenu
-                  draft={article.draft}
-                  pinned={article.pinned}
-                  commentsClosed={article.commentsClosed}
-                  pinning={pinning}
-                  locking={locking}
-                  deleting={deleting}
-                  onPin={() => pin(storedToken() ?? user.token, !article.pinned)}
-                  onLockComments={() =>
-                    lockComments(storedToken() ?? user.token, !article.commentsClosed)
+        <div className="article-toolbar-column">
+          <div className="article-toolbar" role="toolbar" aria-label="İşlemler">
+            {!article.draft && isReader && (
+              <>
+                <FavoriteButton
+                  article={article}
+                  className=""
+                  withLabel
+                  onChange={({ favorited, favoritesCount }) =>
+                    patchArticle((current) => ({ ...current, favorited, favoritesCount }))
                   }
-                  onDelete={() => remove(storedToken() ?? user.token)}
+                  onErrors={setErrors}
                 />
-              )}
-            </div>
+                <ReadLaterButton
+                  article={article}
+                  onChange={({ readLater }) =>
+                    patchArticle((current) => ({ ...current, readLater }))
+                  }
+                  onErrors={setErrors}
+                />
+              </>
+            )}
+            {!article.draft && <CopyLinkButton key={article.slug} slug={article.slug} />}
+            <ReadingSettings
+              open={popup === 'settings'}
+              onOpenChange={(open) => togglePopup('settings', open)}
+            />
+            {user && isOwner && (
+              <AuthorMenu
+                open={popup === 'menu'}
+                onOpenChange={(open) => togglePopup('menu', open)}
+                draft={article.draft}
+                pinned={article.pinned}
+                commentsClosed={article.commentsClosed}
+                pinning={pinning}
+                locking={locking}
+                deleting={deleting}
+                onPin={() => pin(storedToken() ?? user.token, !article.pinned)}
+                onLockComments={() =>
+                  lockComments(storedToken() ?? user.token, !article.commentsClosed)
+                }
+                onDelete={() => remove(storedToken() ?? user.token)}
+              />
+            )}
           </div>
-        )}
+        </div>
         <div className="article-main">
           {errors.length > 0 && (
             <ul className="error-messages" ref={errorList}>
@@ -276,7 +289,6 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               </li>
             ))}
           </ul>
-<<<<<<< HEAD
           {!article.draft && (
             <>
               <hr />
@@ -289,14 +301,6 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               />
             </>
           )}
-=======
-        )}
-        <ReadingSettings />
-        <div className="row article-content">
-          <div className="col-md-12">
-            <Markdown source={article.body} />
-          </div>
->>>>>>> origin/main
         </div>
       </div>
     </div>

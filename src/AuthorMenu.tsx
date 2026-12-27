@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { MoreIcon } from './Icons';
 
 type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   draft: boolean;
   pinned: boolean;
   commentsClosed: boolean;
@@ -16,7 +18,7 @@ type Props = {
 };
 
 export function AuthorMenu(props: Props) {
-  const [open, setOpen] = useState(false);
+  const { open, onOpenChange: setOpen } = props;
   const [confirming, setConfirming] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -37,6 +39,7 @@ export function AuthorMenu(props: Props) {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown);
     };
+    // `setOpen` her çizimde yenilenir ama yaptığı iş değişmez.
   }, [open]);
 
   function choose(action: () => void) {
