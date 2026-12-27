@@ -241,17 +241,17 @@ const activePages = () =>
     .map((item) => item.textContent?.trim());
 
 const followButtons = (username: string) =>
-  screen.queryAllByRole('button', { name: `Follow ${username}` });
+  screen.queryAllByRole('button', { name: `Takip et: ${username}` });
 
 const unfollowButtons = (username: string) =>
-  screen.queryAllByRole('button', { name: `Unfollow ${username}` });
+  screen.queryAllByRole('button', { name: `Takibi bırak: ${username}` });
 
 async function click(buttons: () => HTMLElement[]) {
   await waitFor(() => expect(buttons().length).toBeGreaterThan(0));
   fireEvent.click(buttons()[0]);
 }
 
-const settingsLink = () => screen.queryByRole('link', { name: 'Edit Profile Settings' });
+const settingsLink = () => screen.queryByRole('link', { name: 'Profil Ayarlarını Düzenle' });
 
 // 2.1: API istemcisi
 
@@ -334,14 +334,14 @@ test('[add-profiles#2.1] a username with reserved characters reaches the API unc
 
 // 2.2: /profile/:username
 
-test('[add-profiles#2.2] a visitor sees the avatar, username, bio and an active My Articles tab', async () => {
+test('[add-profiles#2.2] a visitor sees the avatar, username, bio and an active Makaleler tab', async () => {
   await openApp('/profile/jake');
 
   await waitFor(() => expect(userInfo()?.textContent).toContain('jake'));
   expect(userInfo()?.textContent).toContain(jake.bio);
   expect(userImage()).toBe(jake.image);
   const tab = Array.from(document.querySelectorAll('.profile-page a')).find(
-    (link) => link.textContent?.trim() === 'My Articles',
+    (link) => link.textContent?.trim() === 'Makaleler',
   );
   expect(tab?.classList.contains('active')).toBe(true);
 });
@@ -370,10 +370,10 @@ test('[add-profiles#2.2] an author without articles shows the empty feed message
   expect(cards()).toHaveLength(0);
 });
 
-test('[add-profiles#2.2] a missing user shows "Profile not found"', async () => {
+test('[add-profiles#2.2] a missing user shows "Profil bulunamadı"', async () => {
   await openApp('/profile/nobody');
 
-  expect(await screen.findByText('Profile not found')).toBeTruthy();
+  expect(await screen.findByText('Profil bulunamadı')).toBeTruthy();
 });
 
 test('[add-profiles#2.2] a failing profile request shows "İstek tamamlanamadı"', async () => {
@@ -381,7 +381,7 @@ test('[add-profiles#2.2] a failing profile request shows "İstek tamamlanamadı"
   await openApp('/profile/jake');
 
   expect(await screen.findByText('İstek tamamlanamadı')).toBeTruthy();
-  expect(screen.queryByText('Profile not found')).toBeNull();
+  expect(screen.queryByText('Profil bulunamadı')).toBeNull();
 });
 
 test('[add-profiles#2.2] a network failure shows "İstek tamamlanamadı"', async () => {
@@ -501,8 +501,8 @@ test('[add-profiles#2.3] another profile has the follow button and no settings l
 });
 
 test.each([
-  { method: 'POST', following: false, name: 'Follow jake' },
-  { method: 'DELETE', following: true, name: 'Unfollow jake' },
+  { method: 'POST', following: false, name: 'Takip et: jake' },
+  { method: 'DELETE', following: true, name: 'Takibi bırak: jake' },
 ])(
   '[add-profiles#2.3] a failing $method request keeps the button and shows an error',
   async ({ method, following, name }) => {
@@ -569,7 +569,7 @@ test('[add-profiles#2.3] the article page offers Follow to readers but not to th
   await openApp(`/article/${dragon.slug}`);
   await sessionRestored();
   await waitFor(() =>
-    expect(screen.queryAllByRole('button', { name: 'Delete Article' }).length).toBeGreaterThan(0),
+    expect(screen.queryAllByRole('button', { name: 'Makaleyi Sil' }).length).toBeGreaterThan(0),
   );
 
   expect(followButtons('jake')).toHaveLength(0);

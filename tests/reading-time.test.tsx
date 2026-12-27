@@ -99,16 +99,14 @@ test('[add-reading-time#1.1] parts without a letter or digit are not counted', (
 test('[add-reading-time#1.2] the article page shows the reading time next to the date', async () => {
   await openArticle(words(450));
 
-  await waitFor(() => expect(readingTime()).toBe('3 min read'));
-  expect(document.querySelector('.article-meta .info .date')?.textContent).toBe(
-    'December 25, 2026',
-  );
+  await waitFor(() => expect(readingTime()).toBe('3 dk okuma'));
+  expect(document.querySelector('.article-meta .info .date')?.textContent).toBe('25 Aralık 2026');
 });
 
-test('[add-reading-time#1.2] a short article shows "1 min read"', async () => {
+test('[add-reading-time#1.2] a short article shows "1 dk okuma"', async () => {
   await openArticle(dragon.body);
 
-  await waitFor(() => expect(readingTime()).toBe('1 min read'));
+  await waitFor(() => expect(readingTime()).toBe('1 dk okuma'));
 });
 
 // 1.3: sınır değerleri ve Markdown işaretleri
