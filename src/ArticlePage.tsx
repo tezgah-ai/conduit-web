@@ -161,7 +161,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               </span>
               {isAuthor && readCount !== null && (
                 <span className="read-count" style={{ marginLeft: '0.5rem', fontSize: '0.8rem' }}>
-                  {readCount} {readCount === 1 ? 'reader' : 'readers'}
+                  {readCount} okuyucu
                 </span>
               )}
             </div>
