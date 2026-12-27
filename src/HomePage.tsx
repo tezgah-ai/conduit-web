@@ -133,13 +133,10 @@ type FeedProps = {
   emptyMessage?: string;
   // true ise `author` listesinde sabit makale üstte gelir ve işaretlenir.
   pinnedFirst?: boolean;
-<<<<<<< HEAD
   // Liste isteği sonuçlanıp ekrana yansıdıktan sonra çağrılır.
   onSettled?: () => void;
-=======
   // true ise kartlarda yazar satırı başlığın altındadır.
   authorBelow?: boolean;
->>>>>>> origin/main
 };
 
 // `key` süzgece ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
@@ -157,11 +154,8 @@ export function Feed({
   readLater,
   emptyMessage = 'Henüz makale yok.',
   pinnedFirst,
-<<<<<<< HEAD
   onSettled,
-=======
   authorBelow,
->>>>>>> origin/main
 }: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
 

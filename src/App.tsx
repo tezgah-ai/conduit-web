@@ -76,12 +76,8 @@ function ProfileRoute({ session, tab }: { session: Session; tab: ProfileTab }) {
 export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
   const { session, signIn, updateUser, signOut } = useSession();
-<<<<<<< HEAD
-  const unreadCount = useUnreadCount(session);
-  const location = useLocation();
-=======
   const { unreadCount, markAllRead } = useUnreadCount(session);
->>>>>>> origin/main
+  const location = useLocation();
   useReadingAttributes(useMatch('/article/:slug') !== null);
 
   useEffect(() => {
@@ -105,7 +101,6 @@ export function App() {
   return (
     <>
       <Navbar session={session} unreadCount={unreadCount} />
-<<<<<<< HEAD
       <PageErrorBoundary resetKey={location.key}>
         <Routes>
           <Route path="/" element={<HomePage session={session} />} />
@@ -159,7 +154,7 @@ export function App() {
             element={
               session.status === 'authenticated' ? (
                 <PageLoading key="notifications">
-                  <NotificationsPage />
+                  <NotificationsPage onListSettled={markAllRead} />
                 </PageLoading>
               ) : session.status === 'unauthenticated' ? (
                 <Navigate to="/login" replace />
@@ -200,69 +195,6 @@ export function App() {
           <Route path="*" element={null} />
         </Routes>
       </PageErrorBoundary>
-=======
-      <Routes>
-        <Route path="/" element={<HomePage session={session} />} />
-        <Route path="/tag/:tag" element={<HomePage session={session} />} />
-        <Route path="/login" element={<AuthPage key="login" mode="login" onSignIn={signIn} />} />
-        <Route
-          path="/register"
-          element={<AuthPage key="register" mode="register" onSignIn={signIn} />}
-        />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route
-          path="/settings"
-          element={
-            session.status === 'authenticated' ? (
-              <SettingsPage user={session.user} onUpdate={updateUser} onSignOut={signOut} />
-            ) : session.status === 'unauthenticated' ? (
-              <Navigate to="/login" replace />
-            ) : null
-          }
-        />
-        <Route
-          path="/notifications"
-          element={
-            session.status === 'authenticated' ? (
-              <NotificationsPage onListSettled={markAllRead} />
-            ) : session.status === 'unauthenticated' ? (
-              <Navigate to="/login" replace />
-            ) : session.status === 'unavailable' ? (
-              <p>İstek tamamlanamadı</p>
-            ) : null
-          }
-        />
-        <Route
-          path={READING_LIST_PATH}
-          element={
-            session.status === 'authenticated' ? (
-              <ReadingListPage />
-            ) : session.status === 'unauthenticated' ? (
-              <Navigate to="/login" replace />
-            ) : session.status === 'unavailable' ? (
-              <p>İstek tamamlanamadı</p>
-            ) : null
-          }
-        />
-        <Route path="/editor" element={<EditorRoute session={session} />} />
-        <Route path="/editor/:slug" element={<EditorRoute session={session} />} />
-        <Route path="/article/:slug" element={<ArticleRoute session={session} />} />
-        <Route
-          path="/profile/:username"
-          element={<ProfileRoute session={session} tab="authored" />}
-        />
-        <Route
-          path="/profile/:username/favorites"
-          element={<ProfileRoute session={session} tab="favorites" />}
-        />
-        <Route
-          path="/profile/:username/drafts"
-          element={<ProfileRoute session={session} tab="drafts" />}
-        />
-        <Route path="*" element={null} />
-      </Routes>
->>>>>>> origin/main
       <footer>
         <div className="container">
           {state.status === 'ok' && <span>{`API ${state.version}`}</span>}
