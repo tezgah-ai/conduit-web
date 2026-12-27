@@ -276,12 +276,8 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             ))}
           </ul>
         )}
-<<<<<<< HEAD
-        <div className="row article-content" ref={contentRef}>
-=======
         <ReadingSettings />
-        <div className="row article-content">
->>>>>>> origin/main
+        <div className="row article-content" ref={contentRef}>
           <div className="col-md-12">
             <Markdown source={article.body} />
           </div>
