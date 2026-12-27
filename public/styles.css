@@ -2401,20 +2401,12 @@ footer > .container {
   background-color: #f0e8d4;
 }
 
-<<<<<<< HEAD
-/* Panel, işlem çubuğunun yanında açılır; kısa ekranda kendi içinde kaydırılır. */
-=======
 /* Marka yeşili kâğıt zeminde soluk kalır; sıradaki yazının bağlantıları koyu tonu kullanır. */
 :root[data-paper='on'][data-theme='light'] .next-article a {
   color: var(--brand-dark);
 }
 
-.reading-settings {
-  max-width: var(--content-width);
-  margin: 0 auto 1.5rem;
-}
-
->>>>>>> origin/main
+/* Panel, işlem çubuğunun yanında açılır; kısa ekranda kendi içinde kaydırılır. */
 .reading-panel {
   position: absolute;
   z-index: 8;

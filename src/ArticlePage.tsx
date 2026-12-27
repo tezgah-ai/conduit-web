@@ -299,7 +299,6 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             )}
           </div>
         </div>
-<<<<<<< HEAD
         <div className="article-main">
           {errors.length > 0 && (
             <ul className="error-messages" ref={errorList}>
@@ -320,6 +319,24 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               </li>
             ))}
           </ul>
+          {!article.draft && next && (
+            <div className="next-article" style={{ overflowWrap: 'anywhere' }}>
+              <hr />
+              <h5>Sıradaki yazı</h5>
+              <h3>
+                <Link
+                  to={`/article/${encodeURIComponent(next.slug)}`}
+                  state={{ previous: article.slug }}
+                >
+                  {next.title}
+                </Link>
+              </h3>
+              <p>{next.description}</p>
+              <Link to={`/profile/${encodeURIComponent(next.author.username)}`}>
+                {next.author.username}
+              </Link>
+            </div>
+          )}
           {!article.draft && (
             <>
               <hr />
@@ -333,45 +350,6 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             </>
           )}
         </div>
-=======
-        <ul className="tag-list">
-          {article.tagList.map((tag) => (
-            <li className="tag-default tag-pill tag-outline" key={tag}>
-              {tag}
-            </li>
-          ))}
-        </ul>
-        {!article.draft && next && (
-          <div className="next-article" style={{ overflowWrap: 'anywhere' }}>
-            <hr />
-            <h5>Sıradaki yazı</h5>
-            <h3>
-              <Link
-                to={`/article/${encodeURIComponent(next.slug)}`}
-                state={{ previous: article.slug }}
-              >
-                {next.title}
-              </Link>
-            </h3>
-            <p>{next.description}</p>
-            <Link to={`/profile/${encodeURIComponent(next.author.username)}`}>
-              {next.author.username}
-            </Link>
-          </div>
-        )}
-        {!article.draft && (
-          <>
-            <hr />
-            <Comments
-              slug={slug}
-              articleAuthor={author.username}
-              closed={article.commentsClosed}
-              user={user}
-              signedOut={signedOut}
-            />
-          </>
-        )}
->>>>>>> origin/main
       </div>
     </div>
   );
