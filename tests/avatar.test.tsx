@@ -51,3 +51,28 @@ test.each([
     avatarSvg(avatarSrc({ username, image: null }));
   },
 );
+
+test.each([
+  ['ﬃ (U+FB03)', '\uFB03-jake', 'F'],
+  ['ŉ (U+0149)', '\u0149-jake', '\u02BC'],
+])(
+  '[fix-avatar-initial-single-character#1.1] only the first code point of the uppercased %s is shown',
+  (_name, username, letter) => {
+    expect(avatarLetter(avatarSrc({ username, image: null }))).toBe(letter);
+  },
+);
+
+test('[fix-avatar-initial-single-character#1.1] a letter outside the BMP is uppercased and kept whole', () => {
+  // U+10428 → U+10400: tek code point, iki UTF-16 code unit.
+  expect(avatarLetter(avatarSrc({ username: '\u{10428}-jake', image: null }))).toBe('\u{10400}');
+});
+
+test.each([
+  ['ß', 'ß-jake', 'S'],
+  ['ﬁ (U+FB01)', '\uFB01-jake', 'F'],
+])(
+  '[fix-avatar-initial-single-character#1.2] the letter for %s is a single character',
+  (_name, username, letter) => {
+    expect(avatarLetter(avatarSrc({ username, image: null }))).toBe(letter);
+  },
+);

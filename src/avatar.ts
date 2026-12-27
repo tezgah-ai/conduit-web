@@ -8,7 +8,10 @@ const XML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&
 function initial(username: string) {
   // Yayma operatörü code point'lere böler; emoji gibi karakterler yarıda kesilmez.
   const [first = ''] = [...username];
-  return XML_INVALID.test(first) ? '?' : first.toLocaleUpperCase('tr-TR');
+  if (XML_INVALID.test(first)) return '?';
+  // Büyütme birden çok karakter verebilir (ß → SS); yalnızca ilk code point gösterilir.
+  const [upper = ''] = [...first.toLocaleUpperCase('tr-TR')];
+  return upper;
 }
 
 export function avatarSrc({ username, image }: { username: string; image: string | null }) {
