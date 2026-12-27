@@ -318,6 +318,30 @@ test.each([
   },
 );
 
+// 2.4: düğme iki temada da okunur. jsdom kontrast ölçemez; görevin istediği takip düğmesi
+// sınıfları ve sabit renk olmaması doğrulanır.
+test.each([
+  { blocking: false, name: 'Engelle: jake' },
+  { blocking: true, name: 'Engeli kaldır: jake' },
+])(
+  '[add-user-blocking#2.4] the "$name" button uses the theme-aware follow button classes',
+  async ({ blocking, name }) => {
+    if (blocking) blocks.add(`${anna.token} jake`);
+    signedIn();
+    await openApp('/profile/jake');
+
+    await waitFor(() => expect(buttons(name).length).toBeGreaterThan(0));
+    const button = buttons(name)[0];
+
+    for (const className of ['btn', 'btn-sm', 'btn-outline-secondary', 'action-btn']) {
+      expect(button.classList.contains(className)).toBe(true);
+    }
+    expect(button.style.color).toBe('');
+    expect(button.style.backgroundColor).toBe('');
+    expect(button.style.borderColor).toBe('');
+  },
+);
+
 // 2.3: engellenen kullanıcının yorum hataları
 
 test('[add-user-blocking#2.3] a blocked comment shows the Turkish error and keeps the typed text', async () => {
