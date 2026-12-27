@@ -49,7 +49,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     return (
       <div className="article-page">
         <div className="container page">
-          <p>{lookup.status === 'not-found' ? 'Article not found' : lookup.message}</p>
+          <p>{lookup.status === 'not-found' ? 'Makale bulunamadı' : lookup.message}</p>
         </div>
       </div>
     );
@@ -112,7 +112,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
       <div className="banner">
         <div className="container">
           <h1>{article.title}</h1>
-          {article.draft && <span className="tag-default tag-pill">Draft</span>}
+          {article.draft && <span className="tag-default tag-pill">Taslak</span>}
           {article.publishAt && <p>{formatSchedule(article.publishAt)}</p>}
           <div className="article-meta">
             <Link to={profilePath}>
@@ -127,7 +127,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                 {formatDate(article.createdAt)}
               </span>
               <span className="reading-time" style={{ marginLeft: '0.5rem', fontSize: '0.8rem' }}>
-                {readingMinutes(article.body)} min read
+                {readingMinutes(article.body)} dk okuma
               </span>
             </div>
             {(signedOut || (user && user.username !== author.username)) && (
@@ -162,7 +162,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                   className="btn btn-sm btn-outline-secondary"
                   to={`/editor/${encodeURIComponent(article.slug)}`}
                 >
-                  Edit Article
+                  Makaleyi Düzenle
                 </Link>{' '}
                 {!article.draft && (
                   <>
@@ -172,7 +172,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                       disabled={pinning}
                       onClick={() => pin(storedToken() ?? user.token, !article.pinned)}
                     >
-                      {article.pinned ? 'Unpin Article' : 'Pin Article'}
+                      {article.pinned ? 'Sabitlemeyi Kaldır' : 'Makaleyi Sabitle'}
                     </button>{' '}
                     <button
                       className="btn btn-sm btn-outline-secondary"
@@ -182,7 +182,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                         lockComments(storedToken() ?? user.token, !article.commentsClosed)
                       }
                     >
-                      {article.commentsClosed ? 'Open Comments' : 'Close Comments'}
+                      {article.commentsClosed ? 'Yorumları Aç' : 'Yorumları Kapat'}
                     </button>{' '}
                   </>
                 )}
@@ -192,7 +192,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                   disabled={deleting}
                   onClick={() => remove(storedToken() ?? user.token)}
                 >
-                  Delete Article
+                  Makaleyi Sil
                 </button>
               </>
             )}

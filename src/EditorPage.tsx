@@ -54,7 +54,7 @@ export function EditorPage({ user, slug }: Props) {
     return (
       <div className="editor-page">
         <div className="container page">
-          <p>{lookup.status === 'not-found' ? 'Article not found' : lookup.message}</p>
+          <p>{lookup.status === 'not-found' ? 'Makale bulunamadı' : lookup.message}</p>
         </div>
       </div>
     );
@@ -165,7 +165,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                   className="form-control form-control-lg"
                   name="title"
                   type="text"
-                  placeholder="Article Title"
+                  placeholder="Makale başlığı"
                   value={values.title}
                   onChange={change('title')}
                 />
@@ -175,7 +175,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                   className="form-control"
                   name="description"
                   type="text"
-                  placeholder="What's this article about?"
+                  placeholder="Makale ne hakkında?"
                   value={values.description}
                   onChange={change('description')}
                 />
@@ -185,7 +185,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                   className="form-control"
                   name="body"
                   rows={8}
-                  placeholder="Write your article (in markdown)"
+                  placeholder="Makalenizi yazın (Markdown)"
                   value={values.body}
                   onChange={change('body')}
                 />
@@ -194,7 +194,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                 <input
                   className="form-control"
                   type="text"
-                  placeholder="Enter tags"
+                  placeholder="Etiket girin"
                   value={tag}
                   onChange={(event) => setTag(event.target.value)}
                   onKeyDown={addTag}
@@ -219,7 +219,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                     className="form-control"
                     name="publishAt"
                     type="datetime-local"
-                    aria-label="Publish at"
+                    aria-label="Yayın zamanı"
                     value={publishAt}
                     onChange={(event) => setPublishAt(event.target.value)}
                     // Enter formu gönderip makaleyi hemen yayımlamamalı.
@@ -228,7 +228,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                 </fieldset>
               )}
               <button className="btn btn-lg pull-xs-right btn-primary" type="submit" disabled={saving}>
-                Publish Article
+                Makaleyi Yayımla
               </button>
               {canSaveDraft && (
                 <button
@@ -237,7 +237,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                   disabled={saving}
                   onClick={() => save('draft')}
                 >
-                  Save Draft
+                  Taslak Kaydet
                 </button>
               )}
               {canSaveDraft && (
@@ -247,7 +247,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                   disabled={saving}
                   onClick={() => save('schedule')}
                 >
-                  Schedule Article
+                  Makaleyi Zamanla
                 </button>
               )}
             </form>
