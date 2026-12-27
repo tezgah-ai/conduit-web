@@ -859,6 +859,133 @@ test('[redesign-article-page#1.10] on paper the toolbar, panel, menu and dialog 
   expect(background(within(openDialogs()[0]).getByText('Makale silinsin mi?'))).not.toBe(WHITE);
 });
 
+// --- 1.14: ortak buton biçimi ---
+
+type Styles = ReturnType<typeof computedStyles>;
+
+const declaredHeight = (styles: Styles, element: Element) =>
+  Math.max(styles.length(element, 'min-height'), styles.length(element, 'height'));
+
+// Köşe yarıçapı px olarak; `50%` ve üstü her yükseklikte hap biçimidir.
+function cornerRadius(styles: Styles, element: Element, corner: string): number {
+  const property = `border-${corner}-radius`;
+  const value = styles.value(element, property) ?? '';
+  if (value.endsWith('%')) return parseFloat(value) >= 50 ? Infinity : 0;
+  return styles.length(element, property);
+}
+
+function expectPill(styles: Styles, element: Element, label: string) {
+  expect(element.classList.contains('btn'), label).toBe(true);
+  const height = declaredHeight(styles, element);
+  expect(height, label).toBeGreaterThanOrEqual(44);
+  for (const corner of ['top-left', 'top-right', 'bottom-right', 'bottom-left']) {
+    expect(cornerRadius(styles, element, corner), label).toBeGreaterThanOrEqual(height / 2);
+  }
+}
+
+// Yüksekliği bildirilmemiş öğede 32 px'lik bir satır varsayılır.
+function expectNotPill(styles: Styles, element: Element, label: string) {
+  const height = declaredHeight(styles, element) || 32;
+  expect(cornerRadius(styles, element, 'top-left'), label).toBeLessThan(height / 2);
+}
+
+// Belge sırasında art arda gelen iki butonun arasındaki boşluk: ortak kapsayıcının gap'i,
+// margin'ler ve aradaki sarmalayıcıların padding'leri.
+function spaceBetween(styles: Styles, first: Element, second: Element): number {
+  let parent = first.parentElement!;
+  while (!parent.contains(second)) parent = parent.parentElement!;
+  const display = styles.value(parent, 'display') ?? '';
+  const direction = `${styles.value(parent, 'flex-direction') ?? styles.value(parent, 'flex-flow') ?? ''}`;
+  const reversed = /flex/.test(display) && /(row|column)-reverse/.test(direction);
+  const [before, after] = reversed ? [second, first] : [first, second];
+
+  const along = (vertical: boolean) => {
+    const [end, start] = vertical ? ['bottom', 'top'] : ['right', 'left'];
+    const side = (element: Element, edge: string) => {
+      let total = 0;
+      for (let node = element; node !== parent; node = node.parentElement!) {
+        total += styles.length(node, `margin-${edge}`);
+        if (node !== element) total += styles.length(node, `padding-${edge}`);
+      }
+      return total;
+    };
+    const gap = /flex|grid/.test(display)
+      ? styles.length(parent, vertical ? 'row-gap' : 'column-gap')
+      : 0;
+    return side(before, end) + side(after, start) + gap;
+  };
+
+  if (/flex/.test(display)) return along(direction.startsWith('column'));
+  if (/grid/.test(display)) {
+    const columns =
+      styles.value(parent, 'grid-template-columns') !== undefined ||
+      /column/.test(styles.value(parent, 'grid-auto-flow') ?? '');
+    return along(!columns);
+  }
+  return Math.max(along(false), along(true));
+}
+
+function expectButtonRow(styles: Styles, buttons: Element[], width: number) {
+  buttons.forEach((element, index) => {
+    const label = `${width}px: ${element.textContent?.trim() || element.getAttribute('aria-label')}`;
+    expectPill(styles, element, label);
+    if (index > 0) {
+      expect(spaceBetween(styles, buttons[index - 1], element), label).toBeGreaterThanOrEqual(8);
+    }
+  });
+}
+
+test.each([
+  { who: 'a reader', user: anna, ready: 'Takip et: jake', count: 4 },
+  { who: 'the author', user: jake, ready: 'Diğer işlemler', count: 3 },
+])(
+  '[redesign-article-page#1.14] the toolbar buttons of $who are spaced pills',
+  async ({ user, ready, count }) => {
+    signedIn(user);
+    await openArticle();
+    await find(ready);
+
+    for (const width of [360, 1280]) {
+      const styles = computedStyles(width);
+      const buttons = within(toolbar())
+        .getAllByRole('button')
+        .filter((element) => styles.displayed(element));
+      expect(buttons).toHaveLength(count);
+      expectButtonRow(styles, buttons, width);
+    }
+  },
+);
+
+test('[redesign-article-page#1.14] the buttons of the delete dialog are spaced pills', async () => {
+  signedIn();
+  await openArticle();
+  const dialog = await openConfirm();
+
+  for (const width of [360, 1280]) {
+    const buttons = within(dialog).getAllByRole('button');
+    expect(buttons).toHaveLength(2);
+    expectButtonRow(computedStyles(width), buttons, width);
+  }
+});
+
+test('[redesign-article-page#1.14] menu items and reading setting options are not pills', async () => {
+  signedIn();
+  await openArticle();
+  await openMenu();
+
+  for (const name of menuNames) expectNotPill(computedStyles(360), button(name)!, name);
+
+  openSettings();
+  expect(panelShown()).toBe(true);
+  const options = within(settingsPanel() as HTMLElement).getAllByRole('button', {
+    name: /^(Küçük|Normal|Büyük|En büyük|Tırnaklı|Düz|Beyaz|Kâğıt|Gece)$/,
+  });
+  expect(options).toHaveLength(9);
+  for (const option of options) {
+    expectNotPill(computedStyles(360), option, option.textContent!);
+  }
+});
+
 // --- 1.11: silme hatasından sonra yeniden deneme ---
 
 test('[redesign-article-page#1.11] after a failed delete a double press on retry deletes once', async () => {
