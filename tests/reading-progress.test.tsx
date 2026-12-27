@@ -2,6 +2,7 @@
 // DOM olayları ve tarayıcının ölçüm/kaydırma API'leri üzerinden erişir. jsdom yerleşim hesaplamadığı
 // için ekran, gövdenin konumu ve kaydırma burada taklit edilir.
 import { cleanup, fireEvent, render, screen, waitFor, act } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 type User = {
@@ -496,6 +497,16 @@ test('[add-reading-progress#2.3] the button is shown above the title and the pag
   expect(scrollTop).toBe(0);
 });
 
+test('[add-reading-progress#2.3] the button has the common button style of the site', async () => {
+  signedIn();
+  article = { ...dragon, readingProgress: 50 };
+  await openArticle();
+
+  const button = await findResumeButton();
+
+  expect(button.classList.contains('btn')).toBe(true);
+});
+
 test('[add-reading-progress#2.3] the button brings the saved point to the bottom of the screen and goes away', async () => {
   signedIn();
   article = { ...dragon, readingProgress: 50 };
@@ -603,6 +614,42 @@ test('[add-reading-progress#2.4] reading list cards show how much was read', asy
   expect(progress('Yarım')).toBe('%40 okundu');
   expect(progress('Bitmiş')).toBe('Okundu');
   expect(card('Yeni').querySelector('.reading-progress')).toBeNull();
+});
+
+// `first` ekranda `second` öğesinden önce mi gelir: DOM sırası ya da CSS `order` değeri.
+function comesBefore(first: Element, second: Element): boolean {
+  let parent = first.parentElement!;
+  while (!parent.contains(second)) parent = parent.parentElement!;
+  const branch = (element: Element) =>
+    Array.from(parent.children).find((child) => child.contains(element))!;
+  const [a, b] = [branch(first), branch(second)];
+  const order = (element: Element) =>
+    Number(getComputedStyle(element).getPropertyValue('order')) || 0;
+  if (order(a) !== order(b)) return order(a) < order(b);
+  return Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
+function loadStylesheet() {
+  const style = document.createElement('style');
+  style.textContent = readFileSync('public/styles.css', 'utf8');
+  document.head.append(style);
+  restores.push(() => style.remove());
+}
+
+test('[add-reading-progress#2.4] the progress comes after the author line of the card', async () => {
+  signedIn();
+  listed = listedArticles();
+  loadStylesheet();
+  await openApp('/reading-list');
+  await waitFor(() => expect(document.querySelectorAll('.article-preview')).toHaveLength(3));
+
+  for (const title of ['Yarım', 'Bitmiş']) {
+    const author = card(title).querySelector('.article-meta')!;
+    const progress = card(title).querySelector('.reading-progress')!;
+    expect(progress, title).not.toBeNull();
+    expect(author.contains(progress), title).toBe(false);
+    expect(comesBefore(author, progress), title).toBe(true);
+  }
 });
 
 test.each([
