@@ -10,6 +10,7 @@ import {
   type ArticlePreview,
   type PopularTag,
 } from './api';
+import { prefetchArticlePage } from './articlePageLoader';
 import { avatarSrc } from './avatar';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
@@ -125,6 +126,8 @@ type FeedProps = {
   emptyMessage?: string;
   // true ise `author` listesinde sabit makale üstte gelir ve işaretlenir.
   pinnedFirst?: boolean;
+  // Liste isteği sonuçlanıp ekrana yansıdıktan sonra çağrılır.
+  onSettled?: () => void;
 };
 
 // `key` süzgece ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
@@ -142,6 +145,7 @@ export function Feed({
   readLater,
   emptyMessage = 'Henüz makale yok.',
   pinnedFirst,
+  onSettled,
 }: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
 
@@ -179,6 +183,12 @@ export function Feed({
       active = false;
     };
   }, [sort, tag, author, favorited, q, following, drafts, readLater, pinnedFirst, page, pageSize]);
+
+  const settled = list.status !== 'loading';
+
+  useEffect(() => {
+    if (settled) onSettled?.();
+  }, [settled, onSettled]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;
@@ -239,6 +249,7 @@ export function HomePage({ session }: { session: Session }) {
         q={q}
         following={following}
         page={page}
+        onSettled={prefetchArticlePage}
       />
     );
   }

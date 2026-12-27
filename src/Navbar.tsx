@@ -1,6 +1,6 @@
 import { Link, NavLink } from 'react-router';
 import { avatarSrc } from './avatar';
-import { READING_LIST_PATH } from './ReadingListPage';
+import { READING_LIST_PATH } from './paths';
 import type { Session } from './session';
 import { useTheme } from './theme';
 

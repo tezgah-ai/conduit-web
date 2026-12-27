@@ -1,7 +1,6 @@
 import { useSearchParams } from 'react-router';
 import { Feed, readPage } from './HomePage';
-
-export const READING_LIST_PATH = '/reading-list';
+import { READING_LIST_PATH } from './paths';
 
 export function ReadingListPage() {
   const [searchParams] = useSearchParams();
