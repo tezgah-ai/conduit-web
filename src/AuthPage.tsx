@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { postAuth, type User } from './api';
 
 const pages = {
@@ -33,6 +33,8 @@ type Props = {
 export function AuthPage({ mode, onSignIn }: Props) {
   const page = pages[mode];
   const navigate = useNavigate();
+  // `/reset-password` başarıdan sonra buraya bu işaretle yönlendirir.
+  const passwordReset = useLocation().state?.passwordReset === true;
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(page.fields.map((field) => [field, ''])),
   );
@@ -59,6 +61,11 @@ export function AuthPage({ mode, onSignIn }: Props) {
             <p className="text-xs-center">
               <Link to={page.otherPath}>{page.otherText}</Link>
             </p>
+            {passwordReset && (
+              <p className="text-xs-center">
+                Your password has been reset. Sign in with your new password.
+              </p>
+            )}
             {errors.length > 0 && (
               <ul className="error-messages">
                 {errors.map((error) => (
@@ -83,6 +90,7 @@ export function AuthPage({ mode, onSignIn }: Props) {
                   />
                 </fieldset>
               ))}
+              {mode === 'login' && <Link to="/forgot-password">Forgot password?</Link>}
               <button className="btn btn-lg btn-primary pull-xs-right" type="submit">
                 {page.title}
               </button>

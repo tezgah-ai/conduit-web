@@ -53,6 +53,32 @@ export async function deleteUser(token: string, password: string): Promise<Delet
   }
 }
 
+// Şifre yenileme cevapları başarıda gövdesizdir (204).
+export function requestPasswordReset(email: string): Promise<PasswordResetResult> {
+  return sendPasswordReset('POST', { email });
+}
+
+export function resetPassword(token: string, password: string): Promise<PasswordResetResult> {
+  return sendPasswordReset('PUT', { token, password });
+}
+
+async function sendPasswordReset(
+  method: 'POST' | 'PUT',
+  user: Record<string, string>,
+): Promise<PasswordResetResult> {
+  try {
+    const response = await fetch('/api/users/password-reset', {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user }),
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 async function sendUser(
   method: 'POST' | 'PUT',
   path: string,
@@ -117,6 +143,8 @@ export type ArticleLookup =
 export type ArticleResult = { ok: true; article: Article } | { ok: false; errors: string[] };
 
 export type DeleteResult = { ok: true } | { ok: false; errors: string[] };
+
+export type PasswordResetResult = { ok: true } | { ok: false; errors: string[] };
 
 const articlePath = (slug: string) => `/api/articles/${encodeURIComponent(slug)}`;
 
