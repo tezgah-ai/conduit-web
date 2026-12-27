@@ -18,6 +18,7 @@ import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
 import { formatDate, formatSchedule, readingMinutes } from './format';
 import { Markdown } from './Markdown';
+import { ReadLaterButton } from './ReadLaterButton';
 import { readerId } from './readerId';
 import { storedToken } from './session';
 
@@ -179,15 +180,24 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                   onErrors={setErrors}
                 />{' '}
                 {!article.draft && (
-                  <FavoriteButton
-                    article={article}
-                    className=""
-                    withLabel
-                    onChange={({ favorited, favoritesCount }) =>
-                      patchArticle((current) => ({ ...current, favorited, favoritesCount }))
-                    }
-                    onErrors={setErrors}
-                  />
+                  <>
+                    <FavoriteButton
+                      article={article}
+                      className=""
+                      withLabel
+                      onChange={({ favorited, favoritesCount }) =>
+                        patchArticle((current) => ({ ...current, favorited, favoritesCount }))
+                      }
+                      onErrors={setErrors}
+                    />{' '}
+                    <ReadLaterButton
+                      article={article}
+                      onChange={({ readLater }) =>
+                        patchArticle((current) => ({ ...current, readLater }))
+                      }
+                      onErrors={setErrors}
+                    />
+                  </>
                 )}
               </>
             )}
