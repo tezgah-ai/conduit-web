@@ -203,25 +203,25 @@ function cardOf(body: string) {
 }
 
 const commentField = () =>
-  document.querySelector<HTMLTextAreaElement>('textarea[placeholder="Write a comment..."]');
+  document.querySelector<HTMLTextAreaElement>('textarea[placeholder="Yorum yazın..."]');
 
 async function formField() {
   await waitFor(() => expect(commentField()).not.toBeNull());
   return commentField()!;
 }
 
-const postButton = () => screen.queryByRole('button', { name: 'Post Comment' });
+const postButton = () => screen.queryByRole('button', { name: 'Yorum Gönder' });
 
-const lockButton = (name: 'Close Comments' | 'Open Comments') =>
+const lockButton = (name: 'Yorumları Kapat' | 'Yorumları Aç') =>
   screen.queryByRole('button', { name });
 
-async function press(name: 'Close Comments' | 'Open Comments') {
+async function press(name: 'Yorumları Kapat' | 'Yorumları Aç') {
   await waitFor(() => expect(lockButton(name)).not.toBeNull());
   fireEvent.click(lockButton(name)!);
 }
 
 const showsClosed = () =>
-  document.querySelector('.article-page')!.textContent!.includes('Comments are closed');
+  document.querySelector('.article-page')!.textContent!.includes('Yorumlar kapalı');
 
 const errorMessages = () =>
   Array.from(document.querySelectorAll('ul.error-messages li'), (li) => li.textContent?.trim());
@@ -237,7 +237,7 @@ test('[close-article-comments#2.1] Close Comments sends POST .../comment-lock wi
   withArticle();
   await openArticle();
 
-  await press('Close Comments');
+  await press('Yorumları Kapat');
 
   const route = `POST ${lockPath}`;
   await waitFor(() => expect(callsTo(route)).toHaveLength(1));
@@ -249,7 +249,7 @@ test('[close-article-comments#2.1] Open Comments sends DELETE .../comment-lock w
   withArticle({ closed: true });
   await openArticle();
 
-  await press('Open Comments');
+  await press('Yorumları Aç');
 
   const route = `DELETE ${lockPath}`;
   await waitFor(() => expect(callsTo(route)).toHaveLength(1));
@@ -263,9 +263,9 @@ test('[close-article-comments#2.2] the author of an open article gets only Close
   withArticle();
   await openArticle();
 
-  await waitFor(() => expect(lockButton('Close Comments')).not.toBeNull());
+  await waitFor(() => expect(lockButton('Yorumları Kapat')).not.toBeNull());
   await formField();
-  expect(lockButton('Open Comments')).toBeNull();
+  expect(lockButton('Yorumları Aç')).toBeNull();
   expect(showsClosed()).toBe(false);
 });
 
@@ -274,8 +274,8 @@ test('[close-article-comments#2.2] the author of a closed article gets only Open
   withArticle({ closed: true });
   await openArticle();
 
-  await waitFor(() => expect(lockButton('Open Comments')).not.toBeNull());
-  expect(lockButton('Close Comments')).toBeNull();
+  await waitFor(() => expect(lockButton('Yorumları Aç')).not.toBeNull());
+  expect(lockButton('Yorumları Kapat')).toBeNull();
 });
 
 test('[close-article-comments#2.2] another user and a draft author get no comment lock button', async () => {
@@ -283,26 +283,26 @@ test('[close-article-comments#2.2] another user and a draft author get no commen
   signedIn(jake);
   withArticle();
   await openArticle();
-  await waitFor(() => expect(lockButton('Close Comments')).not.toBeNull());
+  await waitFor(() => expect(lockButton('Yorumları Kapat')).not.toBeNull());
 
   cleanup();
   signedIn(anna);
   withArticle({ comments: [comment(1, 'anna yorumu', 'anna')] });
   await openArticle();
   // Oturumun yüklendiğini kendi yorumundaki Edit düğmesinden anlarız.
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeNull());
-  expect(lockButton('Close Comments')).toBeNull();
-  expect(lockButton('Open Comments')).toBeNull();
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Düzenle' })).not.toBeNull());
+  expect(lockButton('Yorumları Kapat')).toBeNull();
+  expect(lockButton('Yorumları Aç')).toBeNull();
 
   cleanup();
   signedIn(jake);
   withArticle({ draft: true });
   await openArticle();
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Delete Article' })).not.toBeNull(),
+    expect(screen.queryByRole('button', { name: 'Makaleyi Sil' })).not.toBeNull(),
   );
-  expect(lockButton('Close Comments')).toBeNull();
-  expect(lockButton('Open Comments')).toBeNull();
+  expect(lockButton('Yorumları Kapat')).toBeNull();
+  expect(lockButton('Yorumları Aç')).toBeNull();
 });
 
 test('[close-article-comments#2.2] a rejected Close Comments lists the API error', async () => {
@@ -311,11 +311,11 @@ test('[close-article-comments#2.2] a rejected Close Comments lists the API error
   on(`POST ${lockPath}`, () => json(403, { errors: { article: ['forbidden'] } }));
   await openArticle();
 
-  await press('Close Comments');
+  await press('Yorumları Kapat');
 
-  await waitFor(() => expect(errorMessages()).toEqual(['article forbidden']));
-  expect(lockButton('Close Comments')).not.toBeNull();
-  expect(lockButton('Open Comments')).toBeNull();
+  await waitFor(() => expect(errorMessages()).toEqual(['Bu makale için yetkiniz yok']));
+  expect(lockButton('Yorumları Kapat')).not.toBeNull();
+  expect(lockButton('Yorumları Aç')).toBeNull();
   expect(showsClosed()).toBe(false);
 });
 
@@ -325,11 +325,11 @@ test('[close-article-comments#2.2] a rejected Open Comments lists the API error'
   on(`DELETE ${lockPath}`, () => json(404, { errors: { article: ['not found'] } }));
   await openArticle();
 
-  await press('Open Comments');
+  await press('Yorumları Aç');
 
-  await waitFor(() => expect(errorMessages()).toEqual(['article not found']));
-  expect(lockButton('Open Comments')).not.toBeNull();
-  expect(lockButton('Close Comments')).toBeNull();
+  await waitFor(() => expect(errorMessages()).toEqual(['Makale bulunamadı']));
+  expect(lockButton('Yorumları Aç')).not.toBeNull();
+  expect(lockButton('Yorumları Kapat')).toBeNull();
   expect(showsClosed()).toBe(true);
 });
 
@@ -344,8 +344,8 @@ test('[close-article-comments#2.3] a visitor sees the closed text and the commen
   expect(commentField()).toBeNull();
   expect(postButton()).toBeNull();
   expect(signInParagraphLinks()).toHaveLength(0);
-  expect(lockButton('Close Comments')).toBeNull();
-  expect(lockButton('Open Comments')).toBeNull();
+  expect(lockButton('Yorumları Kapat')).toBeNull();
+  expect(lockButton('Yorumları Aç')).toBeNull();
 });
 
 test('[close-article-comments#2.3] a signed in user sees the closed text instead of the form and can still edit and delete', async () => {
@@ -355,16 +355,16 @@ test('[close-article-comments#2.3] a signed in user sees the closed text instead
 
   await waitFor(() => expect(showsClosed()).toBe(true));
   await waitFor(() =>
-    expect(within(cardOf('eski yorum')).queryByRole('button', { name: 'Edit' })).not.toBeNull(),
+    expect(within(cardOf('eski yorum')).queryByRole('button', { name: 'Düzenle' })).not.toBeNull(),
   );
   expect(commentField()).toBeNull();
   expect(postButton()).toBeNull();
 
-  fireEvent.click(within(cardOf('eski yorum')).getByRole('button', { name: 'Edit' }));
-  fireEvent.change(screen.getByRole('textbox', { name: 'Edit comment' }), {
+  fireEvent.click(within(cardOf('eski yorum')).getByRole('button', { name: 'Düzenle' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Yorumu düzenle' }), {
     target: { value: 'yeni metin' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
   await waitFor(() => expect(shownBodies()).toEqual(['yeni metin']));
 
   fireEvent.click(cardOf('yeni metin').querySelector('.ion-trash-a')!);
@@ -379,13 +379,13 @@ test('[close-article-comments#2.3] the author can still hide a comment of a clos
 
   await waitFor(() => expect(showsClosed()).toBe(true));
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Hide' })).not.toBeNull(),
+    expect(screen.queryByRole('button', { name: 'Gizle' })).not.toBeNull(),
   );
   expect(commentField()).toBeNull();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Gizle' }));
 
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Unhide' })).not.toBeNull());
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Göster' })).not.toBeNull());
   expect(shownBodies()).toEqual(['eski yorum']);
 });
 
@@ -402,7 +402,7 @@ test('[close-article-comments#2.4] a comment rejected as closed keeps its error 
   fireEvent.change(field, { target: { value: 'geç kaldım' } });
   fireEvent.click(postButton()!);
 
-  await waitFor(() => expect(errorMessages()).toEqual(['comments closed']));
+  await waitFor(() => expect(errorMessages()).toEqual(['Yorumlar kapalı']));
   expect(commentField()?.value).toBe('geç kaldım');
   expect(cards()).toHaveLength(0);
 
@@ -421,13 +421,13 @@ test('[close-article-comments#2.2] Close Comments replaces the form with the clo
   await openArticle();
   await formField();
 
-  await press('Close Comments');
+  await press('Yorumları Kapat');
 
   await waitFor(() => expect(showsClosed()).toBe(true));
   expect(commentField()).toBeNull();
   expect(postButton()).toBeNull();
-  expect(lockButton('Open Comments')).not.toBeNull();
-  expect(lockButton('Close Comments')).toBeNull();
+  expect(lockButton('Yorumları Aç')).not.toBeNull();
+  expect(lockButton('Yorumları Kapat')).toBeNull();
   expect(shownBodies()).toEqual(['eski yorum']);
 });
 
@@ -437,13 +437,13 @@ test('[close-article-comments#2.5] the author closes and reopens the comments an
   await openArticle();
   await formField();
 
-  await press('Close Comments');
+  await press('Yorumları Kapat');
   await waitFor(() => expect(showsClosed()).toBe(true));
-  await press('Open Comments');
+  await press('Yorumları Aç');
 
   const field = await formField();
   expect(showsClosed()).toBe(false);
-  expect(lockButton('Close Comments')).not.toBeNull();
+  expect(lockButton('Yorumları Kapat')).not.toBeNull();
   fireEvent.change(field, { target: { value: 'yeniden açık' } });
   fireEvent.click(postButton()!);
   await waitFor(() => expect(shownBodies()).toEqual(['yeniden açık']));

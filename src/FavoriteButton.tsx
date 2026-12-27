@@ -42,7 +42,7 @@ export function FavoriteButton({ article, className, withLabel, onChange, onErro
     >
       <i className="ion-heart" />{' '}
       {withLabel
-        ? `${article.favorited ? 'Unfavorite' : 'Favorite'} Article (${article.favoritesCount})`
+        ? `${article.favorited ? 'Favorilerden Çıkar' : 'Favorilere Ekle'} (${article.favoritesCount})`
         : article.favoritesCount}
     </button>
   );

@@ -279,7 +279,7 @@ test('[add-article-search#2.3] typing searches after a short wait, not on every 
   expect(address()).toBe('/');
   await waitFor(() => expect(address()).toBe('/?q=phoenix'));
   await waitFor(() => expect(cardTitles()).toEqual([phoenix.title]));
-  expect(activeTabs()).toEqual(['Global Feed']);
+  expect(activeTabs()).toEqual(['Genel Akış']);
   expect(searchedTexts()).not.toContain('p');
   expect(searchedTexts()).not.toContain('ph');
 });
@@ -316,7 +316,7 @@ test('[add-article-search#2.3] typing on Your Feed drops the feed parameter and 
 
   await waitFor(() => expect(address()).toBe('/?q=dragon'));
   await waitFor(() => expect(cardTitles()).toEqual([dragon.title]));
-  expect(activeTabs()).toEqual(['Global Feed']);
+  expect(activeTabs()).toEqual(['Genel Akış']);
 });
 
 test('[add-article-search#2.3] the box follows the address when it changes from outside', async () => {
@@ -327,7 +327,7 @@ test('[add-article-search#2.3] the box follows the address when it changes from 
   await waitFor(() => expect(searchBox().value).toBe('dragon'));
   await waitFor(() => expect(cardTitles()).toEqual([dragon.title]));
 
-  clickTab('Global Feed');
+  clickTab('Genel Akış');
   await waitFor(() => expect(searchBox().value).toBe(''));
   await settle();
 
@@ -367,7 +367,7 @@ test('[add-article-search#2.4] /?q= opens with the text in the box and only the 
 
   await waitFor(() => expect(cardTitles()).toEqual([phoenix.title]));
   expect(searchBox().value).toBe('phoenix');
-  expect(activeTabs()).toEqual(['Global Feed']);
+  expect(activeTabs()).toEqual(['Genel Akış']);
 });
 
 test('[add-article-search#2.4] a search without results shows the empty feed message', async () => {
