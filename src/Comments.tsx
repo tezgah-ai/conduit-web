@@ -53,17 +53,19 @@ function CommentEditor({ initialText, onSave, onCancel }: EditorProps) {
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
       />
-      <button className="btn btn-sm btn-primary" type="submit" disabled={saving}>
-        Kaydet
-      </button>{' '}
-      <button
-        className="btn btn-sm btn-outline-secondary"
-        type="button"
-        disabled={saving}
-        onClick={onCancel}
-      >
-        Vazgeç
-      </button>
+      <div className="btn-row">
+        <button className="btn btn-sm btn-primary" type="submit" disabled={saving}>
+          Kaydet
+        </button>
+        <button
+          className="btn btn-sm btn-outline-secondary"
+          type="button"
+          disabled={saving}
+          onClick={onCancel}
+        >
+          Vazgeç
+        </button>
+      </div>
     </form>
   );
 }
@@ -94,17 +96,19 @@ function ReplyForm({ onSend, onCancel }: ReplyFormProps) {
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
       />
-      <button className="btn btn-sm btn-primary" type="submit" disabled={sending}>
-        Cevabı Gönder
-      </button>{' '}
-      <button
-        className="btn btn-sm btn-outline-secondary"
-        type="button"
-        disabled={sending}
-        onClick={onCancel}
-      >
-        Vazgeç
-      </button>
+      <div className="btn-row">
+        <button className="btn btn-sm btn-primary" type="submit" disabled={sending}>
+          Cevabı Gönder
+        </button>
+        <button
+          className="btn btn-sm btn-outline-secondary"
+          type="button"
+          disabled={sending}
+          onClick={onCancel}
+        >
+          Vazgeç
+        </button>
+      </div>
     </form>
   );
 }

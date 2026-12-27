@@ -55,47 +55,43 @@ export function AuthPage({ mode, onSignIn }: Props) {
   return (
     <div className="auth-page">
       <div className="container page">
-        <div className="row">
-          <div className="col-md-6 offset-md-3 col-xs-12">
-            <h1 className="text-xs-center">{page.title}</h1>
-            <p className="text-xs-center">
-              <Link to={page.otherPath}>{page.otherText}</Link>
-            </p>
-            {passwordReset && (
-              <p className="text-xs-center">
-                Şifreniz yenilendi. Yeni şifrenizle giriş yapın.
-              </p>
-            )}
-            {errors.length > 0 && (
-              <ul className="error-messages">
-                {errors.map((error) => (
-                  <li key={error}>{error}</li>
-                ))}
-              </ul>
-            )}
-            {/* Doğrulama API'ye aittir; tarayıcı gönderimi engellemez. */}
-            <form noValidate onSubmit={submit}>
-              {page.fields.map((field) => (
-                <fieldset className="form-group" key={field}>
-                  <input
-                    className="form-control form-control-lg"
-                    name={field}
-                    type={field === 'password' ? 'password' : 'text'}
-                    placeholder={placeholders[field]}
-                    value={values[field]}
-                    onChange={(event) => {
-                      const { value } = event.target;
-                      setValues((current) => ({ ...current, [field]: value }));
-                    }}
-                  />
-                </fieldset>
+        <div className="auth-column">
+          <h1>{page.title}</h1>
+          <p>
+            <Link to={page.otherPath}>{page.otherText}</Link>
+          </p>
+          {passwordReset && <p>Şifreniz yenilendi. Yeni şifrenizle giriş yapın.</p>}
+          {errors.length > 0 && (
+            <ul className="error-messages">
+              {errors.map((error) => (
+                <li key={error}>{error}</li>
               ))}
-              {mode === 'login' && <Link to="/forgot-password">Şifremi unuttum</Link>}
-              <button className="btn btn-lg btn-primary pull-xs-right" type="submit">
-                {page.title}
-              </button>
-            </form>
-          </div>
+            </ul>
+          )}
+          {/* Doğrulama API'ye aittir; tarayıcı gönderimi engellemez. */}
+          <form noValidate onSubmit={submit}>
+            {page.fields.map((field) => (
+              <fieldset className="form-group" key={field}>
+                <label htmlFor={`auth-${field}`}>{placeholders[field]}</label>
+                <input
+                  id={`auth-${field}`}
+                  className="form-control form-control-lg"
+                  name={field}
+                  type={field === 'password' ? 'password' : 'text'}
+                  placeholder={placeholders[field]}
+                  value={values[field]}
+                  onChange={(event) => {
+                    const { value } = event.target;
+                    setValues((current) => ({ ...current, [field]: value }));
+                  }}
+                />
+              </fieldset>
+            ))}
+            {mode === 'login' && <Link to="/forgot-password">Şifremi unuttum</Link>}
+            <button className="btn btn-lg btn-primary" type="submit">
+              {page.title}
+            </button>
+          </form>
         </div>
       </div>
     </div>

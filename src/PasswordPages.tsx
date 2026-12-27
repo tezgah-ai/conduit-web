@@ -19,34 +19,34 @@ function PasswordForm(props: FormProps) {
   return (
     <div className="auth-page">
       <div className="container page">
-        <div className="row">
-          <div className="col-md-6 offset-md-3 col-xs-12">
-            <h1 className="text-xs-center">{props.title}</h1>
-            {props.children}
-            {props.errors.length > 0 && (
-              <ul className="error-messages">
-                {props.errors.map((error) => (
-                  <li key={error}>{error}</li>
-                ))}
-              </ul>
-            )}
-            {/* Doğrulama API'ye aittir; tarayıcı gönderimi engellemez. */}
-            <form noValidate onSubmit={props.onSubmit}>
-              <fieldset className="form-group">
-                <input
-                  className="form-control form-control-lg"
-                  name={props.name}
-                  type={props.name}
-                  placeholder={props.placeholder}
-                  value={props.value}
-                  onChange={(event) => props.onChange(event.target.value)}
-                />
-              </fieldset>
-              <button className="btn btn-lg btn-primary pull-xs-right" type="submit">
-                {props.button}
-              </button>
-            </form>
-          </div>
+        <div className="auth-column">
+          <h1>{props.title}</h1>
+          {props.children}
+          {props.errors.length > 0 && (
+            <ul className="error-messages">
+              {props.errors.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
+          )}
+          {/* Doğrulama API'ye aittir; tarayıcı gönderimi engellemez. */}
+          <form noValidate onSubmit={props.onSubmit}>
+            <fieldset className="form-group">
+              <label htmlFor={`auth-${props.name}`}>{props.placeholder}</label>
+              <input
+                id={`auth-${props.name}`}
+                className="form-control form-control-lg"
+                name={props.name}
+                type={props.name}
+                placeholder={props.placeholder}
+                value={props.value}
+                onChange={(event) => props.onChange(event.target.value)}
+              />
+            </fieldset>
+            <button className="btn btn-lg btn-primary" type="submit">
+              {props.button}
+            </button>
+          </form>
         </div>
       </div>
     </div>
@@ -79,9 +79,7 @@ export function ForgotPasswordPage() {
       onSubmit={submit}
     >
       {sent && (
-        <p className="text-xs-center">
-          Bu e-postaya ait bir hesap varsa yenileme bağlantısı gönderdik.
-        </p>
+        <p>Bu e-postaya ait bir hesap varsa yenileme bağlantısı gönderdik.</p>
       )}
     </PasswordForm>
   );
