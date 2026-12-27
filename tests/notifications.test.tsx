@@ -14,7 +14,7 @@ type User = {
 
 type Notification = {
   id: number;
-  type: 'follow' | 'comment' | 'favorite' | 'mention';
+  type: 'follow' | 'comment' | 'favorite' | 'mention' | 'reply';
   actor: { username: string; image: string | null };
   article: { slug: string; title: string } | null;
   createdAt: string;
