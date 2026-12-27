@@ -20,8 +20,11 @@
  *       preview-link, author, date, info, attribution, active, disabled,
  *       pull-xs-right, text-xs-center, empty-feed-message
  *
- * NOTE: auth-page, settings-page, and empty-feed-message are semantic hooks
- * used in templates but require no dedicated styles.
+ * Editor: cover, art (p, q, h), publish-bar
+ * Settings: settings-section
+ *
+ * NOTE: auth-page and empty-feed-message are semantic hooks used in templates
+ * but require no dedicated styles.
  *
  * ============================================================================
  */
@@ -1356,8 +1359,8 @@ footer > .container {
 
 .article-page .article-content p {
   font-family: 'Lora', serif;
-  font-size: 1.2rem;
-  line-height: 1.8rem;
+  font-size: calc(1.2rem + var(--reading-step));
+  line-height: calc(1.8rem + var(--reading-step) * 1.5);
   margin-bottom: 2rem;
 }
 
@@ -1752,6 +1755,97 @@ footer > .container {
   cursor: pointer;
 }
 
+/* Kapak önizlemesi: renkler öğedeki --cb, --cp, --ch değişkenlerinden gelir. */
+.editor-page .cover {
+  height: clamp(130px, 20vw, 220px);
+}
+
+.cover .art {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  background: var(--cb);
+}
+
+.cover .art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+
+.cover .art .p {
+  stroke: var(--cp);
+  stroke-width: 21;
+}
+
+.cover .art .q {
+  stroke: var(--cb);
+  stroke-width: 4;
+}
+
+.cover .art .h {
+  stroke: var(--ch);
+  stroke-width: 21;
+}
+
+/* Butonlar ekranın altına yapışır; çubuk akışta yer tuttuğu için son alanı örtmez. */
+.editor-page .publish-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
+  background-color: var(--page-bg, #fff);
+}
+
+.editor-page .publish-bar .btn {
+  min-height: 44px;
+}
+
+@media (max-width: 599px) {
+  .editor-page .publish-bar .btn {
+    flex: 1;
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+    font-size: 1rem;
+  }
+
+  .editor-page .publish-bar .btn-primary {
+    flex-basis: 100%;
+  }
+}
+
+/* ============================================================================
+ * SETTINGS PAGE
+ * ============================================================================ */
+
+.settings-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 48px;
+  padding: 36px 0;
+  border-top: 1px solid var(--border);
+}
+
+.settings-section h2 {
+  margin-bottom: 6px;
+  font-size: 1.375rem;
+}
+
+.settings-page .btn {
+  min-height: 44px;
+}
+
+@media (min-width: 900px) {
+  .settings-section {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+}
+
 /* ============================================================================
  * THEME TOGGLE
  * ============================================================================ */
@@ -1885,4 +1979,140 @@ footer > .container {
 :root[data-theme='dark'] .btn-outline-secondary.theme-toggle {
   color: var(--text);
   background-color: var(--bg-light);
+}
+
+/* ============================================================================
+ * READING PREFERENCES
+ * ============================================================================ */
+
+/* Seçilen kademenin bugünkü boyuta eklediği fark. */
+:root {
+  --reading-step: 0px;
+}
+
+:root[data-reading-size='small'] {
+  --reading-step: -2px;
+}
+
+:root[data-reading-size='large'] {
+  --reading-step: 2px;
+}
+
+:root[data-reading-size='xlarge'] {
+  --reading-step: 4px;
+}
+
+/* İç içe listelerde fark birikmesin diye boyut `rem` tabanlıdır. */
+.article-page .article-content li {
+  font-size: calc(1rem + var(--reading-step));
+}
+
+.article-page .article-content h1 {
+  font-size: calc(2.5rem + var(--reading-step));
+}
+
+.article-page .article-content h2 {
+  font-size: calc(2rem + var(--reading-step));
+}
+
+.article-page .article-content h3 {
+  font-size: calc(1.75rem + var(--reading-step));
+}
+
+.article-page .article-content h4 {
+  font-size: calc(1.5rem + var(--reading-step));
+}
+
+.article-page .article-content h5 {
+  font-size: calc(1.25rem + var(--reading-step));
+}
+
+.article-page .article-content h6 {
+  font-size: calc(1rem + var(--reading-step));
+}
+
+/*
+ * Kod, çevresindeki yazının 13/16'sı boyutundadır; kademe farkı tam eklenir.
+ * İkinci `monospace`, `em` değerinin çevre yazıya göre hesaplanmasını sağlar.
+ */
+.article-page .article-content code,
+.article-page .article-content pre {
+  font-family: monospace, monospace;
+}
+
+.article-page .article-content code {
+  font-size: calc(0.8125em + var(--reading-step) * 0.1875);
+}
+
+.article-page .article-content pre {
+  font-size: calc(0.8125rem + var(--reading-step));
+}
+
+.article-page .article-content pre code {
+  font-size: 1em;
+}
+
+:root[data-reading-font='sans'] .article-page .article-content p,
+:root[data-reading-font='sans'] .article-page .article-content li {
+  font-family: 'Source Sans Pro', sans-serif;
+}
+
+/* Kâğıt zemin yalnızca açık temadadır; `data-paper` yalnızca makale sayfasında `on` olur. */
+:root[data-paper='on'][data-theme='light'] body,
+:root[data-paper='on'][data-theme='light'] .navbar,
+:root[data-paper='on'][data-theme='light'] .banner,
+:root[data-paper='on'][data-theme='light'] footer {
+  background-color: #f6efdf;
+}
+
+:root[data-paper='on'][data-theme='light'] .card,
+:root[data-paper='on'][data-theme='light'] .form-control {
+  background-color: #fbf7ec;
+}
+
+:root[data-paper='on'][data-theme='light'] .card-footer,
+:root[data-paper='on'][data-theme='light'] .form-control:disabled {
+  background-color: #f0e8d4;
+}
+
+.reading-settings {
+  max-width: var(--content-width);
+  margin: 0 auto 1.5rem;
+}
+
+.reading-panel {
+  margin-top: 0.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.reading-settings fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.reading-settings fieldset:last-child {
+  margin-bottom: 0;
+}
+
+.reading-settings legend {
+  margin-bottom: 0.25rem;
+}
+
+:root .reading-settings .btn.btn-outline-secondary {
+  color: var(--text);
+  background-color: transparent;
+}
+
+:root .reading-settings .btn.btn-outline-secondary:hover {
+  background-color: var(--bg-light);
+}
+
+:root .reading-settings .btn.btn-outline-secondary[aria-pressed='true'] {
+  color: var(--on-accent, #fff);
+  background-color: var(--brand-active);
+  border-color: var(--brand-active);
 }
