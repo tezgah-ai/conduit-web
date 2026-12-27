@@ -51,6 +51,8 @@
   --input-focus: var(--brand);
 
   --content-width: 720px;
+  --reading-width: 660px;
+  --surface-bg: #fff;
   --content-breakpoint: 1080px;
 }
 
@@ -1316,20 +1318,20 @@ footer .attribution {
 .article-page .banner > .container,
 .article-page .article-content,
 .article-page .article-actions,
-.article-page .container.page > .row {
-  max-width: var(--content-width);
+.article-page .article-main > .row {
+  max-width: var(--reading-width);
   margin-left: auto;
   margin-right: auto;
 }
 
 .article-page .article-content.row,
-.article-page .container.page > .row {
+.article-page .article-main > .row {
   margin-left: auto;
   margin-right: auto;
 }
 
 .article-page .article-content .col-md-12,
-.article-page .container.page > .row > [class*='col-'] {
+.article-page .article-main > .row > [class*='col-'] {
   padding-left: 0;
   padding-right: 0;
   flex: 0 0 100%;
@@ -1347,9 +1349,25 @@ footer > .container {
 
 .article-page .article-content p {
   font-family: 'Lora', serif;
-  font-size: 1.2rem;
-  line-height: 1.8rem;
+  font-size: 1.25rem;
+  line-height: 1.62;
   margin-bottom: 2rem;
+}
+
+.article-page .article-content ul,
+.article-page .article-content ol,
+.article-page .article-content blockquote {
+  font-size: 1.25rem;
+  line-height: 1.62;
+}
+
+@media (max-width: 899.98px) {
+  .article-page .article-content p,
+  .article-page .article-content ul,
+  .article-page .article-content ol,
+  .article-page .article-content blockquote {
+    font-size: 1.125rem;
+  }
 }
 
 .article-page .article-content h1,
@@ -1675,4 +1693,304 @@ footer > .container {
 :root[data-theme='dark'] .btn-outline-secondary.theme-toggle {
   color: var(--text);
   background-color: var(--bg-light);
+}
+
+/* ============================================================================
+ * ARTICLE LAYOUT: okuma kolonu, İçindekiler, işlem çubuğu, menü, onay penceresi
+ * ============================================================================ */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Uzun sözcük, kod bloğu ve resim sayfayı yana kaydırmaz. */
+.article-page .banner,
+.article-page .article-main,
+.article-page .article-toc {
+  overflow-wrap: anywhere;
+}
+
+.article-page .article-content > [class*='col-'] {
+  min-width: 0;
+}
+
+.article-page .article-content pre {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.article-page .article-content img {
+  max-width: 100%;
+  height: auto;
+}
+
+.article-page .banner > .container {
+  max-width: calc(var(--reading-width) + 32px);
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.article-page .banner .article-description {
+  margin: 0.75rem 0 0;
+  font-size: 1.125rem;
+  color: var(--text-muted);
+}
+
+.article-page .banner .article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 0.5rem;
+}
+
+.article-page .banner .article-meta .info {
+  margin-left: 0;
+  margin-right: 1rem;
+}
+
+.article-page .banner .article-meta .btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.article-page .container.page.article-layout {
+  max-width: calc(var(--reading-width) + 32px);
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.article-page .article-main {
+  max-width: var(--reading-width);
+  min-width: 0;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.article-toc summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.article-toc a {
+  display: block;
+  padding: 0.5rem 0 0.5rem 0.75rem;
+  border-left: 2px solid var(--border);
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.article-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface-bg);
+  color: var(--text);
+}
+
+.article-toolbar .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.article-page .article-toolbar .btn-outline-secondary {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.article-page .article-toolbar .btn-outline-secondary:hover,
+.article-page .article-toolbar .btn-outline-secondary:focus {
+  color: var(--text);
+  background-color: var(--bg-light);
+}
+
+/* Bildirim bölgesi çubukta yer kaplamaz; bildirimin kendisi ekrana sabittir. */
+.article-toolbar [role='status'] {
+  position: absolute;
+}
+
+.toolbar-count::after {
+  content: attr(data-count);
+}
+
+.article-toolbar-link {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(320px, calc(100vw - 24px));
+}
+
+.article-toast {
+  position: fixed;
+  z-index: 9;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 99px;
+  background: var(--text);
+  color: var(--surface-bg);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.article-menu {
+  position: relative;
+}
+
+.article-menu-panel {
+  position: absolute;
+  z-index: 8;
+  top: 0;
+  right: calc(100% + 10px);
+  display: grid;
+  width: 220px;
+  padding: 6px;
+  background: var(--surface-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+}
+
+.article-menu-panel button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.article-menu-panel button:hover {
+  background: var(--bg-light);
+}
+
+.article-menu-panel button.article-menu-danger {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.article-dialog {
+  margin: auto;
+  width: min(420px, calc(100vw - 32px));
+  padding: 24px;
+  background: var(--surface-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+.article-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.article-dialog h2 {
+  font-size: 1.5rem;
+}
+
+.article-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.article-dialog-actions .btn {
+  min-height: 44px;
+}
+
+/* Geniş ekran: solda İçindekiler, ortada metin, sağda işlemler. */
+@media (min-width: 1100px) {
+  .article-page .container.page.article-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--reading-width)) minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
+    max-width: 1200px;
+  }
+
+  .article-toc {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: 24px;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+  }
+
+  .article-page .article-main {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+  }
+
+  .article-toolbar-column {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: start;
+    position: sticky;
+    top: 24px;
+    z-index: 7;
+  }
+
+  .article-toolbar {
+    position: relative;
+    flex-direction: column;
+  }
+}
+
+/* Dar ekran: İçindekiler metnin üstünde, işlemler altta sabit. */
+@media (max-width: 1099.98px) {
+  .article-toc {
+    margin-bottom: 1.75rem;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .article-toolbar {
+    position: fixed;
+    z-index: 7;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: space-around;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border);
+  }
+
+  .article-toolbar-link {
+    top: auto;
+    bottom: calc(100% + 8px);
+    right: 12px;
+  }
+
+  /* Menü, çubuğun üstünde ve ekranın içinde açılır. */
+  .article-menu {
+    position: static;
+  }
+
+  .article-menu-panel {
+    top: auto;
+    right: 12px;
+    bottom: calc(100% + 8px);
+  }
+
+  /* Alt çubuk sayfa sonunu örtmez: yüksekliği 57 px'tir. */
+  .article-page ~ footer {
+    margin-bottom: calc(57px + env(safe-area-inset-bottom, 0px));
+  }
 }
