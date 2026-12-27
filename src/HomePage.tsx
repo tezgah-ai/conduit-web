@@ -30,9 +30,11 @@ const tagPath = (tag: string) => `/tag/${encodeURIComponent(tag)}`;
 type CardProps = {
   article: ArticlePreview;
   onFavorite: (article: ArticlePreview) => void;
+  // Yalnızca sabit makalenin öne alındığı listede true.
+  showPinned?: boolean;
 };
 
-function ArticleCard({ article, onFavorite }: CardProps) {
+function ArticleCard({ article, onFavorite, showPinned }: CardProps) {
   const [errors, setErrors] = useState<string[]>([]);
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
@@ -66,6 +68,7 @@ function ArticleCard({ article, onFavorite }: CardProps) {
           ))}
         </ul>
       )}
+      {showPinned && article.pinned && <span className="tag-default tag-pill">Pinned</span>}
       <Link to={`/article/${encodeURIComponent(article.slug)}`} className="preview-link">
         <h1>{article.title}</h1>
         <p>{article.description}</p>
@@ -120,6 +123,8 @@ type FeedProps = {
   following?: boolean;
   // true ise oturumlu kullanıcının taslakları alınır.
   drafts?: boolean;
+  // true ise `author` listesinde sabit makale üstte gelir ve işaretlenir.
+  pinnedFirst?: boolean;
 };
 
 // `key` süzgece ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
@@ -134,6 +139,7 @@ export function Feed({
   q,
   following,
   drafts,
+  pinnedFirst,
 }: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
 
@@ -158,14 +164,17 @@ export function Feed({
       ? fetchDrafts(range, storedToken() ?? '')
       : following
         ? fetchFeed(range, storedToken() ?? '')
-        : fetchArticles({ ...range, sort, tag, author, favorited, q }, storedToken());
+        : fetchArticles(
+            { ...range, sort, tag, author, favorited, q, pinnedFirst },
+            storedToken(),
+          );
     request.then((result) => {
       if (active) setList(result);
     });
     return () => {
       active = false;
     };
-  }, [sort, tag, author, favorited, q, following, drafts, page, pageSize]);
+  }, [sort, tag, author, favorited, q, following, drafts, pinnedFirst, page, pageSize]);
 
   if (list.status === 'loading') return null;
   if (list.status === 'error') return <p>{list.message}</p>;
@@ -175,7 +184,12 @@ export function Feed({
         <div className="empty-feed-message">No articles are here... yet.</div>
       )}
       {list.articles.map((article) => (
-        <ArticleCard article={article} onFavorite={applyFavorite} key={article.slug} />
+        <ArticleCard
+          article={article}
+          onFavorite={applyFavorite}
+          showPinned={pinnedFirst}
+          key={article.slug}
+        />
       ))}
       <Pagination path={path} page={page} pageSize={pageSize} count={list.articlesCount} />
     </>
