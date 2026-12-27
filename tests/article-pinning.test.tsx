@@ -192,8 +192,15 @@ function closeApp() {
 }
 
 const button = (name: string) => screen.queryByRole<HTMLButtonElement>('button', { name });
-const pinButton = () => button('Makaleyi Sabitle');
-const unpinButton = () => button('Sabitlemeyi Kaldır');
+// Sabitleme düğmeleri `Diğer işlemler` menüsündedir; sorgudan önce menü açılır.
+function menuButton(name: string) {
+  const toggle = button('Diğer işlemler');
+  if (toggle && toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle);
+  return button(name);
+}
+
+const pinButton = () => menuButton('Makaleyi Sabitle');
+const unpinButton = () => menuButton('Sabitlemeyi Kaldır');
 
 async function find(query: () => HTMLButtonElement | null) {
   await waitFor(() => expect(query()).not.toBeNull());
@@ -328,14 +335,14 @@ test.each([
     signedIn(jake);
     await openApp(`/article/${older.slug}`);
 
-    fireEvent.click(await find(() => button(name)));
+    fireEvent.click(await find(() => menuButton(name)));
 
     await waitFor(() =>
       expect(document.querySelector('.error-messages')?.textContent).toContain(
         'İstek tamamlanamadı',
       ),
     );
-    await waitFor(() => expect(button(name)?.disabled).toBe(false));
+    await waitFor(() => expect(menuButton(name)?.disabled).toBe(false));
   },
 );
 
@@ -362,7 +369,7 @@ test('[add-article-pinning#2.2] a draft has no pin button even for its author', 
   withArticles([{ ...older, draft: true }]);
   signedIn(jake);
   await openApp(`/article/${older.slug}`);
-  await find(() => button('Makaleyi Sil'));
+  await find(() => menuButton('Makaleyi Sil'));
 
   expect(pinButton()).toBeNull();
   expect(unpinButton()).toBeNull();

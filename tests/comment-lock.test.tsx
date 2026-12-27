@@ -212,8 +212,16 @@ async function formField() {
 
 const postButton = () => screen.queryByRole('button', { name: 'Yorum Gönder' });
 
-const lockButton = (name: 'Yorumları Kapat' | 'Yorumları Aç') =>
-  screen.queryByRole('button', { name });
+// Yazar düğmeleri `Diğer işlemler` menüsündedir; sorgudan önce menü açılır.
+function openMenu() {
+  const toggle = screen.queryByRole('button', { name: 'Diğer işlemler' });
+  if (toggle && toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle);
+}
+
+const lockButton = (name: 'Yorumları Kapat' | 'Yorumları Aç') => {
+  openMenu();
+  return screen.queryByRole('button', { name });
+};
 
 async function press(name: 'Yorumları Kapat' | 'Yorumları Aç') {
   await waitFor(() => expect(lockButton(name)).not.toBeNull());
@@ -299,7 +307,7 @@ test('[close-article-comments#2.2] another user and a draft author get no commen
   withArticle({ draft: true });
   await openArticle();
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Makaleyi Sil' })).not.toBeNull(),
+    expect(screen.queryByRole('button', { name: 'Diğer işlemler' })).not.toBeNull(),
   );
   expect(lockButton('Yorumları Kapat')).toBeNull();
   expect(lockButton('Yorumları Aç')).toBeNull();
