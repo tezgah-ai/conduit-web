@@ -49,18 +49,20 @@ export function createScrollTracker(): (scrollY: number, maxScrollY: number) => 
 }
 
 // `key` adrese bağlıdır: adres değişince çubuk yeniden görünür. `show` çubuğu elle geri getirir.
-export function useBottomBarHidden(key: string) {
+// `active` yalnızca çubuk ekrandayken doğrudur; değilse kaydırma dinlenmez.
+export function useBottomBarHidden(key: string, active: boolean) {
   const [hidden, setHidden] = useState(false);
   const [shows, setShows] = useState(0);
 
   useEffect(() => {
+    if (!active) return;
     const track = createScrollTracker();
     const update = () =>
       setHidden(track(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
     update();
     window.addEventListener('scroll', update, { passive: true });
     return () => window.removeEventListener('scroll', update);
-  }, [key, shows]);
+  }, [key, shows, active]);
 
-  return { hidden, show: () => setShows((count) => count + 1) };
+  return { hidden: active && hidden, show: () => setShows((count) => count + 1) };
 }

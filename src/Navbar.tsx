@@ -31,8 +31,8 @@ function Icon({ path }: { path: string }) {
 export function Navbar({ session, unreadCount }: Props) {
   const { theme, toggleTheme } = useTheme();
   const { pathname, key } = useLocation();
-  const { hidden, show } = useBottomBarHidden(key);
   const narrow = useNarrowScreen();
+  const { hidden, show } = useBottomBarHidden(key, narrow && hasBottomBar(pathname));
   const tabsClass = [
     'nav navbar-nav navbar-tabs',
     !hasBottomBar(pathname) && 'no-bar',

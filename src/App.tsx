@@ -53,12 +53,8 @@ function ProfileRoute({ session, tab }: { session: Session; tab: ProfileTab }) {
 export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
   const { session, signIn, updateUser, signOut } = useSession();
-<<<<<<< HEAD
-  const unreadCount = useUnreadCount(session);
-  const { pathname } = useLocation();
-=======
   const { unreadCount, markAllRead } = useUnreadCount(session);
->>>>>>> origin/main
+  const { pathname } = useLocation();
   useReadingAttributes(useMatch('/article/:slug') !== null);
 
   useEffect(() => {
