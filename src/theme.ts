@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 
 export type Theme = 'light' | 'dark';
 
@@ -15,9 +15,24 @@ function deviceTheme(): Theme {
   return window.matchMedia?.(DARK_QUERY).matches ? 'dark' : 'light';
 }
 
+// Navbar butonu ve okuma ayarları paneli aynı seçimi gösterir.
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function setTheme(theme: Theme) {
+  localStorage.setItem(THEME_KEY, theme);
+  listeners.forEach((listener) => listener());
+}
+
 // Butonla yapılan seçim cihaz tercihinden önce gelir; yalnızca seçim saklanır.
 export function useTheme() {
-  const [choice, setChoice] = useState(storedTheme);
+  const choice = useSyncExternalStore(subscribe, storedTheme);
   const [device, setDevice] = useState(deviceTheme);
   const theme = choice ?? device;
 
@@ -35,9 +50,7 @@ export function useTheme() {
   }, [theme]);
 
   function toggleTheme() {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem(THEME_KEY, next);
-    setChoice(next);
+    setTheme(theme === 'dark' ? 'light' : 'dark');
   }
 
   return { theme, toggleTheme };

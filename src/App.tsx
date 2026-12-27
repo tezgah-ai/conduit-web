@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes, useParams } from 'react-router';
+import { Navigate, Route, Routes, useMatch, useParams } from 'react-router';
 import { ArticlePage } from './ArticlePage';
 import { AuthPage } from './AuthPage';
 import { EditorPage } from './EditorPage';
@@ -9,6 +9,7 @@ import { NotificationsPage } from './NotificationsPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './PasswordPages';
 import { ProfilePage, type ProfileTab } from './ProfilePage';
 import { READING_LIST_PATH, ReadingListPage } from './ReadingListPage';
+import { useReadingAttributes } from './readingPreferences';
 import { useSession, type Session } from './session';
 import { SettingsPage } from './SettingsPage';
 import { useUnreadCount } from './useUnreadCount';
@@ -52,6 +53,7 @@ export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
   const { session, signIn, updateUser, signOut } = useSession();
   const unreadCount = useUnreadCount(session);
+  useReadingAttributes(useMatch('/article/:slug') !== null);
 
   useEffect(() => {
     let active = true;
