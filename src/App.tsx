@@ -51,7 +51,7 @@ function ProfileRoute({ session, tab }: { session: Session; tab: ProfileTab }) {
 export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
   const { session, signIn, updateUser, signOut } = useSession();
-  const unreadCount = useUnreadCount(session);
+  const { unreadCount, markAllRead } = useUnreadCount(session);
 
   useEffect(() => {
     let active = true;
@@ -98,7 +98,7 @@ export function App() {
           path="/notifications"
           element={
             session.status === 'authenticated' ? (
-              <NotificationsPage />
+              <NotificationsPage onListSettled={markAllRead} />
             ) : session.status === 'unauthenticated' ? (
               <Navigate to="/login" replace />
             ) : session.status === 'unavailable' ? (
