@@ -47,13 +47,13 @@ function CommentEditor({ initialText, onSave, onCancel }: EditorProps) {
     <form className="card-block" onSubmit={save}>
       <textarea
         className="form-control"
-        aria-label="Yorumu düzenle"
+        aria-label="Edit comment"
         rows={3}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
       />
       <button className="btn btn-sm btn-primary" type="submit" disabled={saving}>
-        Kaydet
+        Save
       </button>{' '}
       <button
         className="btn btn-sm btn-outline-secondary"
@@ -61,7 +61,7 @@ function CommentEditor({ initialText, onSave, onCancel }: EditorProps) {
         disabled={saving}
         onClick={onCancel}
       >
-        Vazgeç
+        Cancel
       </button>
     </form>
   );
@@ -158,7 +158,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
             ))}
           </ul>
         )}
-        {closed && <p>Yorumlar kapalı</p>}
+        {closed && <p>Comments are closed</p>}
         {!closed && user && (
           <form
             className="card comment-form"
@@ -167,7 +167,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
             <div className="card-block">
               <textarea
                 className="form-control"
-                placeholder="Yorum yazın..."
+                placeholder="Write a comment..."
                 rows={3}
                 value={text}
                 onChange={(event) => setText(event.target.value)}
@@ -176,15 +176,15 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
             <div className="card-footer">
               <img src={avatarSrc(user)} className="comment-author-img" alt="" />
               <button className="btn btn-sm btn-primary" type="submit" disabled={posting}>
-                Yorum Gönder
+                Post Comment
               </button>
             </div>
           </form>
         )}
         {!closed && signedOut && (
           <p>
-            Yorum eklemek için <Link to="/login">giriş yapın</Link> ya da{' '}
-            <Link to="/register">kayıt olun</Link>.
+            <Link to="/login">Sign in</Link> or <Link to="/register">sign up</Link> to add comments
+            on this article.
           </p>
         )}
         {list.status === 'error' && <p>{list.message}</p>}
@@ -212,15 +212,15 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
                   {author.username}
                 </Link>
                 <span className="date-posted">{formatDate(comment.createdAt)}</span>
-                {comment.editedAt && <span className="date-posted">Düzenlendi</span>}
-                {comment.hidden && <span className="tag-default tag-pill">Gizli</span>}
+                {comment.editedAt && <span className="date-posted">Edited</span>}
+                {comment.hidden && <span className="tag-default tag-pill">Hidden</span>}
                 {user?.username === articleAuthor && (
                   <button
                     className="btn btn-sm btn-outline-secondary"
                     type="button"
                     onClick={() => moderate(storedToken() ?? user.token, comment.id, !comment.hidden)}
                   >
-                    {comment.hidden ? 'Göster' : 'Gizle'}
+                    {comment.hidden ? 'Unhide' : 'Hide'}
                   </button>
                 )}
                 {user?.username === author.username && !editing.includes(comment.id) && (
@@ -229,7 +229,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
                     type="button"
                     onClick={() => setEditing((current) => [...current, comment.id])}
                   >
-                    Düzenle
+                    Edit
                   </button>
                 )}
                 {(user?.username === author.username || user?.username === articleAuthor) && (
@@ -239,7 +239,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
                       className="ion-trash-a"
                       role="button"
                       tabIndex={0}
-                      aria-label="Yorumu sil"
+                      aria-label="Delete comment"
                       onClick={() => remove(storedToken() ?? user.token, comment.id)}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter') remove(storedToken() ?? user.token, comment.id);

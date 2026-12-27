@@ -248,7 +248,7 @@ test.each([
 
     fillRequired();
     fillPublishAt(local);
-    click('Makaleyi Zamanla');
+    click('Schedule Article');
 
     await waitFor(() => expect(callsTo('POST /api/articles')).toHaveLength(1));
     const sent = sentArticle('POST /api/articles');
@@ -262,7 +262,7 @@ test.each([
 // 2.2: editor
 
 test('[add-scheduled-publishing#2.2] the schedule controls are offered for new and draft articles only', async () => {
-  const scheduleButton = () => screen.queryByRole('button', { name: 'Makaleyi Zamanla' });
+  const scheduleButton = () => screen.queryByRole('button', { name: 'Schedule Article' });
 
   await openEditor();
   expect(publishAtInput().getAttribute('type')).toBe('datetime-local');
@@ -275,7 +275,7 @@ test('[add-scheduled-publishing#2.2] the schedule controls are offered for new a
 
   cleanup();
   await openEditor(published);
-  expect(screen.queryByRole('button', { name: 'Makaleyi Yayımla' })).not.toBeNull();
+  expect(screen.queryByRole('button', { name: 'Publish Article' })).not.toBeNull();
   expect(document.querySelector('input[name="publishAt"]')).toBeNull();
   expect(scheduleButton()).toBeNull();
 });
@@ -284,7 +284,7 @@ test('[add-scheduled-publishing#2.2] Schedule Article schedules an unscheduled d
   await openEditor(unscheduled);
 
   fillPublishAt('2099-01-15T15:30');
-  click('Makaleyi Zamanla');
+  click('Schedule Article');
 
   await waitFor(() => expect(address()).toBe(`/article/${unscheduled.slug}`));
   expect(stored.publishAt).toBe('2099-01-15T12:30:00Z');
@@ -302,14 +302,14 @@ test.each([
 
     fillRequired();
     fillPublishAt(value);
-    click('Makaleyi Zamanla');
+    click('Schedule Article');
 
-    await waitFor(() => expect(errorMessages()).toContain('Yayın zamanı geçersiz'));
+    await waitFor(() => expect(errorMessages()).toContain('publishAt is invalid'));
     expect(address()).toBe('/editor');
   },
 );
 
-test.each(['Makaleyi Zamanla', 'Taslak Kaydet'])(
+test.each(['Schedule Article', 'Save Draft'])(
   '[add-scheduled-publishing#2.2] %s with an untouched time keeps the schedule',
   async (button) => {
     // Saniyeli zaman: alana dokunulmadıysa dakikaya yuvarlanmamalıdır.
@@ -327,7 +327,7 @@ test.each(['Makaleyi Zamanla', 'Taslak Kaydet'])(
   },
 );
 
-test.each(['Makaleyi Zamanla', 'Taslak Kaydet'])(
+test.each(['Schedule Article', 'Save Draft'])(
   '[add-scheduled-publishing#2.2] %s with a changed time saves the new time',
   async (button) => {
     await openEditor(scheduled);
@@ -346,7 +346,7 @@ test('[add-scheduled-publishing#2.2] Save Draft with a cleared time cancels the 
   await openEditor(scheduled);
 
   fillPublishAt('');
-  click('Taslak Kaydet');
+  click('Save Draft');
 
   await waitFor(() => expect(address()).toBe(`/article/${scheduled.slug}`));
   expect(sentArticle(putRoute(scheduled)).publishAt).toBeNull();
@@ -364,7 +364,7 @@ test.each([
     expect(publishAtInput().value).toBe('2099-01-15T15:30');
 
     if (value !== undefined) fillPublishAt(value);
-    click('Makaleyi Yayımla');
+    click('Publish Article');
 
     await waitFor(() => expect(address()).toBe(`/article/${scheduled.slug}`));
     expect(sentArticle(putRoute(scheduled)).draft).toBe(false);
@@ -379,7 +379,7 @@ test('[add-scheduled-publishing#2.2] Publish Article on a new article ignores th
 
   fillRequired();
   fillPublishAt('2099-01-15T15:30');
-  click('Makaleyi Yayımla');
+  click('Publish Article');
 
   await waitFor(() => expect(address()).toBe(`/article/${scheduled.slug}`));
   expect(stored.draft).toBe(false);
@@ -400,19 +400,19 @@ test('[add-scheduled-publishing#2.3] only the scheduled card on Drafts shows its
   await openApp('/profile/jake/drafts');
 
   await waitFor(() =>
-    expect(cardOf(late.title)?.textContent).toContain('Zamanlandı: 2099-01-16 01:05'),
+    expect(cardOf(late.title)?.textContent).toContain('Scheduled for 2099-01-16 01:05'),
   );
   expect(cardOf(unscheduled.title)).toBeDefined();
-  expect(cardOf(unscheduled.title)?.textContent).not.toContain('Zamanlandı:');
+  expect(cardOf(unscheduled.title)?.textContent).not.toContain('Scheduled for');
 });
 
 test('[add-scheduled-publishing#2.3] only a scheduled article page shows the local time', async () => {
   await openArticle(scheduled);
-  expect(pageText()).toContain('Zamanlandı: 2099-01-15 15:30');
+  expect(pageText()).toContain('Scheduled for 2099-01-15 15:30');
 
   cleanup();
   await openArticle(unscheduled);
-  expect(pageText()).not.toContain('Zamanlandı:');
+  expect(pageText()).not.toContain('Scheduled for');
 });
 
 // 2.4: davranışların birlikte çalışması
@@ -422,15 +422,15 @@ test('[add-scheduled-publishing#2.4] a scheduled article can be reopened and pub
   await openEditor();
   fillRequired();
   fillPublishAt('2099-01-15T15:30');
-  click('Makaleyi Zamanla');
-  await waitFor(() => expect(pageText()).toContain('Zamanlandı: 2099-01-15 15:30'));
+  click('Schedule Article');
+  await waitFor(() => expect(pageText()).toContain('Scheduled for 2099-01-15 15:30'));
 
-  fireEvent.click(screen.getByRole('link', { name: 'Makaleyi Düzenle' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Edit Article' }));
   await waitFor(() => expect(publishAtInput().value).toBe('2099-01-15T15:30'));
-  click('Makaleyi Yayımla');
+  click('Publish Article');
 
   await waitFor(() => expect(address()).toBe(`/article/${scheduled.slug}`));
   await waitFor(() => expect(pageText()).toContain(scheduled.title));
-  expect(pageText()).not.toContain('Zamanlandı:');
+  expect(pageText()).not.toContain('Scheduled for');
   expect(stored.draft).toBe(false);
 });

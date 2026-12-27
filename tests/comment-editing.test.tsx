@@ -177,21 +177,21 @@ const shownText = (index: number) => card(index).querySelector('.card-block')?.t
 
 const editor = (index: number) => card(index).querySelector('textarea');
 
-const button = (index: number, name: 'Düzenle' | 'Kaydet' | 'Vazgeç') =>
+const button = (index: number, name: 'Edit' | 'Save' | 'Cancel') =>
   within(card(index)).queryByRole('button', { name }) as HTMLButtonElement | null;
 
-const isMarkedEdited = (index: number) => card(index).textContent!.includes('Düzenlendi');
+const isMarkedEdited = (index: number) => card(index).textContent!.includes('Edited');
 
 const errorMessages = () =>
   Array.from(document.querySelectorAll('ul.error-messages li'), (li) => li.textContent?.trim());
 
-async function press(index: number, name: 'Düzenle' | 'Kaydet' | 'Vazgeç') {
+async function press(index: number, name: 'Edit' | 'Save' | 'Cancel') {
   await waitFor(() => expect(button(index, name)).not.toBeNull());
   fireEvent.click(button(index, name)!);
 }
 
 async function startEditing(index: number) {
-  await press(index, 'Düzenle');
+  await press(index, 'Edit');
   await waitFor(() => expect(editor(index)).not.toBeNull());
 }
 
@@ -207,7 +207,7 @@ test('[add-comment-editing#2.1] Save sends PUT .../comments/:id with the token a
 
   await startEditing(0);
   type(0, '  yeni metin  ');
-  await press(0, 'Kaydet');
+  await press(0, 'Save');
 
   const route = `PUT ${commentPath(7)}`;
   await waitFor(() => expect(callsTo(route)).toHaveLength(1));
@@ -225,16 +225,16 @@ test('[add-comment-editing#2.2] only the owner of a comment gets the Edit button
   withComments([comment(2, 'anna yorumu', 'anna'), comment(1, 'jake yorumu', 'jake')]);
   await openArticle();
 
-  await waitFor(() => expect(button(1, 'Düzenle')).not.toBeNull());
-  expect(button(0, 'Düzenle')).toBeNull();
+  await waitFor(() => expect(button(1, 'Edit')).not.toBeNull());
+  expect(button(0, 'Edit')).toBeNull();
 
   cleanup();
   localStorage.clear();
   signedIn(anna);
   await openArticle();
 
-  await waitFor(() => expect(button(0, 'Düzenle')).not.toBeNull());
-  expect(button(1, 'Düzenle')).toBeNull();
+  await waitFor(() => expect(button(0, 'Edit')).not.toBeNull());
+  expect(button(1, 'Edit')).toBeNull();
 });
 
 test('[add-comment-editing#2.2] Edit opens the current text in a textarea inside that card only', async () => {
@@ -245,11 +245,11 @@ test('[add-comment-editing#2.2] Edit opens the current text in a textarea inside
   await startEditing(0);
 
   expect(editor(0)!.value).toBe('ikinci');
-  expect(button(0, 'Kaydet')).not.toBeNull();
-  expect(button(0, 'Vazgeç')).not.toBeNull();
+  expect(button(0, 'Save')).not.toBeNull();
+  expect(button(0, 'Cancel')).not.toBeNull();
   expect(cards()).toHaveLength(2);
   expect(card(0).classList.contains('comment-form')).toBe(false);
-  expect(editor(0)!.getAttribute('placeholder')).not.toBe('Yorum yazın...');
+  expect(editor(0)!.getAttribute('placeholder')).not.toBe('Write a comment...');
   expect(editor(1)).toBeNull();
   expect(shownText(1)).toBe('ilk');
 });
@@ -261,14 +261,14 @@ test('[add-comment-editing#2.2] Save shows the new text and closes the editor', 
 
   await startEditing(1);
   type(1, 'ilk düzeltildi');
-  await press(1, 'Kaydet');
+  await press(1, 'Save');
 
   await waitFor(() => expect(editor(1)).toBeNull());
   expect(shownText(1)).toBe('ilk düzeltildi');
   expect(shownText(0)).toBe('ikinci');
-  expect(button(1, 'Kaydet')).toBeNull();
-  expect(button(1, 'Vazgeç')).toBeNull();
-  expect(button(1, 'Düzenle')).not.toBeNull();
+  expect(button(1, 'Save')).toBeNull();
+  expect(button(1, 'Cancel')).toBeNull();
+  expect(button(1, 'Edit')).not.toBeNull();
 });
 
 test('[add-comment-editing#2.2] Cancel restores the old text without sending a request', async () => {
@@ -278,7 +278,7 @@ test('[add-comment-editing#2.2] Cancel restores the old text without sending a r
 
   await startEditing(0);
   type(0, 'vazgeçilen metin');
-  await press(0, 'Vazgeç');
+  await press(0, 'Cancel');
 
   await waitFor(() => expect(editor(0)).toBeNull());
   expect(shownText(0)).toBe('eski metin');
@@ -296,13 +296,13 @@ test('[add-comment-editing#2.3] a rejected Save lists the API error and keeps th
 
   await startEditing(0);
   type(0, '');
-  await press(0, 'Kaydet');
+  await press(0, 'Save');
 
-  await waitFor(() => expect(errorMessages()).toEqual(['Metin boş bırakılamaz']));
+  await waitFor(() => expect(errorMessages()).toEqual(["body can't be blank"]));
   expect(editor(0)).not.toBeNull();
-  expect(button(0, 'Kaydet')).not.toBeNull();
-  expect(button(0, 'Vazgeç')).not.toBeNull();
-  await waitFor(() => expect(button(0, 'Kaydet')!.disabled).toBe(false));
+  expect(button(0, 'Save')).not.toBeNull();
+  expect(button(0, 'Cancel')).not.toBeNull();
+  await waitFor(() => expect(button(0, 'Save')!.disabled).toBe(false));
 });
 
 test('[add-comment-editing#2.3] Save is disabled while the request is in progress', async () => {
@@ -320,10 +320,10 @@ test('[add-comment-editing#2.3] Save is disabled while the request is in progres
 
   await startEditing(0);
   type(0, 'yeni metin');
-  await press(0, 'Kaydet');
+  await press(0, 'Save');
 
-  await waitFor(() => expect(button(0, 'Kaydet')!.disabled).toBe(true));
-  fireEvent.click(button(0, 'Kaydet')!);
+  await waitFor(() => expect(button(0, 'Save')!.disabled).toBe(true));
+  fireEvent.click(button(0, 'Save')!);
   expect(callsTo(`PUT ${commentPath(7)}`)).toHaveLength(1);
 
   respond(json(200, { comment: comment(7, 'yeni metin', 'jake', EDIT_TIME) }));
@@ -350,7 +350,7 @@ test('[add-comment-editing#2.4] Edited appears after saving a changed text', asy
   await startEditing(0);
   expect(isMarkedEdited(0)).toBe(false);
   type(0, 'yeni metin');
-  await press(0, 'Kaydet');
+  await press(0, 'Save');
 
   await waitFor(() => expect(isMarkedEdited(0)).toBe(true));
 });
@@ -361,7 +361,7 @@ test('[add-comment-editing#2.4] saving the same text does not add Edited', async
   await openArticle();
 
   await startEditing(0);
-  await press(0, 'Kaydet');
+  await press(0, 'Save');
 
   await waitFor(() => expect(editor(0)).toBeNull());
   expect(shownText(0)).toBe('aynı metin');
@@ -377,12 +377,12 @@ test('[add-comment-editing#2.5] after Cancel the editor reopens with the saved t
 
   await startEditing(0);
   type(0, 'vazgeçilen metin');
-  await press(0, 'Vazgeç');
+  await press(0, 'Cancel');
   await startEditing(0);
   expect(editor(0)!.value).toBe('eski metin');
 
   type(0, 'yeni metin');
-  await press(0, 'Kaydet');
+  await press(0, 'Save');
 
   await waitFor(() => expect(editor(0)).toBeNull());
   expect(shownText(0)).toBe('yeni metin');

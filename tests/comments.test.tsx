@@ -171,14 +171,14 @@ function cardOf(body: string) {
 const trashIcon = (body: string) => cardOf(body).querySelector('.mod-options .ion-trash-a');
 
 const commentField = () =>
-  document.querySelector<HTMLTextAreaElement>('textarea[placeholder="Yorum yazın..."]');
+  document.querySelector<HTMLTextAreaElement>('textarea[placeholder="Write a comment..."]');
 
 async function formField() {
   await waitFor(() => expect(commentField()).not.toBeNull());
   return commentField()!;
 }
 
-const postComment = () => fireEvent.click(screen.getByRole('button', { name: 'Yorum Gönder' }));
+const postComment = () => fireEvent.click(screen.getByRole('button', { name: 'Post Comment' }));
 
 const errorMessages = () =>
   Array.from(document.querySelectorAll('ul.error-messages li'), (li) => li.textContent?.trim());
@@ -281,7 +281,7 @@ test('[add-comments#2.3] the API error of a rejected comment is listed and nothi
 
   postComment();
 
-  await waitFor(() => expect(errorMessages()).toEqual(['Metin boş bırakılamaz']));
+  await waitFor(() => expect(errorMessages()).toEqual(["body can't be blank"]));
   expect(cards()).toHaveLength(0);
 });
 
@@ -319,7 +319,7 @@ test('[add-author-comment-deletion#2.1] the article author gets no Edit button n
   await openArticle();
 
   const editButton = (body: string) =>
-    within(cardOf(body) as HTMLElement).queryByRole('button', { name: 'Düzenle' });
+    within(cardOf(body) as HTMLElement).queryByRole('button', { name: 'Edit' });
 
   await waitFor(() => expect(trashIcon('anna yorumu')).not.toBeNull());
   expect(editButton('anna yorumu')).toBeNull();
@@ -362,5 +362,5 @@ test('[add-comments#2.5] a visitor gets login and register links instead of the 
   await waitFor(() => expect(linkInPage('/login')).not.toBeNull());
   expect(linkInPage('/register')).not.toBeNull();
   expect(commentField()).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Yorum Gönder' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Post Comment' })).toBeNull();
 });

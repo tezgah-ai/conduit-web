@@ -7,8 +7,8 @@ type ApiCall = { method: string; path: string; headers: Headers; body: string };
 
 type Handler = () => Response | Promise<Response>;
 
-const SENT = 'Bu e-postaya ait bir hesap varsa yenileme bağlantısı gönderdik.';
-const RESET_DONE = 'Şifreniz yenilendi. Yeni şifrenizle giriş yapın.';
+const SENT = 'If an account exists for that email, we sent a reset link.';
+const RESET_DONE = 'Your password has been reset. Sign in with your new password.';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -84,14 +84,14 @@ function fill(name: string, value: string) {
   fireEvent.change(input!, { target: { value } });
 }
 
-const press = (name: 'Yenileme bağlantısı gönder' | 'Şifreyi yenile') =>
+const press = (name: 'Send reset link' | 'Reset password') =>
   fireEvent.click(screen.getByRole('button', { name }));
 
-const forgotLink = () => screen.getByRole('link', { name: 'Şifremi unuttum' });
+const forgotLink = () => screen.getByRole('link', { name: 'Forgot password?' });
 
 // 2.1: /login sayfasındaki link
 
-test('[add-password-reset#2.1] /login has a "Şifremi unuttum" link to /forgot-password', async () => {
+test('[add-password-reset#2.1] /login has a "Forgot password?" link to /forgot-password', async () => {
   await openApp('/login');
 
   expect(forgotLink().getAttribute('href')).toBe('/forgot-password');
@@ -104,7 +104,7 @@ test('[add-password-reset#2.1] the link opens the forgot password form', async (
 
   await waitFor(() => expect(address()).toBe('/forgot-password'));
   expect(document.querySelector('input[name="email"]')).not.toBeNull();
-  expect(screen.getByRole('button', { name: 'Yenileme bağlantısı gönder' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Send reset link' })).toBeTruthy();
 });
 
 // 2.2: /forgot-password
@@ -115,7 +115,7 @@ test('[add-password-reset#2.2] submitting the email requests a link and shows th
 
   expect(screen.queryByText(SENT)).toBeNull();
   fill('email', 'jake@jake.jake');
-  press('Yenileme bağlantısı gönder');
+  press('Send reset link');
 
   expect(await screen.findByText(SENT)).toBeTruthy();
   const requests = callsTo('POST /api/users/password-reset');
@@ -131,9 +131,9 @@ test('[add-password-reset#2.2] an empty email is sent to the API and its error i
   );
   await openApp('/forgot-password');
 
-  press('Yenileme bağlantısı gönder');
+  press('Send reset link');
 
-  await waitFor(() => expect(errorMessages()).toEqual(['E-posta boş bırakılamaz']));
+  await waitFor(() => expect(errorMessages()).toEqual(["email can't be blank"]));
   expect(callsTo('POST /api/users/password-reset')).toHaveLength(1);
   expect(screen.queryByText(SENT)).toBeNull();
 });
@@ -143,9 +143,9 @@ test('[add-password-reset#2.2] the browser does not block submitting a malformed
   await openApp('/forgot-password');
 
   fill('email', 'not-an-email');
-  press('Yenileme bağlantısı gönder');
+  press('Send reset link');
 
-  await waitFor(() => expect(errorMessages()).toEqual(['E-posta geçersiz']));
+  await waitFor(() => expect(errorMessages()).toEqual(['email is invalid']));
   expect(callsTo('POST /api/users/password-reset')).toHaveLength(1);
 });
 
@@ -156,7 +156,7 @@ test('[add-password-reset#2.3] a new password is sent with the token and /login 
   await openApp('/reset-password?token=abc-DEF_123');
 
   fill('password', 'newpassword');
-  press('Şifreyi yenile');
+  press('Reset password');
 
   await waitFor(() => expect(address()).toBe('/login'));
   expect(await screen.findByText(RESET_DONE)).toBeTruthy();
@@ -173,9 +173,9 @@ test('[add-password-reset#2.3] an invalid token is listed and the visitor stays 
   await openApp('/reset-password?token=not-a-real-token');
 
   fill('password', 'newpassword');
-  press('Şifreyi yenile');
+  press('Reset password');
 
-  await waitFor(() => expect(errorMessages()).toEqual(['Şifre yenileme bağlantısı geçersiz ya da süresi dolmuş']));
+  await waitFor(() => expect(errorMessages()).toEqual(['token is invalid']));
   expect(address()).toBe('/reset-password');
   expect(screen.queryByText(RESET_DONE)).toBeNull();
 });
@@ -186,9 +186,9 @@ test('[add-password-reset#2.3] an empty password is sent to the API and its erro
   );
   await openApp('/reset-password?token=abc-DEF_123');
 
-  press('Şifreyi yenile');
+  press('Reset password');
 
-  await waitFor(() => expect(errorMessages()).toEqual(['Şifre boş bırakılamaz']));
+  await waitFor(() => expect(errorMessages()).toEqual(["password can't be blank"]));
   expect(callsTo('PUT /api/users/password-reset')).toHaveLength(1);
   expect(address()).toBe('/reset-password');
 });
@@ -202,7 +202,7 @@ test('[add-password-reset#2.4] a visitor goes from /login to requesting a reset 
   fireEvent.click(forgotLink());
   await waitFor(() => expect(address()).toBe('/forgot-password'));
   fill('email', 'jake@jake.jake');
-  press('Yenileme bağlantısı gönder');
+  press('Send reset link');
 
   expect(await screen.findByText(SENT)).toBeTruthy();
   expect(callsTo('POST /api/users/password-reset')).toHaveLength(1);

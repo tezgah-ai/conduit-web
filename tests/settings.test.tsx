@@ -127,10 +127,10 @@ function field(name: Field) {
 
 const fill = (name: Field, value: string) => fireEvent.change(field(name), { target: { value } });
 
-const save = () => fireEvent.click(screen.getByRole('button', { name: 'Ayarları Kaydet' }));
+const save = () => fireEvent.click(screen.getByRole('button', { name: 'Update Settings' }));
 
 const logout = () =>
-  fireEvent.click(screen.getByRole('button', { name: /Çıkış Yap/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Or click here to logout/ }));
 
 // Sahte API: PUT /api/user gönderilen alanları saklar, GET /api/user güncel kullanıcıyı döner.
 function signedIn(user: User = jake) {
@@ -208,7 +208,7 @@ test('[add-profile-settings#2.2] the form opens filled with the current user and
   expect(field('image').value).toBe(jake.image);
   expect(field('password').value).toBe('');
   expect(field('password').getAttribute('type')).toBe('password');
-  expect(screen.getByRole('button', { name: 'Ayarları Kaydet' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Update Settings' })).toBeTruthy();
 });
 
 test('[add-profile-settings#2.2] null bio and image are shown as empty fields', async () => {
@@ -282,8 +282,8 @@ test('[add-profile-settings#2.2] API errors are listed and the session keeps the
   await waitFor(() => expect(errorMessages()).toHaveLength(2));
   expect(errorMessages()).toEqual(
     expect.arrayContaining([
-      'Kullanıcı adı zaten kullanılıyor',
-      'E-posta zaten kullanılıyor',
+      'username has already been taken',
+      'email has already been taken',
     ]),
   );
   expect(address()).toBe('/settings');
@@ -302,8 +302,8 @@ test('[add-profile-settings#2.3] logout removes the token and opens the home pag
   await waitFor(() => expect(address()).toBe('/'));
   expect(localStorage.getItem('jwtToken')).toBeNull();
   expect(debug().getCurrentUser()).toBeNull();
-  expect(navLinks()).toContainEqual({ text: 'Giriş Yap', href: '/login' });
-  expect(navTexts()).not.toContain('Ayarlar');
+  expect(navLinks()).toContainEqual({ text: 'Sign in', href: '/login' });
+  expect(navTexts()).not.toContain('Settings');
   expect(navTexts()).not.toContain('jake');
 });
 
@@ -313,7 +313,7 @@ test('[add-profile-settings#2.4] a visitor opening /settings is sent to /login',
   await openApp('/settings');
 
   await waitFor(() => expect(address()).toBe('/login'));
-  expect(screen.getByRole('heading', { level: 1, name: 'Giriş Yap' })).toBeTruthy();
+  expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeTruthy();
 });
 
 test('[add-profile-settings#2.4] an invalid stored token leads to /login', async () => {
@@ -361,12 +361,12 @@ test('[add-profile-settings#2.4] an unverifiable session keeps /settings without
 
 // 2.5: navbar
 
-test('[add-profile-settings#2.5] the Ayarlar link of a signed in user opens the settings page', async () => {
+test('[add-profile-settings#2.5] the Settings link of a signed in user opens the settings page', async () => {
   signedIn();
   await openApp('/');
 
-  await waitFor(() => expect(navLinks()).toContainEqual({ text: 'Ayarlar', href: '/settings' }));
-  fireEvent.click(screen.getByRole('link', { name: 'Ayarlar' }));
+  await waitFor(() => expect(navLinks()).toContainEqual({ text: 'Settings', href: '/settings' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
 
   await waitFor(() => expect(address()).toBe('/settings'));
   expect(field('username').value).toBe('jake');

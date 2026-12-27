@@ -128,7 +128,7 @@ const followersText = () =>
   document.querySelector('.profile-page .user-info .followers-count')?.textContent?.trim();
 
 const showsFollowers = (count: number) =>
-  waitFor(() => expect(followersText()).toBe(`Takipçi: ${count}`));
+  waitFor(() => expect(followersText()).toBe(`Followers: ${count}`));
 
 const button = (name: string) => screen.findByRole('button', { name });
 
@@ -160,7 +160,7 @@ test('[add-follower-count#2.1] the API client returns followersCount and only th
 // 2.2: sayının gösterimi
 
 test.each([0, 2, 12])(
-  '[add-follower-count#2.2] a visitor sees "Takipçi: %i" in the user info',
+  '[add-follower-count#2.2] a visitor sees "Followers: %i" in the user info',
   async (count) => {
     withProfile(false, count);
     await openApp('/profile/jake');
@@ -184,7 +184,7 @@ test('[add-follower-count#2.4] a signed in user sees the follower count of anoth
   await openApp('/profile/jake');
   await sessionRestored();
 
-  await button('Takibi bırak: jake');
+  await button('Unfollow jake');
   await showsFollowers(5);
 });
 
@@ -199,10 +199,10 @@ test('[add-follower-count#2.3] following shows the count returned by the server'
   await sessionRestored();
   await showsFollowers(3);
 
-  fireEvent.click(await button('Takip et: jake'));
+  fireEvent.click(await button('Follow jake'));
 
   await showsFollowers(7);
-  await button('Takibi bırak: jake');
+  await button('Unfollow jake');
 });
 
 test('[add-follower-count#2.3] unfollowing shows the count returned by the server', async () => {
@@ -213,15 +213,15 @@ test('[add-follower-count#2.3] unfollowing shows the count returned by the serve
   await sessionRestored();
   await showsFollowers(8);
 
-  fireEvent.click(await button('Takibi bırak: jake'));
+  fireEvent.click(await button('Unfollow jake'));
 
   await showsFollowers(2);
-  await button('Takip et: jake');
+  await button('Follow jake');
 });
 
 test.each([
-  { method: 'POST', following: false, name: 'Takip et: jake' },
-  { method: 'DELETE', following: true, name: 'Takibi bırak: jake' },
+  { method: 'POST', following: false, name: 'Follow jake' },
+  { method: 'DELETE', following: true, name: 'Unfollow jake' },
 ])(
   '[add-follower-count#2.3] a failing $method request leaves the count unchanged',
   async ({ method, following, name }) => {
@@ -235,7 +235,7 @@ test.each([
     fireEvent.click(await button(name));
 
     expect(await screen.findByText('İstek tamamlanamadı')).toBeTruthy();
-    expect(followersText()).toBe('Takipçi: 4');
+    expect(followersText()).toBe('Followers: 4');
   },
 );
 
@@ -250,10 +250,10 @@ test('[add-follower-count#2.3] the follow button on the article page works as be
   await openApp(`/article/${dragon.slug}`);
   await sessionRestored();
 
-  fireEvent.click(await button('Takip et: jake'));
+  fireEvent.click(await button('Follow jake'));
 
-  await button('Takibi bırak: jake');
+  await button('Unfollow jake');
   expect(callsTo('POST /api/profiles/jake/follow')).toHaveLength(1);
   expect(document.querySelector('.followers-count')).toBeNull();
-  expect(document.body.textContent).not.toContain('Takipçi:');
+  expect(document.body.textContent).not.toContain('Followers:');
 });

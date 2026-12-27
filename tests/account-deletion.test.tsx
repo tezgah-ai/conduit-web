@@ -107,7 +107,7 @@ const fill = (name: string, value: string) =>
   fireEvent.change(input(name), { target: { value } });
 
 const deleteButton = () =>
-  screen.getByRole('button', { name: 'Hesabı Sil' }) as HTMLButtonElement;
+  screen.getByRole('button', { name: 'Delete Account' }) as HTMLButtonElement;
 
 // Sahte API: yalnızca doğru şifreyle hesabı siler.
 const deleteHandler: Handler = (call) => {
@@ -130,8 +130,8 @@ async function expectSignedOutAtHome() {
   await waitFor(() => expect(address()).toBe('/'));
   expect(localStorage.getItem('jwtToken')).toBeNull();
   expect(debug().getCurrentUser()).toBeNull();
-  expect(navTexts()).toContain('Giriş Yap');
-  expect(navTexts()).not.toContain('Ayarlar');
+  expect(navTexts()).toContain('Sign in');
+  expect(navTexts()).not.toContain('Settings');
   expect(navTexts()).not.toContain('jake');
 }
 
@@ -151,13 +151,13 @@ test('[add-account-deletion#2.1] deleteUser sends DELETE /api/user with the toke
   expect(JSON.parse(call.body)).toEqual({ user: { password: PASSWORD } });
 });
 
-test('[add-account-deletion#2.1] deleteUser turns API errors into Turkish sentences', async () => {
+test('[add-account-deletion#2.1] deleteUser turns API errors into "<field> <message>"', async () => {
   on('DELETE /api/user', () => json(422, { errors: { password: ['is invalid'] } }));
   const { deleteUser } = await import('../src/api');
 
   expect(await deleteUser(jake.token, 'wrong')).toEqual({
     ok: false,
-    errors: ['Şifre geçersiz'],
+    errors: ['password is invalid'],
   });
 });
 
@@ -216,7 +216,7 @@ test('[add-account-deletion#2.3] a wrong password is listed and the session stay
   fill('currentPassword', 'wrong');
   fireEvent.click(deleteButton());
 
-  await waitFor(() => expect(errorMessages()).toContain('Şifre geçersiz'));
+  await waitFor(() => expect(errorMessages()).toContain('password is invalid'));
   expect(address()).toBe('/settings');
   expect(localStorage.getItem('jwtToken')).toBe(jake.token);
   expect(debug().getAuthState()).toBe('authenticated');
@@ -228,7 +228,7 @@ test('[add-account-deletion#2.3] an empty password shows the blank error', async
 
   fireEvent.click(deleteButton());
 
-  await waitFor(() => expect(errorMessages()).toContain('Şifre boş bırakılamaz'));
+  await waitFor(() => expect(errorMessages()).toContain("password can't be blank"));
   expect(address()).toBe('/settings');
   expect(localStorage.getItem('jwtToken')).toBe(jake.token);
 });
@@ -257,7 +257,7 @@ test('[add-account-deletion#2.4] after a wrong password the user can retry and d
 
   fill('currentPassword', 'wrong');
   fireEvent.click(deleteButton());
-  await waitFor(() => expect(errorMessages()).toContain('Şifre geçersiz'));
+  await waitFor(() => expect(errorMessages()).toContain('password is invalid'));
   await waitFor(() => expect(deleteButton().disabled).toBe(false));
 
   fill('currentPassword', PASSWORD);

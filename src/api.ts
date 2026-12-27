@@ -73,9 +73,7 @@ async function sendPasswordReset(
       body: JSON.stringify({ user }),
     });
     if (response.ok) return { ok: true };
-    // Yeni şifre formundaki `token` oturumun değil, maildeki bağlantının token'ıdır.
-    const tokenError = method === 'PUT' ? INVALID_RESET_LINK : undefined;
-    return { ok: false, errors: readErrors(await response.json(), tokenError) };
+    return { ok: false, errors: readErrors(await response.json()) };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }
@@ -101,65 +99,10 @@ async function sendUser(
   }
 }
 
-const INVALID_RESET_LINK = 'Şifre yenileme bağlantısı geçersiz ya da süresi dolmuş';
-const SESSION_INVALID = 'Oturum geçersiz, yeniden giriş yapın';
-
-// Map'ler yalnızca kendi anahtarlarını bilir: `constructor` gibi adlar prototipten okunmaz.
-const FIELD_NAMES = new Map([
-  ['title', 'Başlık'],
-  ['description', 'Açıklama'],
-  ['body', 'Metin'],
-  ['username', 'Kullanıcı adı'],
-  ['email', 'E-posta'],
-  ['password', 'Şifre'],
-  ['publishAt', 'Yayın zamanı'],
-  ['tagList', 'Etiketler'],
-  ['image', 'Profil resmi'],
-  ['bio', 'Biyografi'],
-  ['draft', 'Taslak durumu'],
-  ['q', 'Arama metni'],
-]);
-
-const FIELD_MESSAGES = new Map([
-  ["can't be blank", 'boş bırakılamaz'],
-  ['is invalid', 'geçersiz'],
-  ['has already been taken', 'zaten kullanılıyor'],
-  ['contains profanity', 'küfür içeriyor'],
-]);
-
-// Alan adı ve mesajdan kurulamayan, kendi cümlesi olan çiftler.
-const SENTENCES = new Map([
-  ['credentials invalid', 'E-posta ya da şifre hatalı'],
-  ['token is missing', SESSION_INVALID],
-  ['token is invalid', SESSION_INVALID],
-  ['article not found', 'Makale bulunamadı'],
-  ['comment not found', 'Yorum bulunamadı'],
-  ['profile not found', 'Profil bulunamadı'],
-  ['article forbidden', 'Bu makale için yetkiniz yok'],
-  ['comment forbidden', 'Bu yorum için yetkiniz yok'],
-  ['comments closed', 'Yorumlar kapalı'],
-]);
-
-function translateError(field: string, message: string): string {
-  const sentence = SENTENCES.get(`${field} ${message}`);
-  if (sentence) return sentence;
-  const name = FIELD_NAMES.get(field);
-  if (!name) return REQUEST_FAILED;
-  const maximum = /^is too long \(maximum is (\d+) characters\)$/.exec(message)?.[1];
-  if (maximum) return `${name} en fazla ${maximum} karakter olabilir`;
-  const predicate = FIELD_MESSAGES.get(message);
-  return predicate ? `${name} ${predicate}` : REQUEST_FAILED;
-}
-
-// API'nin alan ve mesaj çiftlerini Türkçe cümlelere çevirir; aynı cümle bir kez listelenir.
-// `tokenError` verilirse `token` alanının her hatası o cümle olur.
-function readErrors(body: any, tokenError?: string): string[] {
-  const sentences = Object.entries<string[]>(body?.errors ?? {}).flatMap(([field, messages]) =>
-    messages.map((message) =>
-      field === 'token' && tokenError ? tokenError : translateError(field, message),
-    ),
+function readErrors(body: any): string[] {
+  return Object.entries<string[]>(body.errors).flatMap(([field, messages]) =>
+    messages.map((message) => `${field} ${message}`),
   );
-  return sentences.length > 0 ? [...new Set(sentences)] : [REQUEST_FAILED];
 }
 
 export type Article = {

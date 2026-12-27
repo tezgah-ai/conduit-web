@@ -162,7 +162,7 @@ const selectors = {
   title: 'input[name="title"]',
   description: 'input[name="description"]',
   body: 'textarea[name="body"]',
-  tags: 'input[placeholder="Etiket girin"]',
+  tags: 'input[placeholder="Enter tags"]',
 };
 
 type Field = keyof typeof selectors;
@@ -211,7 +211,7 @@ function removeTag(tag: string) {
   fireEvent.click(icon!);
 }
 
-const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Makaleyi Yayımla' }));
+const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Publish Article' }));
 
 const errorMessages = () =>
   Array.from(document.querySelectorAll('ul.error-messages li')).map((li) => li.textContent?.trim());
@@ -220,13 +220,13 @@ const pageText = () => document.querySelector('.article-page')?.textContent ?? '
 
 const content = () => document.querySelector('.article-content');
 
-const editLinks = () => screen.queryAllByRole('link', { name: 'Makaleyi Düzenle' });
+const editLinks = () => screen.queryAllByRole('link', { name: 'Edit Article' });
 
-const deleteButtons = () => screen.queryAllByRole('button', { name: 'Makaleyi Sil' });
+const deleteButtons = () => screen.queryAllByRole('button', { name: 'Delete Article' });
 
 const newArticleLink = () =>
   Array.from(document.querySelectorAll('nav.navbar a')).find(
-    (link) => link.textContent?.trim() === 'Yeni Makale',
+    (link) => link.textContent?.trim() === 'New Article',
   );
 
 async function openEditor(path = '/editor') {
@@ -355,10 +355,10 @@ test('[add-articles#2.2] javascript: links are neutralised and safe links are ke
   expect(protocols).not.toContain('javascript:');
 });
 
-test('[add-articles#2.2] a missing article shows "Makale bulunamadı"', async () => {
+test('[add-articles#2.2] a missing article shows "Article not found"', async () => {
   await openApp('/article/no-such-article');
 
-  expect(await screen.findByText('Makale bulunamadı')).toBeTruthy();
+  expect(await screen.findByText('Article not found')).toBeTruthy();
 });
 
 // 2.3: yazar işlemleri
@@ -464,9 +464,9 @@ test('[add-articles#2.4] API errors are listed and the editor stays open', async
   await waitFor(() => expect(errorMessages()).toHaveLength(3));
   expect(errorMessages()).toEqual(
     expect.arrayContaining([
-      'Başlık boş bırakılamaz',
-      'Açıklama boş bırakılamaz',
-      'Metin boş bırakılamaz',
+      "title can't be blank",
+      "description can't be blank",
+      "body can't be blank",
     ]),
   );
   expect(address()).toBe('/editor');
@@ -493,11 +493,11 @@ test('[add-articles#2.4] saving an edit with all tags removed opens the updated 
   expect(sentArticle(`PUT /api/articles/${dragon.slug}`).tagList).toEqual([]);
 });
 
-test('[add-articles#2.4] a missing article shows "Makale bulunamadı" instead of the form', async () => {
+test('[add-articles#2.4] a missing article shows "Article not found" instead of the form', async () => {
   signedIn();
   await openApp('/editor/no-such-article');
 
-  expect(await screen.findByText('Makale bulunamadı')).toBeTruthy();
+  expect(await screen.findByText('Article not found')).toBeTruthy();
   expect(document.querySelector(selectors.title)).toBeNull();
 });
 

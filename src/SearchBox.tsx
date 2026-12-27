@@ -26,7 +26,7 @@ export function SearchBox({ q }: { q: string }) {
       setDraft((current) => ({ ...current, pending: false }));
       const text = draft.text.trim();
       if (text === q.trim()) return;
-      // Yeni arama Genel Akış'ın ilk sayfasıdır: `page` ve `feed` taşınmaz.
+      // Yeni arama Global Feed'in ilk sayfasıdır: `page` ve `feed` taşınmaz.
       const params = new URLSearchParams(location.search);
       params.delete('page');
       params.delete('feed');
@@ -47,8 +47,8 @@ export function SearchBox({ q }: { q: string }) {
           className="form-control"
           type="text"
           name="q"
-          placeholder="Makale ara"
-          aria-label="Makale ara"
+          placeholder="Search articles"
+          aria-label="Search articles"
           maxLength={SEARCH_MAX_LENGTH}
           value={draft.text}
           onChange={(event) =>

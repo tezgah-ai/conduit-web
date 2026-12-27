@@ -238,11 +238,11 @@ function fillRequired() {
   fill('textarea[name="body"]', unfinished.body);
 }
 
-const saveDraftButton = () => screen.queryByRole('button', { name: 'Taslak Kaydet' });
+const saveDraftButton = () => screen.queryByRole('button', { name: 'Save Draft' });
 
-const saveDraft = () => fireEvent.click(screen.getByRole('button', { name: 'Taslak Kaydet' }));
+const saveDraft = () => fireEvent.click(screen.getByRole('button', { name: 'Save Draft' }));
 
-const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Makaleyi Yayımla' }));
+const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Publish Article' }));
 
 const sentArticle = (route: string) => JSON.parse(callsTo(route)[0].body).article;
 
@@ -253,12 +253,12 @@ const pageText = () => document.querySelector('.article-page')?.textContent ?? '
 
 const draftMarkers = () =>
   Array.from(document.querySelectorAll('.article-page *')).filter(
-    (element) => element.textContent?.trim() === 'Taslak',
+    (element) => element.textContent?.trim() === 'Draft',
   );
 
-const commentBox = () => document.querySelector('textarea[placeholder="Yorum yazın..."]');
+const commentBox = () => document.querySelector('textarea[placeholder="Write a comment..."]');
 
-const draftsLink = () => screen.queryByRole('link', { name: 'Taslaklar' });
+const draftsLink = () => screen.queryByRole('link', { name: 'Drafts' });
 
 const cards = () => Array.from(document.querySelectorAll('.article-preview'));
 
@@ -359,12 +359,12 @@ test.each([unfinished, published])(
 test('[add-draft-articles#2.2] Save Draft is offered for a draft but not for a published article', async () => {
   await openEditor(unfinished);
   expect(saveDraftButton()).not.toBeNull();
-  expect(screen.queryByRole('button', { name: 'Makaleyi Yayımla' })).not.toBeNull();
+  expect(screen.queryByRole('button', { name: 'Publish Article' })).not.toBeNull();
 
   closeApp();
   await openEditor(published);
 
-  expect(screen.queryByRole('button', { name: 'Makaleyi Yayımla' })).not.toBeNull();
+  expect(screen.queryByRole('button', { name: 'Publish Article' })).not.toBeNull();
   expect(saveDraftButton()).toBeNull();
 });
 
@@ -374,7 +374,7 @@ test('[add-draft-articles#2.2] API errors of Save Draft are listed and the edito
 
   saveDraft();
 
-  await waitFor(() => expect(errorMessages()).toContain('Başlık boş bırakılamaz'));
+  await waitFor(() => expect(errorMessages()).toContain("title can't be blank"));
   expect(address()).toBe('/editor');
 });
 
@@ -388,7 +388,7 @@ test('[add-draft-articles#2.3] the author sees Draft without comments or favorit
 
   expect(draftMarkers().length).toBeGreaterThan(0);
   expect(commentBox()).toBeNull();
-  expect(screen.queryByRole('button', { name: /Favorilere Ekle/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Favorite Article/ })).toBeNull();
   expect(document.querySelector('.error-messages')).toBeNull();
   expect(screen.queryByText('İstek tamamlanamadı')).toBeNull();
 });
@@ -508,7 +508,7 @@ test('[add-draft-articles#2.5] a saved draft can be edited and published from it
   saveDraft();
   await waitFor(() => expect(draftMarkers().length).toBeGreaterThan(0));
 
-  fireEvent.click(screen.getByRole('link', { name: 'Makaleyi Düzenle' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Edit Article' }));
   await waitFor(() => expect(titleInput().value).toBe(unfinished.title));
   publish();
 
