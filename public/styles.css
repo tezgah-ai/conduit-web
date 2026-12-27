@@ -2622,6 +2622,7 @@ footer > .container {
 /* İşlem çubuğu, okuma ayarları paneli, menü ve onay penceresi de beyaz kalmaz. */
 :root[data-paper='on'][data-theme='light'] {
   --surface-bg: #fbf7ec;
+  --border: #e3d9c0;
 }
 
 :root[data-paper='on'][data-theme='light'] .card,
@@ -2637,6 +2638,15 @@ footer > .container {
 /* Marka yeşili kâğıt zeminde soluk kalır; sıradaki yazının bağlantıları koyu tonu kullanır. */
 :root[data-paper='on'][data-theme='light'] .next-article a {
   color: var(--brand-dark);
+}
+
+/* Sabit `#eee` kullanan çizgiler de kâğıt tonunu alır; yalnızca renk değişir. */
+:root[data-paper='on'][data-theme='light'] .banner,
+:root[data-paper='on'][data-theme='light'] footer,
+:root[data-paper='on'][data-theme='light'] hr,
+:root[data-paper='on'][data-theme='light'] .card,
+:root[data-paper='on'][data-theme='light'] .card .card-footer {
+  border-color: var(--border);
 }
 
 /* Panel, işlem çubuğunun yanında açılır; kısa ekranda kendi içinde kaydırılır. */
