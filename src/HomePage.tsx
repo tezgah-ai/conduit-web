@@ -34,9 +34,11 @@ type CardProps = {
   onFavorite: (article: ArticlePreview) => void;
   // Yalnızca sabit makalenin öne alındığı listede true.
   showPinned?: boolean;
+  // Yalnızca okuma listesinde true.
+  showProgress?: boolean;
 };
 
-function ArticleCard({ article, onFavorite, showPinned }: CardProps) {
+function ArticleCard({ article, onFavorite, showPinned, showProgress }: CardProps) {
   const [errors, setErrors] = useState<string[]>([]);
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
@@ -71,6 +73,11 @@ function ArticleCard({ article, onFavorite, showPinned }: CardProps) {
         </ul>
       )}
       {showPinned && article.pinned && <span className="tag-default tag-pill">Sabitlendi</span>}
+      {showProgress && article.readingProgress > 0 && (
+        <span className="reading-progress">
+          {article.readingProgress >= 100 ? 'Okundu' : `%${article.readingProgress} okundu`}
+        </span>
+      )}
       <Link to={`/article/${encodeURIComponent(article.slug)}`} className="preview-link">
         <h1>{article.title}</h1>
         <p>{article.description}</p>
@@ -192,6 +199,7 @@ export function Feed({
           article={article}
           onFavorite={applyFavorite}
           showPinned={pinnedFirst}
+          showProgress={readLater}
           key={article.slug}
         />
       ))}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import {
   deleteArticle,
@@ -21,6 +21,7 @@ import { Markdown } from './Markdown';
 import { ReadLaterButton } from './ReadLaterButton';
 import { readerId } from './readerId';
 import { storedToken } from './session';
+import { useReportProgress, useResume } from './useReadingProgress';
 
 type Props = {
   slug: string;
@@ -58,6 +59,11 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   useEffect(() => {
     if (readSlug !== null) reportRead(readSlug, storedToken(), readerId());
   }, [readSlug]);
+
+  const contentRef = useRef<HTMLDivElement>(null);
+  const savedProgress = published?.readingProgress ?? 0;
+  useReportProgress(contentRef, user ? readSlug : null, savedProgress);
+  const resume = useResume(contentRef, readSlug, savedProgress);
 
   // Okuyucu sayısı yalnızca yazar için istenir.
   const isAuthor = published !== null && user?.username === published.author.username;
@@ -140,8 +146,19 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
 
   return (
     <div className="article-page">
-      <div className="banner">
+      <div className="banner" style={{ position: 'relative' }}>
         <div className="container">
+          {/* Akışın dışındadır: kaldırılınca okunan metin yerinden oynamaz. */}
+          {resume && (
+            <button
+              className="btn btn-sm btn-primary"
+              type="button"
+              style={{ position: 'absolute', top: '0.1rem' }}
+              onClick={resume}
+            >
+              Kaldığın yerden devam et
+            </button>
+          )}
           <h1>{article.title}</h1>
           {article.draft && <span className="tag-default tag-pill">Taslak</span>}
           {article.publishAt && <p>{formatSchedule(article.publishAt)}</p>}
@@ -258,7 +275,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             ))}
           </ul>
         )}
-        <div className="row article-content">
+        <div className="row article-content" ref={contentRef}>
           <div className="col-md-12">
             <Markdown source={article.body} />
           </div>
