@@ -313,7 +313,7 @@ test('[add-profile-settings#2.4] a visitor opening /settings is sent to /login',
   await openApp('/settings');
 
   await waitFor(() => expect(address()).toBe('/login'));
-  expect(screen.getByRole('heading', { level: 1, name: 'Giriş Yap' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Giriş Yap' })).toBeTruthy();
 });
 
 test('[add-profile-settings#2.4] an invalid stored token leads to /login', async () => {
@@ -369,5 +369,5 @@ test('[add-profile-settings#2.5] the Ayarlar link of a signed in user opens the 
   fireEvent.click(screen.getByRole('link', { name: 'Ayarlar' }));
 
   await waitFor(() => expect(address()).toBe('/settings'));
-  expect(field('username').value).toBe('jake');
+  await waitFor(() => expect(field('username').value).toBe('jake'));
 });
