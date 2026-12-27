@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { fetchProfile, type Profile, type ProfileLookup, type User } from './api';
 import { avatarSrc } from './avatar';
 import { BlockButton } from './BlockButton';
+import { paletteOf } from './channelArt';
+import { ChannelCover } from './ChannelCover';
 import { FollowButton } from './FollowButton';
 import { Feed, readPage } from './HomePage';
 import { storedToken } from './session';
@@ -58,6 +60,14 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
   const updateProfile = ({ following, followersCount, blocking }: Profile) =>
     setLookup({ status: 'ok', profile: { ...profile, following, followersCount, blocking } });
 
+  const [background, channel, highlight, text] = paletteOf(profile.username);
+  const colors = {
+    '--cb': background,
+    '--cp': channel,
+    '--ch': highlight,
+    '--ct': text,
+  } as CSSProperties;
+
   // Taslaklar yalnızca sahibine açıktır.
   if (tab === 'drafts' && (signedOut || (user && !own))) {
     return <Navigate to={path} replace />;
@@ -65,21 +75,21 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
 
   return (
     <div className="profile-page">
-      <div className="user-info">
-        <div className="container">
-          <div className="row">
-            <div className="col-xs-12 col-md-10 offset-md-1">
-              <img src={avatarSrc(profile)} className="user-img" alt="" />
-              <h4>{profile.username}</h4>
-              <p>{profile.bio}</p>
-              <p className="followers-count">Takipçi: {profile.followersCount}</p>
-              {errors.length > 0 && (
-                <ul className="error-messages">
-                  {errors.map((error) => (
-                    <li key={error}>{error}</li>
-                  ))}
-                </ul>
-              )}
+      <div className="user-info" style={colors}>
+        <div className="profile-band">
+          <div className="profile-info">
+            <img src={avatarSrc(profile)} className="user-img" alt="" />
+            <h4>{profile.username}</h4>
+            <p>{profile.bio}</p>
+            <p className="followers-count">Takipçi: {profile.followersCount}</p>
+            {errors.length > 0 && (
+              <ul className="error-messages">
+                {errors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            )}
+            <div className="profile-actions">
               {own ? (
                 <Link className="btn btn-sm btn-outline-secondary action-btn" to="/settings">
                   <i className="ion-gear-a" /> Profil Ayarlarını Düzenle
@@ -93,7 +103,7 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
                       onChange={updateProfile}
                       onErrors={setErrors}
                     />
-                  )}{' '}
+                  )}
                   {user && (
                     <BlockButton
                       profile={profile}
@@ -107,11 +117,12 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
               )}
             </div>
           </div>
+          <ChannelCover seed={profile.username} />
         </div>
       </div>
       <div className="container">
         <div className="row">
-          <div className="col-xs-12 col-md-10 offset-md-1">
+          <div className="col-xs-12 col-md-10 offset-md-1 list-column">
             <div className="articles-toggle">
               <ul className="nav nav-pills outline-active">
                 <li className="nav-item">
@@ -143,6 +154,7 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
                 pinnedFirst={tab === 'authored' ? true : undefined}
                 path={listPath}
                 page={page}
+                authorBelow
               />
             )}
           </div>
