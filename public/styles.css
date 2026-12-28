@@ -1345,8 +1345,9 @@ footer .attribution {
  * ARTICLE PAGE
  * ============================================================================ */
 
+/* Üst boşluk, başlığın üstündeki "Kaldığın yerden devam et" butonuna (en az 44 px) yer bırakır. */
 .article-page .banner {
-  padding: 2rem 0;
+  padding: 3rem 0 2rem;
 }
 
 .article-page .banner h1 {
