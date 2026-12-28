@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   createComment,
   createReply,
   deleteComment,
   fetchComments,
   setCommentHidden,
+  setCommentLiked,
   updateComment,
   type Comment,
   type CommentList,
@@ -13,6 +14,7 @@ import {
 } from './api';
 import { avatarSrc } from './avatar';
 import { formatDate } from './format';
+import { HeartIcon } from './Icons';
 import { storedToken } from './session';
 
 type Props = {
@@ -113,6 +115,49 @@ function ReplyForm({ onSend, onCancel }: ReplyFormProps) {
   );
 }
 
+type LikeButtonProps = {
+  slug: string;
+  comment: Comment;
+  onChange: (comment: Comment) => void;
+  onErrors: (errors: string[]) => void;
+};
+
+function LikeButton({ slug, comment, onChange, onErrors }: LikeButtonProps) {
+  const navigate = useNavigate();
+  const [pending, setPending] = useState(false);
+
+  async function toggle() {
+    const token = storedToken();
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+    onErrors([]);
+    setPending(true);
+    const result = await setCommentLiked(token, slug, comment.id, !comment.liked);
+    if (result.ok) {
+      onChange(result.comment);
+    } else {
+      onErrors(result.errors);
+    }
+    setPending(false);
+  }
+
+  const action = comment.liked ? 'Yorum beğenisini geri al' : 'Yorumu beğen';
+
+  return (
+    <button
+      className={`btn btn-sm ${comment.liked ? 'btn-primary' : 'btn-outline-primary'} comment-like`}
+      type="button"
+      disabled={pending}
+      aria-label={`${action} (${comment.likesCount})`}
+      onClick={toggle}
+    >
+      <HeartIcon filled={comment.liked} /> {comment.likesCount}
+    </button>
+  );
+}
+
 export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props) {
   const [list, setList] = useState<CommentList | { status: 'loading' }>({ status: 'loading' });
   const [text, setText] = useState('');
@@ -201,6 +246,9 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
     }
   }
 
+  const replace = (changed: Comment) =>
+    update((current) => current.map((comment) => (comment.id === changed.id ? changed : comment)));
+
   const openReply = (id: number) =>
     setReplying((current) => (current.includes(id) ? current : [...current, id]));
 
@@ -250,6 +298,17 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
           <span className="date-posted">{formatDate(comment.createdAt)}</span>
           {comment.editedAt && <span className="date-posted">Düzenlendi</span>}
           {comment.hidden && <span className="tag-default tag-pill">Gizli</span>}
+          {user && user.username === author.username
+            ? comment.likesCount > 0 && (
+                <span className="comment-like-count">
+                  <HeartIcon filled={false} />
+                  <span className="visually-hidden">Beğeni sayısı:</span> {comment.likesCount}
+                </span>
+              )
+            : // Oturum yüklenirken yorumun kullanıcıya ait olup olmadığı bilinmez.
+              (user || signedOut) && (
+                <LikeButton slug={slug} comment={comment} onChange={replace} onErrors={setErrors} />
+              )}
           {/* Üst yorumu görünmeyen cevap da cevaptır; ona cevap yazılamaz. */}
           {!closed && user && comment.parentId == null && (
             <button

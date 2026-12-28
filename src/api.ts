@@ -658,6 +658,9 @@ export type Comment = {
   hidden: boolean;
   // Cevapta üst yorumun id'si, doğrudan makaleye yazılan yorumda null.
   parentId: number | null;
+  likesCount: number;
+  // Yalnızca istek yapan kullanıcı bu yorumu beğendiyse true.
+  liked: boolean;
   author: Article['author'];
 };
 
@@ -758,6 +761,27 @@ export async function setCommentHidden(
   try {
     const response = await fetch(`${commentsPath(slug)}/${id}/hide`, {
       method: hidden ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (typeof body?.comment?.id !== 'number') throw new Error('invalid body');
+    return { ok: true, comment: body.comment };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// `liked` true ise yorumu beğenir, false ise beğeniyi geri alır.
+export async function setCommentLiked(
+  token: string,
+  slug: string,
+  id: number,
+  liked: boolean,
+): Promise<CommentResult> {
+  try {
+    const response = await fetch(`${commentsPath(slug)}/${id}/like`, {
+      method: liked ? 'POST' : 'DELETE',
       headers: { Authorization: `Token ${token}` },
     });
     const body = await response.json();
