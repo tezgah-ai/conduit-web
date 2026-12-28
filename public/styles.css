@@ -1364,10 +1364,12 @@ footer > .container {
   margin-bottom: 2rem;
 }
 
+/* İç içe listelerde fark birikmesin diye boyut `rem` tabanlıdır; liste öğesi ve hücre bunu kalıtır. */
 .article-page .article-content ul,
 .article-page .article-content ol,
-.article-page .article-content blockquote {
-  font-size: 1.25rem;
+.article-page .article-content blockquote,
+.article-page .article-content table {
+  font-size: calc(1.25rem + var(--reading-step));
   line-height: 1.62;
 }
 
@@ -1378,8 +1380,9 @@ footer > .container {
 
   .article-page .article-content ul,
   .article-page .article-content ol,
-  .article-page .article-content blockquote {
-    font-size: 1.125rem;
+  .article-page .article-content blockquote,
+  .article-page .article-content table {
+    font-size: calc(1.125rem + var(--reading-step));
   }
 }
 
@@ -2190,6 +2193,37 @@ footer > .container {
   overflow-x: auto;
 }
 
+/* Geniş tablo kendi alanında yana kayar; sözcükler ortasından bölünmez. */
+.article-page .article-content .table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: 2rem;
+}
+
+/* Yalnızca satırların arasında çizgi vardır. */
+.article-page .article-content table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.article-page .article-content th,
+.article-page .article-content td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.article-page .article-content th {
+  font-weight: 700;
+  border-bottom: 2px solid var(--border);
+}
+
+.article-page .article-content tbody tr + tr td {
+  border-top: 1px solid var(--border);
+}
+
 /* ============================================================================
  * DARK THEME
  * ============================================================================ */
@@ -2543,11 +2577,6 @@ footer > .container {
   --reading-step: 4px;
 }
 
-/* İç içe listelerde fark birikmesin diye boyut `rem` tabanlıdır. */
-.article-page .article-content li {
-  font-size: calc(1rem + var(--reading-step));
-}
-
 .article-page .article-content h1 {
   font-size: calc(2.5rem + var(--reading-step));
 }
@@ -2594,7 +2623,8 @@ footer > .container {
 }
 
 :root[data-reading-font='sans'] .article-page .article-content p,
-:root[data-reading-font='sans'] .article-page .article-content li {
+:root[data-reading-font='sans'] .article-page .article-content li,
+:root[data-reading-font='sans'] .article-page .article-content table {
   font-family: var(--font-ui);
 }
 
@@ -3076,6 +3106,18 @@ footer > .container {
   .article-page .article-content pre {
     overflow: visible;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Tablo sayfa genişliğine sığar: hücre metni sözcük ortasından da sarılır. */
+  .article-page .article-content .table-scroll {
+    overflow: visible;
+  }
+
+  .article-page .article-content th,
+  .article-page .article-content td {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
     overflow-wrap: anywhere;
   }
 }
