@@ -1,6 +1,7 @@
 import { lazy, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useMatch, useParams } from 'react-router';
 import { LoadableArticlePage } from './articlePageLoader';
+import { hasBottomBar } from './bottomBar';
 import { HomePage } from './HomePage';
 import { Navbar } from './Navbar';
 import { PageErrorBoundary, PageLoading } from './PageBoundary';
@@ -195,7 +196,7 @@ export function App() {
           <Route path="*" element={null} />
         </Routes>
       </PageErrorBoundary>
-      <footer>
+      <footer className={hasBottomBar(location.pathname) ? 'with-bottom-bar' : undefined}>
         <div className="container">
           {state.status === 'ok' && <span>{`API ${state.version}`}</span>}
           {state.status === 'error' && <span>API sürümü alınamadı</span>}
