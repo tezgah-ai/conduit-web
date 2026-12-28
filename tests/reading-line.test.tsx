@@ -362,6 +362,6 @@ test('[add-reading-line#1.5] a missing article has no line', async () => {
 
   goTo('/article/no-such-article');
 
-  await screen.findByText('Makale bulunamadı');
+  await screen.findByText('Sayfa bulunamadı');
   expect(line()).toBeNull();
 });
