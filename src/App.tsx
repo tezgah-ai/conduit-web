@@ -31,6 +31,7 @@ const ReadingListPage = lazy(async () => ({
 }));
 const SettingsPage = lazy(async () => ({ default: (await import('./SettingsPage')).SettingsPage }));
 const StatsPage = lazy(async () => ({ default: (await import('./StatsPage')).StatsPage }));
+const VersionsPage = lazy(async () => ({ default: (await import('./VersionsPage')).VersionsPage }));
 
 type VersionState =
   | { status: 'loading' }
@@ -56,6 +57,18 @@ function ArticleRoute({ session }: { session: Session }) {
   return (
     <PageLoading key="article">
       <LoadableArticlePage key={slug} slug={slug} user={user} signedOut={signedOut} />
+    </PageLoading>
+  );
+}
+
+function VersionsRoute({ session }: { session: Session }) {
+  const slug = useParams().slug!;
+  if (session.status === 'unauthenticated') return <Navigate to="/login" replace />;
+  if (session.status === 'unavailable') return <p>İstek tamamlanamadı</p>;
+  if (session.status !== 'authenticated') return null;
+  return (
+    <PageLoading key="versions">
+      <VersionsPage key={slug} slug={slug} user={session.user} />
     </PageLoading>
   );
 }
@@ -198,6 +211,7 @@ export function App() {
           <Route path="/editor" element={<EditorRoute session={session} />} />
           <Route path="/editor/:slug" element={<EditorRoute session={session} />} />
           <Route path="/article/:slug" element={<ArticleRoute session={session} />} />
+          <Route path="/article/:slug/versions" element={<VersionsRoute session={session} />} />
           <Route
             path="/profile/:username"
             element={<ProfileRoute session={session} tab="authored" />}

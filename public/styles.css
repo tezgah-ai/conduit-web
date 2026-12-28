@@ -3421,3 +3421,87 @@ footer > .container {
 .article-meta .btn > svg {
   vertical-align: -0.25em;
 }
+
+/* ============================================================================
+ * ARTICLE VERSIONS: eski sürümlerin listesi ve seçilen sürüm
+ * ============================================================================ */
+
+/* Uzun sözcük sayfayı yana kaydırmaz. */
+.versions-page {
+  overflow-wrap: anywhere;
+}
+
+.versions-page .container.page {
+  max-width: calc(var(--reading-width) + 32px);
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.version-list {
+  margin: 0 0 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.version-item button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--text);
+  background-color: var(--surface-bg);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.version-item button[aria-current='true'] {
+  background-color: var(--soft);
+}
+
+.version-title {
+  font-weight: 700;
+}
+
+.version-item time,
+.version-description {
+  color: var(--text-muted);
+}
+
+.version-content {
+  font-family: var(--font-prose);
+}
+
+.version-content pre {
+  max-width: 100%;
+  margin-bottom: 1rem;
+  overflow-x: auto;
+}
+
+.version-content img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Geniş tablo kendi alanında yana kayar; sözcükler ortasından bölünmez. */
+.version-content .table-scroll {
+  max-width: 100%;
+  margin-bottom: 1rem;
+  overflow-x: auto;
+}
+
+.version-content th,
+.version-content td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+  border-bottom: 1px solid var(--border);
+}
+
+.version-content .btn {
+  min-height: 44px;
+  font-family: var(--font-ui);
+}
