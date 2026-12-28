@@ -987,6 +987,11 @@ fieldset[disabled] a.btn {
   clear: both;
 }
 
+/* Uzun adres ya da boşluksuz kelime yorum kartından taşmaz. */
+.card-text {
+  overflow-wrap: anywhere;
+}
+
 .card-text:last-child {
   margin-bottom: 0;
 }
