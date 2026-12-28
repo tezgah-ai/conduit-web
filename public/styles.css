@@ -1518,6 +1518,18 @@ footer > .container {
   opacity: 1;
 }
 
+/* Yorum beğenisi: kalp ve sayı aynı satırdadır. */
+.article-page .card .comment-like,
+.article-page .card .comment-like-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.article-page .card .comment-like-count {
+  color: var(--text-muted);
+}
+
 /* Cevaplar ve cevap formu üst yorumun altında girintilidir. */
 .article-page .card.comment-reply,
 .article-page .reply-form {
