@@ -35,6 +35,7 @@
   --page-bg: #fff;
   --surface-bg: #fff;
   --soft: #f1f3f0;
+  --code-bg: #f1f3f0;
   --border: #dcdfdb;
   --field: #7f8781;
 
@@ -2233,6 +2234,7 @@ footer > .container {
   --page-bg: #121413;
   --surface-bg: #1d211f;
   --soft: #1d211f;
+  --code-bg: #1d211f;
   --border: #313734;
   --field: #707a74;
 
@@ -2601,23 +2603,33 @@ footer > .container {
 }
 
 /*
- * Kod, çevresindeki yazının 13/16'sı boyutundadır; kademe farkı tam eklenir.
- * İkinci `monospace`, `em` değerinin çevre yazıya göre hesaplanmasını sağlar.
+ * Satır içi kod çevresindeki yazının 0,875 katıdır, kod bloğu 15 px'tir; kademe farkı tam eklenir
+ * (`em` farkın 0,875'ini zaten taşır). İkinci `monospace`, `em` değerinin çevre yazıya göre
+ * hesaplanmasını sağlar. Zeminin rengi (`--code-bg`) görünüme göre değişir.
  */
 .article-page .article-content code,
 .article-page .article-content pre {
   font-family: monospace, monospace;
+  background-color: var(--code-bg);
 }
 
 .article-page .article-content code {
-  font-size: calc(0.8125em + var(--reading-step) * 0.1875);
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  font-size: calc(0.875em + var(--reading-step) * 0.125);
 }
 
 .article-page .article-content pre {
-  font-size: calc(0.8125rem + var(--reading-step));
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: calc(0.9375rem + var(--reading-step));
+  line-height: 1.5;
 }
 
 .article-page .article-content pre code {
+  padding: 0;
+  border-radius: 0;
+  background-color: transparent;
   font-size: 1em;
 }
 
@@ -2638,6 +2650,7 @@ footer > .container {
 /* İşlem çubuğu, okuma ayarları paneli, menü ve onay penceresi de beyaz kalmaz. */
 :root[data-paper='on'][data-theme='light'] {
   --surface-bg: #fbf7ec;
+  --code-bg: #ebe2cd;
   --border: #e3d9c0;
 }
 
