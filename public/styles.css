@@ -2674,12 +2674,19 @@ footer > .container {
   background-color: transparent;
 }
 
-/* Seçenek grubu butonları hap biçiminde değildir. */
+/* Seçenek grubu butonları hap biçiminde değildir; yalnızca seçili olan kalın yazılır. */
 .reading-settings fieldset .btn {
+  font-weight: normal;
+  padding: 0.25rem 0.5rem;
+  min-width: 44px;
   border-top-left-radius: 9px;
   border-top-right-radius: 9px;
   border-bottom-right-radius: 9px;
   border-bottom-left-radius: 9px;
+}
+
+.reading-settings fieldset .btn[aria-pressed='true'] {
+  font-weight: 700;
 }
 
 :root .reading-settings .btn.btn-outline-secondary:hover {
