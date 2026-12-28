@@ -75,7 +75,7 @@ export function AuthPage({ mode, onSignIn }: Props) {
                 <label htmlFor={`auth-${field}`}>{placeholders[field]}</label>
                 <input
                   id={`auth-${field}`}
-                  className="form-control form-control-lg"
+                  className="form-control"
                   name={field}
                   type={field === 'password' ? 'password' : 'text'}
                   placeholder={placeholders[field]}

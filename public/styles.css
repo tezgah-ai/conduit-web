@@ -8,7 +8,7 @@
  * Layout: container, row, col-xs-12, col-md-{3,6,8,9,10,12}, offset-md-{1,2,3}
  * Nav: navbar, navbar-{light,brand,nav}, nav, nav-{pills,item,link}, outline-active
  * Buttons: btn, btn-{sm,lg,primary,secondary}, btn-outline-{primary,secondary,danger}
- * Forms: form-group, form-control, form-control-lg
+ * Forms: form-group, form-control
  * Cards: card, card-{block,footer,text}, comment-form
  * Pagination: pagination, page-item, page-link
  * Tags: tag-list, tag-default, tag-pill, tag-outline
@@ -418,8 +418,13 @@ fieldset {
   background-image: none;
   background-clip: padding-box;
   border: 1px solid var(--field);
-  border-radius: 0.5rem;
+  border-radius: 0.625rem;
   transition: border-color 0.15s ease;
+}
+
+/* Tek satırlık kutuların hepsi (`datetime-local` dahil) aynı yüksekliktedir. */
+input.form-control {
+  height: 46px;
 }
 
 .form-control:focus {
@@ -440,12 +445,6 @@ fieldset {
 
 .form-control:disabled {
   cursor: not-allowed;
-}
-
-.form-control-lg {
-  padding: 0.75rem 1.5rem;
-  font-size: 1.25rem;
-  border-radius: 0.625rem;
 }
 
 .form-group {
@@ -1728,7 +1727,8 @@ footer > .container {
 }
 
 .reading-list-page h1,
-.notifications-page h1 {
+.notifications-page h1,
+.settings-page h1 {
   font-size: clamp(2rem, 1.6rem + 1.8vw, 3rem);
   font-weight: 800;
 }
@@ -1956,11 +1956,6 @@ footer > .container {
   display: block;
   margin-bottom: 6px;
   font-weight: 700;
-}
-
-.auth-page .form-control {
-  min-height: 46px;
-  border-radius: 10px;
 }
 
 .auth-page form > a {
