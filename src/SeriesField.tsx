@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef,useState, type KeyboardEvent } from 'react';
 import { fetchSeriesNames } from './api';
 
 type Props = {
@@ -18,6 +18,29 @@ const seriesKey = (name: string) =>
     .toLowerCase()
     .replaceAll('ς', 'σ');
 
+const PHONE_QUERY = '(max-width: 599.98px)';
+// `public/styles.css`'te listenin alanla arasındaki boşluk.
+const LIST_GAP = 4;
+// Kaydırılan alanın ekranın üst kenarına bırakılan pay.
+const TOP_SPACE = 8;
+const OPTION_HEIGHT = 44;
+
+// Telefonda alanı ve açılan listeyi yapışık yayımla çubuğunun üstünde tutar: önce sayfayı
+// kaydırır, yer yine yetmezse listeyi kısaltır (liste kendi içinde kayar).
+function keepAboveBar(field: HTMLElement, list: HTMLElement) {
+  list.style.maxHeight = '';
+  if (!window.matchMedia?.(PHONE_QUERY).matches) return;
+  const bar = field.closest('form')?.querySelector<HTMLElement>('.publish-bar');
+  const limit = window.innerHeight - (bar?.offsetHeight ?? 0);
+  const { top, bottom } = field.getBoundingClientRect();
+  const overflow = bottom + LIST_GAP + list.offsetHeight - limit;
+  // Alanın üstü ekrandan çıkmaz; ekranın yukarısında kalmışsa geri getirilir.
+  const delta = Math.min(Math.max(overflow, 0), top - TOP_SPACE);
+  if (delta !== 0) window.scrollBy({ top: delta, behavior: 'instant' });
+  const space = limit - field.getBoundingClientRect().bottom - LIST_GAP;
+  if (space < list.offsetHeight) list.style.maxHeight = `${Math.max(space, OPTION_HEIGHT)}px`;
+}
+
 export function SeriesField({ value, token, onChange }: Props) {
   const [names, setNames] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
@@ -25,10 +48,16 @@ export function SeriesField({ value, token, onChange }: Props) {
   const [active, setActive] = useState(-1);
   const requested = useRef(false);
   const marked = useRef<HTMLLIElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
 
   const typed = seriesKey(value);
   const matches = names.filter((name) => name !== value && seriesKey(name).includes(typed));
   const shown = open && matches.length > 0;
+
+  useLayoutEffect(() => {
+    if (shown) keepAboveBar(input.current!, list.current!);
+  }, [shown, matches.length]);
 
   useEffect(() => {
     marked.current?.scrollIntoView?.({ block: 'nearest' });
@@ -77,6 +106,7 @@ export function SeriesField({ value, token, onChange }: Props) {
   return (
     <fieldset className="form-group series-field">
       <input
+        ref={input}
         className="form-control"
         name="series"
         type="text"
@@ -100,6 +130,7 @@ export function SeriesField({ value, token, onChange }: Props) {
       />
       {shown && (
         <ul
+          ref={list}
           className="series-suggestions"
           id="series-suggestions"
           role="listbox"
