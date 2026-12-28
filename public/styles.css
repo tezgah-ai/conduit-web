@@ -2782,7 +2782,8 @@ footer > .container {
 .article-page .banner.cover-banner > .container {
   width: 100%;
   min-width: 0;
-  padding-top: 2rem;
+  /* Üst boşluk "Kaldığın yerden devam et" butonuna (44px) yer bırakır. */
+  padding-top: 3rem;
   padding-bottom: 2rem;
 }
 

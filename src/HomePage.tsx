@@ -45,11 +45,8 @@ type CardProps = {
   variant?: 'lead' | 'card';
 };
 
-<<<<<<< HEAD
-function ArticleCard({ article, onFavorite, showPinned, authorBelow, variant }: CardProps) {
-=======
-function ArticleCard({ article, onFavorite, showPinned, showProgress, authorBelow }: CardProps) {
->>>>>>> origin/main
+function ArticleCard(props: CardProps) {
+  const { article, onFavorite, showPinned, showProgress, authorBelow, variant } = props;
   const [errors, setErrors] = useState<string[]>([]);
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
@@ -78,7 +75,6 @@ function ArticleCard({ article, onFavorite, showPinned, showProgress, authorBelo
   );
 
   return (
-<<<<<<< HEAD
     <div
       className={variant ? `article-preview ${variant}-article` : 'article-preview'}
       style={variant === 'lead' ? coverStyle(article.tagList[0]) : undefined}
@@ -107,6 +103,11 @@ function ArticleCard({ article, onFavorite, showPinned, showProgress, authorBelo
           </ul>
         </Link>
         {authorBelow && meta}
+        {showProgress && article.readingProgress > 0 && (
+          <span className="reading-progress">
+            {article.readingProgress >= 100 ? 'Okundu' : `%${article.readingProgress} okundu`}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -130,36 +131,6 @@ function HomeSplit({ aside, children }: { aside: ReactNode; children?: ReactNode
     <div className="container home-split">
       <div className="home-list">{children}</div>
       {aside}
-=======
-    <div className="article-preview">
-      {!authorBelow && meta}
-      {errors.length > 0 && (
-        <ul className="error-messages">
-          {errors.map((error) => (
-            <li key={error}>{error}</li>
-          ))}
-        </ul>
-      )}
-      {showPinned && article.pinned && <span className="tag-default tag-pill">Sabitlendi</span>}
-      <Link to={`/article/${encodeURIComponent(article.slug)}`} className="preview-link">
-        <h1>{article.title}</h1>
-        <p>{article.description}</p>
-        <span>Devamını oku...</span>
-        <ul className="tag-list">
-          {article.tagList.map((tag) => (
-            <li className="tag-default tag-pill tag-outline" key={tag}>
-              {tag}
-            </li>
-          ))}
-        </ul>
-      </Link>
-      {authorBelow && meta}
-      {showProgress && article.readingProgress > 0 && (
-        <span className="reading-progress">
-          {article.readingProgress >= 100 ? 'Okundu' : `%${article.readingProgress} okundu`}
-        </span>
-      )}
->>>>>>> origin/main
     </div>
   );
 }
@@ -305,6 +276,7 @@ export function Feed({
       article={article}
       onFavorite={applyFavorite}
       showPinned={pinnedFirst}
+      showProgress={readLater}
       authorBelow={authorBelow}
       variant={variant}
       key={article.slug}
@@ -329,20 +301,6 @@ export function Feed({
           <Pagination path={path} page={page} pageSize={pageSize} count={list.articlesCount} />
         </>,
       )}
-<<<<<<< HEAD
-=======
-      {list.articles.map((article) => (
-        <ArticleCard
-          article={article}
-          onFavorite={applyFavorite}
-          showPinned={pinnedFirst}
-          showProgress={readLater}
-          authorBelow={authorBelow}
-          key={article.slug}
-        />
-      ))}
-      <Pagination path={path} page={page} pageSize={pageSize} count={list.articlesCount} />
->>>>>>> origin/main
     </>
   );
 }

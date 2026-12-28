@@ -207,12 +207,8 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   return (
     <div className="article-page">
       <ReadingLine contentRef={contentRef} />
-<<<<<<< HEAD
       <div className="banner cover-banner" style={coverStyle(article.tagList[0])}>
-=======
-      <div className="banner" style={{ position: 'relative' }}>
->>>>>>> origin/main
-        <div className="container">
+        <div className="container" style={{ position: 'relative' }}>
           {/* Akışın dışındadır: kaldırılınca okunan metin yerinden oynamaz. */}
           {resume && (
             <button
