@@ -792,6 +792,37 @@ test('[add-article-series#2.6] a 100 character word wraps in the section and in 
   expect(wraps(options()[0])).toBe(true);
 });
 
+// Öğenin liste işaretinin türü. Bildirim yoksa tarayıcının `ol` ve `ul` varsayılanı geçerlidir;
+// `li` ve `inherit` değeri türü üst öğeden alır.
+function markerType(element: Element): string {
+  const styles = computedStyles(360);
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    const declared = styles.declared(node, 'list-style-type');
+    if (declared === undefined || /^revert(-layer)?$/i.test(declared)) {
+      if (node.tagName === 'OL') return 'decimal';
+      if (node.tagName === 'UL') return 'disc';
+      continue;
+    }
+    // `value`, `inherit` ve `unset` için undefined döner: üst öğeye bakılır.
+    const value = styles.value(node, 'list-style-type');
+    if (value !== undefined) return value === 'initial' ? 'disc' : value;
+  }
+  return 'disc';
+}
+
+test('[add-article-series#2.6] the parts of the series are shown with numbers', async () => {
+  const shown = await openSeriesArticle(partB);
+
+  const items = Array.from(shown.querySelectorAll('ol > li'));
+  expect(items).toHaveLength(3);
+  const styles = computedStyles(360);
+  for (const item of items) {
+    expect(markerType(item), item.textContent ?? '').toMatch(/^decimal(-leading-zero)?$/);
+    // İşaret yalnızca `list-item` kutusunda çizilir.
+    expect(styles.value(item, 'display') ?? 'list-item', item.textContent ?? '').toBe('list-item');
+  }
+});
+
 test('[add-article-series#2.6] the series section is not printed', async () => {
   const shown = await openSeriesArticle(partB);
 
