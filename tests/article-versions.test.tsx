@@ -88,6 +88,8 @@ let versions: Version[];
 let answerRestore: (() => Response) | null;
 // Makalenin daha önce kullandığı adresler; API onlarla da güncel makaleyi döndürür.
 let slugs: string[];
+// Ana sayfa listesinde dönen makaleler.
+let listed: Article[];
 
 async function fakeFetch(input: RequestInfo | URL, init?: RequestInit) {
   const request = input instanceof Request ? input : undefined;
@@ -109,7 +111,9 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit) {
   if (route === 'GET /api/notifications') {
     return json(200, { notifications: [], notificationsCount: 0, unreadCount: 0 });
   }
-  if (route === 'GET /api/articles') return json(200, { articles: [], articlesCount: 0 });
+  if (route === 'GET /api/articles') {
+    return json(200, { articles: listed, articlesCount: listed.length });
+  }
 
   const match = /^\/api\/articles\/([^/]+)(\/.*)?$/.exec(call.path);
   if (!match || !slugs.includes(match[1])) return notFound();
@@ -154,6 +158,7 @@ beforeEach(() => {
   slugs = [article.slug];
   versions = [newer, older];
   answerRestore = null;
+  listed = [];
   localStorage.clear();
   localStorage.setItem('jwtToken', jake.token);
   vi.stubGlobal('scrollTo', vi.fn());
@@ -536,4 +541,63 @@ test('[add-article-versions#2.4] code, tables and images of a version do not wid
   expect(box !== null && scrolls(box)).toBe(true);
 
   expect(styles.value(content.querySelector('img')!, 'max-width')).toBe('100%');
+});
+
+// --- fix-version-restore-button-row: dönüş butonu etiketlerden ayrı satırda ---
+
+// Öğeyi kendi satırına koyan `display` değerleri.
+const ownRow = ['block', 'flow-root', 'flex', 'grid'];
+
+test.each([1280, 360])(
+  '[fix-version-restore-button-row#1.1] Bu Sürüme Dön is on a row below the tags, at least 8px apart (%ipx)',
+  async (width) => {
+    await openApp(versionsPath());
+    const content = await openVersion(newer);
+    const button = await restoreButton();
+
+    const list = content.querySelector('ul.tag-list')!;
+    const styles = computedStyles(width);
+    expect(list.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(ownRow).toContain(styles.value(list, 'display'));
+
+    const lastTag = list.querySelector('li:last-child')!;
+    const gap =
+      styles.length(lastTag, 'margin-bottom') +
+      styles.length(list, 'padding-bottom') +
+      styles.length(list, 'margin-bottom') +
+      styles.length(button, 'margin-top');
+    expect(gap).toBeGreaterThanOrEqual(8);
+  },
+);
+
+test('[fix-version-restore-button-row#1.2] only the tag list of a version gets its own row and bottom space', async () => {
+  await openApp(versionsPath());
+  const content = await openVersion(newer);
+
+  const versionList = content.querySelector('ul.tag-list')!;
+  const styles = computedStyles(1024);
+  expect(styles.value(versionList, 'display')).toBe('block');
+  expect(
+    styles.length(versionList, 'margin-bottom') + styles.length(versionList, 'padding-bottom'),
+  ).toBeGreaterThan(0);
+
+  // Makale sayfasındaki etiket listesi eskisi gibi kalır.
+  cleanup();
+  await openApp(`/article/${article.slug}`);
+  const articleList = await find('.article-page ul.tag-list');
+  const articleStyles = computedStyles(1024);
+  expect(articleStyles.value(articleList, 'display')).toBe('inline-block');
+  expect(articleStyles.length(articleList, 'margin-bottom')).toBe(0);
+  expect(articleStyles.length(articleList, 'padding-bottom')).toBe(0);
+
+  // Ana sayfadaki etiket listesi de eskisi gibi kalır.
+  cleanup();
+  localStorage.clear();
+  listed = [article];
+  await openApp('/');
+  const homeList = await find('.article-preview ul.tag-list');
+  const homeStyles = computedStyles(1024);
+  expect(homeStyles.value(homeList, 'display')).toBe('inline-block');
+  expect(homeStyles.length(homeList, 'margin-bottom')).toBe(0);
+  expect(homeStyles.length(homeList, 'padding-bottom')).toBe(0);
 });
