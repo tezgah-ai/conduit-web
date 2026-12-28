@@ -159,8 +159,26 @@ function LikeButton({ slug, comment, onChange, onErrors }: LikeButtonProps) {
   );
 }
 
+// Üst yorumu listede olmayan (silinmiş ya da görünmeyen) cevap üst düzeyde gösterilir.
+function topLevel(comments: Comment[]) {
+  const listed = new Set(comments.map((comment) => comment.id));
+  return comments.filter((comment) => comment.parentId == null || !listed.has(comment.parentId));
+}
+
+// Üste alınacak yorum: gizli olmayan üst düzey yorumlardan en çok beğenileni. Liste en yeniden
+// eskiye geldiği için eşitlikte en yenisi seçilir.
+function mostLikedId(comments: Comment[]) {
+  let best: Comment | null = null;
+  for (const comment of topLevel(comments)) {
+    if (!comment.hidden && comment.likesCount > (best?.likesCount ?? 0)) best = comment;
+  }
+  return best?.id ?? null;
+}
+
 export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props) {
   const [list, setList] = useState<CommentList | { status: 'loading' }>({ status: 'loading' });
+  // Sayfa açılışında seçilir; sonraki beğeni ve gizlemeler sırayı değiştirmez.
+  const [topId, setTopId] = useState<number | null>(null);
   const [text, setText] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [posting, setPosting] = useState(false);
@@ -172,7 +190,9 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
   useEffect(() => {
     let active = true;
     fetchComments(slug, storedToken()).then((result) => {
-      if (active) setList(result);
+      if (!active) return;
+      setList(result);
+      setTopId(result.status === 'ok' ? mostLikedId(result.comments) : null);
     });
     return () => {
       active = false;
@@ -363,10 +383,9 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
     );
   }
 
-  // Üst yorumu listede olmayan (silinmiş ya da görünmeyen) cevap üst düzeyde gösterilir.
-  const listed = new Set(comments.map((comment) => comment.id));
-  const thread = comments
-    .filter((comment) => comment.parentId == null || !listed.has(comment.parentId))
+  // Seçilen yorum başa alınır; sıralama kararlı olduğu için kalanların sırası korunur.
+  const thread = topLevel(comments)
+    .sort((a, b) => Number(b.id === topId) - Number(a.id === topId))
     .flatMap((comment) => [
       renderCard(comment, false),
       // Cevaplar eskiden yeniye gösterilir.
