@@ -3565,6 +3565,12 @@ footer > .container {
   border-bottom: 1px solid var(--border);
 }
 
+/* Dönüş butonu etiketlerin altında, ayrı satırda durur. */
+.version-content ul.tag-list {
+  display: block;
+  margin-bottom: 1rem;
+}
+
 .version-content .btn {
   min-height: 44px;
   font-family: var(--font-ui);
