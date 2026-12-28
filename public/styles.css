@@ -3036,6 +3036,42 @@ footer > .container {
   margin-bottom: 0;
 }
 
+/* Uzun etiket adı satır kırar; sayfa yana kaymaz. */
+.home-page .tag-follow {
+  margin-top: 0.75rem;
+}
+
+.home-page .tag-follow .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.home-page .followed-tags {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.home-page .followed-tags li {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.home-page .followed-tags a {
+  overflow-wrap: anywhere;
+}
+
+/* Manşette rengini kapaktan alır. */
+.article-preview .feed-reason {
+  margin-bottom: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .home-page .home-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

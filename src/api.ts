@@ -342,6 +342,43 @@ async function sendSeriesFollow(
   }
 }
 
+export type FollowedTagsResult = { ok: true; tags: string[] } | { ok: false; errors: string[] };
+
+export type TagFollowResult = { ok: true; following: boolean } | { ok: false; errors: string[] };
+
+// Oturum sahibinin takip ettiği etiketler, alfabetik sırayla.
+export async function fetchFollowedTags(token: string): Promise<FollowedTagsResult> {
+  try {
+    const response = await fetch('/api/tags/followed', readInit(token));
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    const tags = (await response.json())?.tags;
+    if (!Array.isArray(tags)) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, tags: tags.filter((tag) => typeof tag === 'string') };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// `following` true ise etiketi takip eder, false ise takibi bırakır.
+export async function setTagFollow(
+  token: string,
+  tag: string,
+  following: boolean,
+): Promise<TagFollowResult> {
+  try {
+    const response = await fetch(`/api/tags/${encodeURIComponent(tag)}/follow`, {
+      method: following ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    const result = (await response.json())?.tag?.following;
+    if (typeof result !== 'boolean') return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, following: result };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 // Kullanıcının daha önce kullandığı seri adları; alınamazsa boş liste.
 export async function fetchSeriesNames(token: string): Promise<string[]> {
   try {
@@ -453,7 +490,7 @@ export async function fetchArticles(
   return readArticleList(`/api/articles?${params}`, readInit(token));
 }
 
-// Takip edilen yazarların akışı: oturum ister.
+// Takip edilen yazarların ve etiketlerin akışı: oturum ister.
 export async function fetchFeed(
   query: { limit: number; offset: number },
   token: string,
