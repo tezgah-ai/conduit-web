@@ -81,7 +81,7 @@ export function Navbar({ session, unreadCount }: Props) {
               <li className="nav-item">
                 <NavLink className="nav-link" to={READING_LIST_PATH}>
                   <Icon path={ICONS.readingList} />
-                  Okuma Listesi
+                  {narrow ? 'Listem' : 'Okuma Listesi'}
                 </NavLink>
               </li>
               <li className="nav-item">

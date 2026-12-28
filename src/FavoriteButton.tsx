@@ -7,7 +7,7 @@ import { storedToken } from './session';
 type Props = {
   article: Pick<Article, 'slug' | 'favorited' | 'favoritesCount'>;
   className: string;
-  // Verilmezse düğmede yalnızca favori sayısı görünür (makale kartı).
+  // Verilmezse düğmede kalbin yanında favori sayısı yazar (makale kartı).
   withLabel?: boolean;
   onChange: (article: Article) => void;
   onErrors: (errors: string[]) => void;
@@ -34,25 +34,26 @@ export function FavoriteButton({ article, className, withLabel, onChange, onErro
     setPending(false);
   }
 
+  const label = `${article.favorited ? 'Favorilerden Çıkar' : 'Favorilere Ekle'} (${article.favoritesCount})`;
+
   return (
     <button
       className={`btn btn-sm ${article.favorited ? 'btn-primary' : 'btn-outline-primary'} ${className}`}
       type="button"
       disabled={pending}
+      aria-label={withLabel ? undefined : label}
       onClick={toggle}
     >
       {withLabel ? (
         <>
           <HeartIcon filled={article.favorited} />
-          <span className="visually-hidden">
-            {`${article.favorited ? 'Favorilerden Çıkar' : 'Favorilere Ekle'} (${article.favoritesCount})`}
-          </span>
+          <span className="visually-hidden">{label}</span>
           {/* Görünen sayı stil dosyasından çizilir: düğmenin metnine ve adına ikinci kez girmez. */}
           <span className="toolbar-count" aria-hidden="true" data-count={article.favoritesCount} />
         </>
       ) : (
         <>
-          <i className="ion-heart" /> {article.favoritesCount}
+          <HeartIcon filled={article.favorited} /> {article.favoritesCount}
         </>
       )}
     </button>
