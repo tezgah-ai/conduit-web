@@ -12,6 +12,7 @@ import {
   type User,
 } from './api';
 import { avatarSrc } from './avatar';
+import { CommentText } from './CommentText';
 import { formatDate } from './format';
 import { storedToken } from './session';
 
@@ -237,7 +238,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
           />
         ) : (
           <div className="card-block">
-            <p className="card-text">{comment.body}</p>
+            <CommentText source={comment.body} />
           </div>
         )}
         <div className="card-footer">

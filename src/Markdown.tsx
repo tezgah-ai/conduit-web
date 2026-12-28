@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 
 const SAFE_SCHEMES = ['http', 'https', 'mailto'];
 
-function isSafeUrl(url: string): boolean {
+export function isSafeUrl(url: string): boolean {
   // Tarayıcı adresteki boşluk ve kontrol karakterlerini yok sayabilir; scheme onlarsız okunur.
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.replace(/[\u0000-\u0020\u007f-\u009f]/g, ''));
   return !scheme || SAFE_SCHEMES.includes(scheme[1].toLowerCase());
