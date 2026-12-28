@@ -2410,6 +2410,7 @@ footer > .container {
 .article-page .article-series ol {
   margin: 0.5rem 0 0;
   padding-left: 1.5rem;
+  list-style: decimal;
 }
 
 .article-page .article-series [aria-current='page'] {
