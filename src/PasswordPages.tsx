@@ -35,7 +35,7 @@ function PasswordForm(props: FormProps) {
               <label htmlFor={`auth-${props.name}`}>{props.placeholder}</label>
               <input
                 id={`auth-${props.name}`}
-                className="form-control form-control-lg"
+                className="form-control"
                 name={props.name}
                 type={props.name}
                 placeholder={props.placeholder}
