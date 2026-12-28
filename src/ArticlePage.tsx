@@ -24,6 +24,7 @@ import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
 import { formatDate, formatSchedule, readingMinutes } from './format';
 import { Markdown } from './Markdown';
+import { NotFound } from './NotFound';
 import { articleUrl } from './paths';
 import { ReadLaterButton } from './ReadLaterButton';
 import { ReadingLine } from './ReadingLine';
@@ -130,11 +131,12 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   }, [slug, isAuthor]);
 
   if (lookup.status === 'loading') return null;
-  if (lookup.status !== 'ok') {
+  if (lookup.status === 'not-found') return <NotFound />;
+  if (lookup.status === 'error') {
     return (
       <div className="article-page">
         <div className="container page">
-          <p>{lookup.status === 'not-found' ? 'Makale bulunamadı' : lookup.message}</p>
+          <p>{lookup.message}</p>
         </div>
       </div>
     );

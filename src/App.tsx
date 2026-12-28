@@ -5,6 +5,7 @@ import { hasBottomBar } from './bottomBar';
 import { CoversHidden, coversHidden } from './coversHidden';
 import { HomePage } from './HomePage';
 import { Navbar } from './Navbar';
+import { NotFound } from './NotFound';
 import { PageErrorBoundary, PageLoading } from './PageBoundary';
 import { READING_LIST_PATH } from './paths';
 import type { ProfileTab } from './ProfilePage';
@@ -194,7 +195,7 @@ export function App() {
             path="/profile/:username/drafts"
             element={<ProfileRoute session={session} tab="drafts" />}
           />
-          <Route path="*" element={null} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </PageErrorBoundary>
       <footer className={hasBottomBar(location.pathname) ? 'with-bottom-bar' : undefined}>

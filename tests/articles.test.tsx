@@ -376,10 +376,10 @@ test('[add-articles#2.2] javascript: links are neutralised and safe links are ke
   expect(protocols).not.toContain('javascript:');
 });
 
-test('[add-articles#2.2] a missing article shows "Makale bulunamadı"', async () => {
+test('[add-articles#2.2] a missing article shows "Sayfa bulunamadı"', async () => {
   await openApp('/article/no-such-article');
 
-  expect(await screen.findByText('Makale bulunamadı')).toBeTruthy();
+  expect(await screen.findByText('Sayfa bulunamadı')).toBeTruthy();
 });
 
 // 2.3: yazar işlemleri
