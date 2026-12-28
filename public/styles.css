@@ -1302,40 +1302,8 @@ footer .attribution {
  * HOME PAGE
  * ============================================================================ */
 
-.home-page .banner p {
-  text-align: center;
-  font-size: 1rem;
-  font-weight: 300;
-  color: var(--text-muted);
-  margin-bottom: 0;
-}
-
-.home-page .banner p a {
-  color: var(--brand);
-  text-decoration: underline;
-}
-
-.home-page .banner h1 {
-  font-weight: 700;
-  text-align: center;
-  font-size: 3.5rem;
-  line-height: 1.1;
-  padding-bottom: 0.5rem;
-}
-
 .home-page .feed-toggle {
   margin-bottom: -1px;
-}
-
-.home-page .sidebar {
-  margin-left: 10px;
-  padding-left: 20px;
-  background: none;
-  border-left: 1px solid #eee;
-}
-
-.home-page .sidebar p {
-  margin-bottom: 0.2rem;
 }
 
 /* ============================================================================
@@ -1350,15 +1318,6 @@ footer .attribution {
   font-size: 2.8rem;
   font-weight: 600;
   color: #222;
-}
-
-.article-page .banner .btn {
-  opacity: 0.8;
-}
-
-.article-page .banner .btn:hover {
-  transition: 0.1s all;
-  opacity: 1;
 }
 
 .article-page .banner .article-meta {
@@ -1623,12 +1582,12 @@ footer > .container {
   overflow-wrap: anywhere;
 }
 
-.profile-page .cover {
+.profile-page .user-info .cover {
   position: relative;
   overflow: hidden;
 }
 
-.profile-page .cover svg {
+.profile-page .user-info .cover svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1636,17 +1595,17 @@ footer > .container {
   fill: none;
 }
 
-.profile-page .cover .channel {
+.profile-page .user-info .cover .channel {
   stroke: var(--cp);
   stroke-width: 21;
 }
 
-.profile-page .cover .channel-gap {
+.profile-page .user-info .cover .channel-gap {
   stroke: var(--cb);
   stroke-width: 4;
 }
 
-.profile-page .cover .channel-highlight {
+.profile-page .user-info .cover .channel-highlight {
   stroke: var(--ch);
   stroke-width: 21;
 }
@@ -1656,7 +1615,7 @@ footer > .container {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .profile-page .cover {
+  .profile-page .user-info .cover {
     order: -1;
     height: 110px;
   }
@@ -2612,4 +2571,274 @@ footer > .container {
 .reading-line-fill {
   height: 100%;
   background-color: var(--brand);
+}
+
+/* ============================================================================
+ * ARTICLE COVERS & MAGAZINE HOME
+ * ============================================================================ */
+
+/* Liste satırı: küçük kare kapak dar ekranda sağda, 900 px ve üstünde soldadır. */
+.article-preview {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+
+.article-preview > .cover {
+  position: relative;
+  flex: none;
+  width: 92px;
+  height: 92px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.article-preview > .cover .art {
+  position: absolute;
+  inset: 0;
+}
+
+.article-preview > .preview-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.article-preview .preview-link {
+  display: flow-root;
+}
+
+.article-preview .tag-pill {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Manşet kendi kapak rengini taşır; iki temada aynıdır. */
+.home-page .article-preview.lead-article {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0 max(0px, calc((100% - 1600px) / 2));
+  border: 0;
+  background-color: var(--cb);
+  color: var(--ct);
+}
+
+.home-page .article-preview.lead-article > .cover {
+  width: 100%;
+  height: min(56vw, 340px);
+  border-radius: 0;
+}
+
+.home-page .article-preview.lead-article > .preview-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px clamp(16px, 4vw, 64px) 28px;
+}
+
+.home-page .article-preview.lead-article .preview-body * {
+  color: inherit;
+  background-color: transparent;
+}
+
+.home-page .article-preview.lead-article .preview-body img {
+  outline: 2px solid var(--ct);
+  outline-offset: -2px;
+}
+
+.home-page .article-preview.lead-article .preview-link h1 {
+  margin-bottom: 0.75rem;
+  font-size: clamp(2rem, 1.1rem + 3vw, 3.9rem);
+  line-height: 1.02;
+}
+
+.home-page .article-preview.lead-article .preview-link p {
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+.home-page .article-preview.lead-article .preview-link ul,
+.home-page .article-preview.card-article .preview-link ul {
+  display: block;
+  float: none;
+  max-width: 100%;
+}
+
+.home-page .article-preview.lead-article .preview-body .tag-pill {
+  border: 1px solid currentColor;
+}
+
+.home-page .article-preview.lead-article .preview-body .article-meta .btn {
+  border-color: currentColor;
+}
+
+/* Dolu buton: zemin ve yazı yer değiştirir; kontrast oranı aynı kalır. */
+.home-page .article-preview.lead-article .preview-body .article-meta .btn.btn-primary,
+.home-page .article-preview.lead-article .preview-body .article-meta .btn:hover {
+  border-color: var(--ct);
+  background-color: var(--ct);
+  color: var(--cb);
+}
+
+.home-page .article-preview.lead-article .preview-body .article-meta .btn:focus-visible,
+.home-page .article-preview.lead-article .preview-body a:focus-visible {
+  outline: 2px solid var(--ct);
+  outline-offset: 2px;
+}
+
+.home-page .home-top {
+  margin-bottom: 0;
+}
+
+.home-page .home-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 48px;
+  margin-top: 1rem;
+}
+
+.home-page .home-list {
+  min-width: 0;
+}
+
+.home-page .sidebar {
+  align-self: start;
+  overflow-wrap: anywhere;
+}
+
+.home-page .sidebar p {
+  margin-bottom: 0.2rem;
+}
+
+@media (min-width: 900px) {
+  .article-preview {
+    flex-direction: row;
+    gap: 20px;
+  }
+
+  .article-preview > .cover {
+    width: 148px;
+    height: 148px;
+  }
+
+  .home-page .article-preview.lead-article {
+    flex-direction: row;
+  }
+
+  .home-page .article-preview.lead-article > .cover {
+    flex: 1.15 1 0;
+    align-self: stretch;
+    width: auto;
+    height: auto;
+    min-height: clamp(340px, 40vw, 540px);
+  }
+
+  .home-page .article-preview.lead-article > .preview-body {
+    flex: 1 1 0;
+    padding: 40px clamp(24px, 4vw, 64px);
+  }
+
+  .home-page .card-trio {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    padding-top: 1rem;
+  }
+
+  .home-page .article-preview.card-article {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .home-page .article-preview.card-article > .cover {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+  }
+
+  .home-page .home-split {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+
+  .home-page .sidebar {
+    padding-left: 20px;
+    border-left: 1px solid var(--border);
+  }
+}
+
+/* Makale bandı kapak rengindedir; tema ve kâğıt zemin kuralları bu renkleri ezmez. */
+:root .article-page .banner.cover-banner {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background-color: var(--cb);
+  color: var(--ct);
+}
+
+.article-page .banner.cover-banner > .container {
+  width: 100%;
+  min-width: 0;
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+}
+
+.article-page .banner > .cover {
+  position: relative;
+  order: -1;
+  height: 150px;
+  overflow: hidden;
+}
+
+.article-page .banner > .cover .art {
+  position: absolute;
+  inset: 0;
+}
+
+:root .article-page .banner.cover-banner .container * {
+  color: inherit;
+  background-color: transparent;
+}
+
+:root .article-page .banner.cover-banner .container img {
+  outline: 2px solid var(--ct);
+  outline-offset: -2px;
+}
+
+:root .article-page .banner.cover-banner .container span.tag-pill {
+  border: 1px solid currentColor;
+}
+
+:root .article-page .banner.cover-banner .container .btn {
+  border-color: currentColor;
+  opacity: 1;
+}
+
+:root .article-page .banner.cover-banner .container .btn:hover,
+:root .article-page .banner.cover-banner .container .btn:focus-visible,
+:root .article-page .banner.cover-banner .container .btn:active {
+  border-color: var(--ct);
+  background-color: var(--ct);
+  color: var(--cb);
+}
+
+:root .article-page .banner.cover-banner .container a:focus-visible,
+:root .article-page .banner.cover-banner .container .btn:focus-visible {
+  outline: 2px solid var(--ct);
+  outline-offset: 2px;
+}
+
+@media (min-width: 900px) {
+  :root .article-page .banner.cover-banner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  .article-page .banner > .cover {
+    order: 0;
+    height: auto;
+    min-height: 260px;
+  }
 }

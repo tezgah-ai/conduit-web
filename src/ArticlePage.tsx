@@ -17,6 +17,8 @@ import { AuthorMenu } from './AuthorMenu';
 import { avatarSrc } from './avatar';
 import { Comments } from './Comments';
 import { CopyLinkButton } from './CopyLinkButton';
+import { Cover } from './Cover';
+import { coverStyle } from './coverStyle';
 import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
 import { formatDate, formatSchedule, readingMinutes } from './format';
@@ -200,7 +202,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   return (
     <div className="article-page">
       <ReadingLine contentRef={contentRef} />
-      <div className="banner">
+      <div className="banner cover-banner" style={coverStyle(article.tagList[0])}>
         <div className="container">
           <h1>{article.title}</h1>
           <p className="article-description">{article.description}</p>
@@ -250,6 +252,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             )}
           </div>
         </div>
+        <Cover title={article.title} tag={article.tagList[0]} />
       </div>
       <div className="container page article-layout">
         <TableOfContents content={contentRef} body={article.body} />

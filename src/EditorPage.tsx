@@ -149,7 +149,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
 
   return (
     <div className="editor-page">
-      <Cover title={values.title} tag={values.tagList[0]} />
+      <Cover title={values.title} tag={values.tagList[0]} columns={18} rows={5} />
       <div className="container page">
         <div className="row">
           <div className="col-md-10 offset-md-1 col-xs-12">
