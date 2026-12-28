@@ -164,7 +164,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
             <form noValidate onSubmit={submit}>
               <fieldset className="form-group">
                 <input
-                  className="form-control form-control-lg"
+                  className="form-control"
                   name="title"
                   type="text"
                   placeholder="Makale başlığı"

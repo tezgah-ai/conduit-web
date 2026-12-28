@@ -113,7 +113,7 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
       <div className="container page">
         <div className="row">
           <div className="col-md-10 offset-md-1 col-xs-12">
-            <h1 className="text-xs-center">Ayarlarınız</h1>
+            <h1>Ayarlarınız</h1>
             <Section title="Profil" description="Makalelerinizde ve yorumlarınızda görünür.">
               {errors.length > 0 && (
                 <ul className="error-messages">
@@ -136,7 +136,7 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                 </fieldset>
                 <fieldset className="form-group">
                   <input
-                    className="form-control form-control-lg"
+                    className="form-control"
                     name="username"
                     type="text"
                     placeholder="Kullanıcı adı"
@@ -146,7 +146,7 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                 </fieldset>
                 <fieldset className="form-group">
                   <textarea
-                    className="form-control form-control-lg"
+                    className="form-control"
                     name="bio"
                     rows={8}
                     placeholder="Kısaca kendinizden bahsedin"
@@ -156,7 +156,7 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                 </fieldset>
                 <fieldset className="form-group">
                   <input
-                    className="form-control form-control-lg"
+                    className="form-control"
                     name="email"
                     type="text"
                     placeholder="E-posta"
@@ -166,7 +166,7 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                 </fieldset>
                 <fieldset className="form-group">
                   <input
-                    className="form-control form-control-lg"
+                    className="form-control"
                     name="password"
                     type="password"
                     placeholder="Yeni şifre"
@@ -235,7 +235,7 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
               <form noValidate onSubmit={deleteAccount}>
                 <fieldset className="form-group">
                   <input
-                    className="form-control form-control-lg"
+                    className="form-control"
                     name="currentPassword"
                     type="password"
                     placeholder="Mevcut şifre"
