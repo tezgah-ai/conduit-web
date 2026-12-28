@@ -586,6 +586,63 @@ export async function deleteArticle(token: string, slug: string): Promise<Delete
   }
 }
 
+// Silinmiş, henüz kalıcı olarak silinmemiş makale.
+export type DeletedArticle = {
+  slug: string;
+  title: string;
+  draft: boolean;
+  deletedAt: string;
+  purgeAt: string;
+};
+
+export type DeletedArticleList =
+  | { status: 'ok'; articles: DeletedArticle[] }
+  | { status: 'error'; message: string };
+
+const DELETED_PATH = '/api/user/deleted-articles';
+
+const deletedPath = (slug: string) => `${DELETED_PATH}/${encodeURIComponent(slug)}`;
+
+export async function fetchDeletedArticles(token: string): Promise<DeletedArticleList> {
+  try {
+    const response = await fetch(DELETED_PATH, readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (!Array.isArray(body?.articles)) throw new Error('invalid body');
+    return { status: 'ok', articles: body.articles };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export async function restoreArticle(token: string, slug: string): Promise<ArticleResult> {
+  try {
+    const response = await fetch(`${deletedPath(slug)}/restore`, {
+      method: 'POST',
+      headers: { Authorization: `Token ${token}` },
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    return { ok: true, article: readArticle(body) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Kalıcı silme: geri dönüşü yoktur.
+export async function purgeArticle(token: string, slug: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(deletedPath(slug), {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 export type Comment = {
   id: number;
   body: string;

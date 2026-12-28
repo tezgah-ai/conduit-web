@@ -21,7 +21,8 @@
  *       pull-xs-right, text-xs-center, empty-feed-message
  *
  * Editor: cover, art (p, q, h), publish-bar
- * Settings: settings-section
+ * Settings: settings-section, deleted-article, deleted-article-actions
+ * Home: undo-delete
  *
  * NOTE: empty-feed-message is a semantic hook used in templates but requires no
  * dedicated styles.
@@ -1937,6 +1938,39 @@ footer > .container {
   .settings-section {
     grid-template-columns: 240px minmax(0, 1fr);
   }
+}
+
+.deleted-article {
+  padding-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+
+.deleted-article h3 {
+  margin-bottom: 4px;
+  font-size: 1.125rem;
+}
+
+.deleted-article p {
+  color: var(--text-muted);
+}
+
+.deleted-article-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Silmenin ardından ana sayfanın üstündeki geri alma satırı. */
+.undo-delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: var(--surface-bg);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
 }
 
 /* ============================================================================
