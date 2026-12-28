@@ -301,10 +301,13 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
           {comment.hidden && <span className="tag-default tag-pill">Gizli</span>}
           {user && user.username === author.username
             ? comment.likesCount > 0 && (
-                <span className="comment-like-count">
-                  <HeartIcon filled={false} />
-                  <span className="visually-hidden">Beğeni sayısı:</span> {comment.likesCount}
-                </span>
+                <>
+                  {/* Ekran okuyucu için etiket; öğenin metni yalnızca sayıdır. */}
+                  <span className="visually-hidden">Beğeni sayısı:</span>
+                  <span className="comment-like-count">
+                    <HeartIcon filled={false} /> {comment.likesCount}
+                  </span>
+                </>
               )
             : // Oturum yüklenirken yorumun kullanıcıya ait olup olmadığı bilinmez.
               (user || signedOut) && (
