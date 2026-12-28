@@ -408,6 +408,80 @@ export async function saveProgress(slug: string, token: string, progress: number
   }
 }
 
+// Taslağın paylaşım linki; link yoksa `token` alanı `null`'dır.
+export type ShareLinkResult =
+  | { ok: true; token: string | null }
+  | { ok: false; errors: string[] };
+
+const shareLinkPath = (slug: string) => `${articlePath(slug)}/share-link`;
+
+export async function fetchShareLink(slug: string, token: string): Promise<ShareLinkResult> {
+  try {
+    const response = await fetch(shareLinkPath(slug), readInit(token));
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (body?.shareLink === null) return { ok: true, token: null };
+    return { ok: true, token: readShareToken(body) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export async function createShareLink(slug: string, token: string): Promise<ShareLinkResult> {
+  try {
+    const response = await fetch(shareLinkPath(slug), {
+      method: 'POST',
+      headers: { Authorization: `Token ${token}` },
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    return { ok: true, token: readShareToken(body) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export async function deleteShareLink(slug: string, token: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(shareLinkPath(slug), {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+function readShareToken(body: any): string {
+  if (typeof body?.shareLink?.token !== 'string') throw new Error('invalid body');
+  return body.shareLink.token;
+}
+
+// Paylaşım linkiyle okunan makale.
+export type SharedArticle = Pick<
+  Article,
+  'slug' | 'title' | 'description' | 'body' | 'tagList' | 'draft' | 'createdAt' | 'updatedAt'
+> & { author: Pick<Author, 'username' | 'image'> };
+
+export type SharedArticleLookup =
+  | { status: 'ok'; article: SharedArticle }
+  | { status: 'not-found' }
+  | { status: 'error'; message: string };
+
+// Oturum gerektirmez: token gönderilmez.
+export async function fetchSharedArticle(linkToken: string): Promise<SharedArticleLookup> {
+  try {
+    const response = await fetch(`/api/draft-links/${encodeURIComponent(linkToken)}`);
+    if (response.status === 404) return { status: 'not-found' };
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    return { status: 'ok', article: readArticle(await response.json()) };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
 // Yalnızca yazara açıktır; alınamazsa `null`.
 export async function fetchReadCount(slug: string, token: string): Promise<number | null> {
   try {
