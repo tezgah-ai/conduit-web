@@ -383,7 +383,7 @@ export function HomePage({ session }: { session: Session }) {
 
   return (
     <div className="home-page">
-<<<<<<< HEAD
+      <UndoDelete />
       <div className="container page home-top">
         {tag === undefined && <SearchBox q={query} />}
         <div className="feed-toggle">
@@ -418,69 +418,6 @@ export function HomePage({ session }: { session: Session }) {
               </li>
             )}
           </ul>
-=======
-      <UndoDelete />
-      <div className="banner">
-        <div className="container">
-          <h1 className="logo-font">conduit</h1>
-          <p>Bilginizi paylaşabileceğiniz bir yer.</p>
-        </div>
-      </div>
-      <div className="container page">
-        <div className="row">
-          <div className="col-md-9">
-            {tag === undefined && <SearchBox q={query} />}
-            <div className="feed-toggle">
-              <ul className="nav nav-pills outline-active">
-                {signedIn && (
-                  <li className="nav-item">
-                    <Link
-                      className={following ? 'nav-link active' : 'nav-link'}
-                      to={FOLLOWING_PATH}
-                    >
-                      Akışım
-                    </Link>
-                  </li>
-                )}
-                <li className="nav-item">
-                  <Link
-                    className={
-                      tag === undefined && !following && !popular ? 'nav-link active' : 'nav-link'
-                    }
-                    to="/"
-                  >
-                    Genel Akış
-                  </Link>
-                </li>
-                <li className="nav-item">
-                  <Link className={popular ? 'nav-link active' : 'nav-link'} to={POPULAR_PATH}>
-                    En Beğenilenler
-                  </Link>
-                </li>
-                {tag !== undefined && (
-                  <li className="nav-item">
-                    <Link className="nav-link active" to={tagPath(tag)}>
-                      {tag}
-                    </Link>
-                  </li>
-                )}
-              </ul>
-            </div>
-            {renderList()}
-          </div>
-          <div className="col-md-3">
-            <div className="sidebar">
-              <p>Popüler Etiketler</p>
-              <div className="tag-list">
-                {tags.map(({ name, count }) => (
-                  <Link className="tag-pill tag-default" to={tagPath(name)} key={name}>
-                    {count === undefined ? name : `${name} (${count})`}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
->>>>>>> origin/main
         </div>
       </div>
       {renderList()}

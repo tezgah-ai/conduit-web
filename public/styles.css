@@ -2973,6 +2973,7 @@ footer > .container {
   opacity: 1;
 }
 
+:root .article-page .banner.cover-banner .container .btn.btn-primary,
 :root .article-page .banner.cover-banner .container .btn:hover,
 :root .article-page .banner.cover-banner .container .btn:focus-visible,
 :root .article-page .banner.cover-banner .container .btn:active {
