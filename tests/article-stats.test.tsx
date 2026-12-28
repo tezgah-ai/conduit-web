@@ -404,3 +404,130 @@ test('[add-article-stats#2.4] a signed-out visitor sees no İstatistikler link o
 
   expect(statsLink()).toBeNull();
 });
+
+// --- 2.5: seri bölümündeki link ---
+
+const anna = { ...jake, username: 'anna', email: 'anna@anna.anna', token: 'anna.payload.signature' };
+
+// jake'in makalesini ve ona bağlı istekleri tanımlar. `series` null ise makale serisizdir.
+function withArticle(slug: string, series: string | null, draft = false) {
+  const article = {
+    slug,
+    title: `${slug} başlığı`,
+    description: 'Özet',
+    body: 'Metin',
+    tagList: ['dragons'],
+    createdAt: '2026-12-25T10:00:00.000Z',
+    updatedAt: '2026-12-25T10:00:00.000Z',
+    favorited: false,
+    favoritesCount: 0,
+    draft,
+    publishAt: null,
+    commentsClosed: false,
+    pinned: false,
+    readLater: false,
+    readingProgress: 0,
+    series,
+    author: { username: 'jake', bio: null, image: null, following: false },
+  };
+  on(`GET /api/articles/${slug}`, () => json(200, { article }));
+  on(`GET /api/articles/${slug}/comments`, () => json(200, { comments: [] }));
+  on(`GET /api/articles/${slug}/next`, () => json(200, { article: null }));
+  on(`GET /api/articles/${slug}/series`, () =>
+    json(200, {
+      series:
+        series === null
+          ? null
+          : {
+              name: series,
+              articles: [
+                { slug, title: article.title },
+                { slug: 'ikinci-bolum', title: 'İkinci bölüm' },
+              ],
+            },
+    }),
+  );
+  return article;
+}
+
+async function openArticle(article: { slug: string; title: string }) {
+  await openApp(`/article/${article.slug}`);
+  await screen.findByRole('heading', { level: 1, name: article.title }, { timeout: 3000 });
+}
+
+async function findSeriesSection() {
+  return waitFor(() => {
+    const section = document.querySelector<HTMLElement>('.article-series');
+    expect(section).not.toBeNull();
+    return section!;
+  });
+}
+
+async function openOwnSeriesArticle() {
+  signedIn();
+  await openArticle(withArticle('birinci-bolum', 'Go dersleri'));
+  const section = await findSeriesSection();
+  const link = await within(section).findByRole('link', { name: 'İstatistikler' });
+  return { section, link };
+}
+
+test('[add-article-stats#2.5] the owner gets an İstatistikler link to /stats below the list of the series', async () => {
+  const { section, link } = await openOwnSeriesArticle();
+  const list = section.querySelector('ol')!;
+
+  expect(link.getAttribute('href')).toBe('/stats');
+  expect(list.contains(link)).toBe(false);
+  expect(list.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.click(link);
+
+  await findTable();
+  expect(address).toBe('/stats');
+});
+
+test('[add-article-stats#2.5] the link in the series section is a text link, not a button', async () => {
+  const { link } = await openOwnSeriesArticle();
+
+  const styles = computedStyles(360);
+  expect(styles.background(link)[3]).toBe(0);
+  const borderless =
+    /^(none|hidden)$/.test(styles.value(link, 'border-top-style') ?? 'none') ||
+    styles.borderColor(link, 'top')[3] === 0;
+  expect(borderless).toBe(true);
+});
+
+test.each([
+  { name: 'a signed-out visitor', signIn: () => {} },
+  {
+    name: 'another signed-in user',
+    signIn: () => {
+      localStorage.setItem('jwtToken', anna.token);
+      on('GET /api/user', () => json(200, { user: anna }));
+    },
+  },
+])(
+  '[add-article-stats#2.5] $name sees the series section without an İstatistikler link',
+  async ({ signIn }) => {
+    signIn();
+
+    await openArticle(withArticle('birinci-bolum', 'Go dersleri'));
+    await findSeriesSection();
+    await settle();
+
+    expect(statsLink()).toBeNull();
+  },
+);
+
+test.each([
+  { name: 'an article without a series', series: null, draft: false },
+  { name: 'a draft in a series', series: 'Go dersleri', draft: true },
+])(
+  '[add-article-stats#2.5] the owner sees no İstatistikler link on $name',
+  async ({ series, draft }) => {
+    signedIn();
+
+    await openArticle(withArticle('tek-yazi', series, draft));
+    await settle();
+
+    expect(statsLink()).toBeNull();
+  },
+);
