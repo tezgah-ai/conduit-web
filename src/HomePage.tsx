@@ -16,6 +16,7 @@ import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
 import { SEARCH_MAX_LENGTH, SearchBox } from './SearchBox';
 import { storedToken, type Session } from './session';
+import { UndoDelete } from './UndoDelete';
 
 export const PAGE_SIZE = 20;
 const HOME_PAGE_SIZE = 50;
@@ -285,6 +286,7 @@ export function HomePage({ session }: { session: Session }) {
 
   return (
     <div className="home-page">
+      <UndoDelete />
       <div className="banner">
         <div className="container">
           <h1 className="logo-font">conduit</h1>

@@ -171,7 +171,8 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     setDeleting(true);
     const result = await deleteArticle(token, slug);
     if (result.ok) {
-      navigate('/');
+      // Ana sayfa bu bilgiyle geri alma satırını gösterir.
+      navigate('/', { state: { deletedSlug: slug } });
     } else {
       showActionErrors(result.errors);
       setDeleting(false);

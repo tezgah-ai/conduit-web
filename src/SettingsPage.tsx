@@ -1,6 +1,7 @@
 import { startTransition, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { deleteUser, fetchExport, putUser, type User } from './api';
+import { DeletedArticles } from './DeletedArticles';
 import { storedToken } from './session';
 
 type Props = {
@@ -191,6 +192,9 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
               >
                 Verilerimi İndir
               </button>
+            </Section>
+            <Section title="Silinen yazılar" description="Silinenler 30 gün saklanır.">
+              <DeletedArticles token={user.token} />
             </Section>
             <Section title="Oturum" description="Bu cihazdaki oturumu kapatır.">
               <button className="btn btn-outline-danger" type="button" onClick={logout}>
