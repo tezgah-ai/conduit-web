@@ -326,7 +326,7 @@ test('[translate-ui-to-turkish#1.5] the copy button reports the copy and names t
 
 test('[translate-ui-to-turkish#1.5] a missing article, the search box and the pinned label are in Turkish', async () => {
   await openApp('/article/no-such-article');
-  await pageContains('Makale bulunamadı');
+  await pageContains('Sayfa bulunamadı');
 
   withList([{ ...dragon, pinned: true }]);
   on('GET /api/profiles/jake', () =>
