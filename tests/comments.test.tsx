@@ -245,14 +245,14 @@ test('[add-comments#2.2] each comment shows the avatar of its author or the init
   expect(avatarLetter(avatar('resimsiz'))).toBe('J');
 });
 
-test('[add-comments#2.2] a comment is shown as plain text, without HTML or Markdown', async () => {
-  const body = '<img src="x" onerror="window.__xss = 1"> **kalın**';
+test('[add-comments#2.2] HTML and unsupported Markdown in a comment are shown as plain text', async () => {
+  const body = '<img src="x" onerror="window.__xss = 1"> ~~çizik~~ `kod`';
   withComments([comment(1, body, 'anna')]);
   await openArticle();
 
   await waitFor(() => expect(shownBodies()).toEqual([body]));
   const block = document.querySelector('.card:not(.comment-form) .card-block')!;
-  expect(block.querySelector('img, strong')).toBeNull();
+  expect(block.querySelector('img, del, s, code')).toBeNull();
   expect((window as unknown as { __xss?: number }).__xss).toBeUndefined();
 });
 
