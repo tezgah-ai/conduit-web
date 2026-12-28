@@ -83,6 +83,15 @@ function longhands(property: string, value: string): [string, string][] {
       [`padding-${second}`, end],
     ];
   }
+  if (property === 'list-style') {
+    // Konum ve görsel dışındaki sözcük işaret türüdür; yalnızca `none` yazılmışsa tür de `none`'dır.
+    const tokens = split(value.replace(/\s+/g, ' '), ' ').filter(
+      (token) => !/^(inside|outside)$|^url\(|gradient\(/i.test(token),
+    );
+    const kind =
+      tokens.find((token) => !/^none$/i.test(token)) ?? (tokens.length ? 'none' : 'disc');
+    return [['list-style-type', kind]];
+  }
   if (!['margin', 'padding', 'border-radius', 'gap'].includes(property)) return [];
   const [first = value, second = first, third = first, fourth = second] = split(
     split(value, '/')[0].replace(/\s+/g, ' '),
@@ -525,5 +534,7 @@ export function computedStyles(width = 1024, medium: Medium = 'screen') {
     displayed,
     // Öğeye bildirilen ham değer (var() çözülmüş); bildirilmemişse undefined.
     value: own,
+    // Cascade'i kazanan bildirim olduğu gibi (`inherit` dahil); hiç bildirim yoksa undefined.
+    declared: (element: Element, property: string) => cascaded(element).get(property),
   };
 }

@@ -1894,6 +1894,48 @@ footer > .container {
 }
 
 /* ============================================================================
+ * SERIES SUGGESTIONS
+ * ============================================================================ */
+
+/* Seri adı önerileri alanın altına, yapışık yayım çubuğunun üstündeki katmana açılır. */
+.editor-page .series-field {
+  position: relative;
+}
+
+.editor-page .series-suggestions {
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: 240px;
+  margin: 4px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  color: var(--text);
+  background-color: var(--surface-bg);
+  border: 1px solid var(--field);
+  border-radius: 0.625rem;
+}
+
+.editor-page .series-suggestions [role='option'] {
+  min-height: 44px;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.editor-page .series-suggestions [role='option']:hover {
+  background-color: var(--soft);
+}
+
+.editor-page .series-suggestions [role='option'][aria-selected='true'] {
+  color: var(--on-accent);
+  background-color: var(--brand);
+}
+
+/* ============================================================================
  * SETTINGS PAGE
  * ============================================================================ */
 
@@ -2352,6 +2394,29 @@ footer > .container {
   margin-right: auto;
 }
 
+/* Makalenin serisi: gövdenin üstünde. */
+.article-page .article-series {
+  margin-bottom: 1.5rem;
+  padding: 12px 16px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+}
+
+.article-page .article-series p {
+  margin-bottom: 0.25rem;
+}
+
+.article-page .article-series ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.5rem;
+  list-style: decimal;
+}
+
+.article-page .article-series [aria-current='page'] {
+  font-weight: 700;
+}
+
 .article-toc summary {
   display: flex;
   align-items: center;
@@ -2681,8 +2746,9 @@ footer > .container {
   background-color: #f0e8d4;
 }
 
-/* Marka yeşili kâğıt zeminde soluk kalır; sıradaki yazının bağlantıları koyu tonu kullanır. */
-:root[data-paper='on'][data-theme='light'] .next-article a {
+/* Marka yeşili kâğıt zeminde soluk kalır; sıradaki yazı ve seri bağlantıları koyu tonu kullanır. */
+:root[data-paper='on'][data-theme='light'] .next-article a,
+:root[data-paper='on'][data-theme='light'] .article-series a {
   color: var(--brand-dark);
 }
 

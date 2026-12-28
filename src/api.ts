@@ -132,6 +132,7 @@ const FIELD_NAMES = new Map([
   ['password', 'Şifre'],
   ['publishAt', 'Yayın zamanı'],
   ['tagList', 'Etiketler'],
+  ['series', 'Seri'],
   ['image', 'Profil resmi'],
   ['bio', 'Biyografi'],
   ['draft', 'Taslak durumu'],
@@ -202,6 +203,8 @@ export type Article = {
   readLater: boolean;
   // Oturumdaki kullanıcının okuduğu yüzde; kaydı olmayanda ve ziyaretçide 0.
   readingProgress: number;
+  // Serisiz makalede `null`.
+  series: string | null;
   author: Author;
 };
 
@@ -216,6 +219,14 @@ export type Author = {
 // `publishAt` gönderilmezse zamanlama değişmez; `null` zamanlamayı iptal eder.
 export type ArticleInput = Pick<Article, 'title' | 'description' | 'body' | 'tagList' | 'draft'> & {
   publishAt?: string | null;
+  // `series` gönderilmezse seri değişmez; boş ad makaleyi seriden çıkarır.
+  series?: string;
+};
+
+export type ArticleSeries = {
+  name: string;
+  // Yayımlanmış bölümler, eskiden yeniye.
+  articles: { slug: string; title: string }[];
 };
 
 export type ArticleLookup =
@@ -249,6 +260,33 @@ export async function fetchNextArticle(
       : null;
   } catch {
     return null;
+  }
+}
+
+// Makalenin serisi; serisizse ya da alınamazsa `null`.
+export async function fetchArticleSeries(
+  slug: string,
+  token: string | null,
+): Promise<ArticleSeries | null> {
+  try {
+    const response = await fetch(`${articlePath(slug)}/series`, readInit(token));
+    if (!response.ok) return null;
+    const series = (await response.json())?.series;
+    return typeof series?.name === 'string' && Array.isArray(series.articles) ? series : null;
+  } catch {
+    return null;
+  }
+}
+
+// Kullanıcının daha önce kullandığı seri adları; alınamazsa boş liste.
+export async function fetchSeriesNames(token: string): Promise<string[]> {
+  try {
+    const response = await fetch('/api/user/series', readInit(token));
+    if (!response.ok) return [];
+    const names = (await response.json())?.series;
+    return Array.isArray(names) ? names.filter((name) => typeof name === 'string') : [];
+  } catch {
+    return [];
   }
 }
 

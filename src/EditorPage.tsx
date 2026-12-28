@@ -10,6 +10,7 @@ import {
 } from './api';
 import { Cover } from './Cover';
 import { fromLocalInput, toLocalInput } from './format';
+import { SeriesField } from './SeriesField';
 import { storedToken } from './session';
 
 type Props = {
@@ -18,7 +19,7 @@ type Props = {
 };
 
 // `draft` formda düzenlenmez; hangi düğmeye basıldığı belirler. `publishAt` ayrı tutulur.
-type FormValues = Omit<ArticleInput, 'draft' | 'publishAt'>;
+type FormValues = Omit<ArticleInput, 'draft' | 'publishAt' | 'series'> & { series: string };
 
 type Action = 'publish' | 'draft' | 'schedule';
 
@@ -30,7 +31,7 @@ type FormProps = Props & {
   canSaveDraft: boolean;
 };
 
-const emptyArticle: FormValues = { title: '', description: '', body: '', tagList: [] };
+const emptyArticle: FormValues = { title: '', description: '', body: '', tagList: [], series: '' };
 
 // `/editor/:slug`: form yalnızca makale okunduktan sonra ve yalnızca yazara açılır.
 export function EditorPage({ user, slug }: Props) {
@@ -68,12 +69,12 @@ export function EditorPage({ user, slug }: Props) {
   if (article.slug !== slug) {
     return <Navigate to={`/editor/${encodeURIComponent(article.slug)}`} replace />;
   }
-  const { title, description, body, tagList, draft, publishAt } = article;
+  const { title, description, body, tagList, series, draft, publishAt } = article;
   return (
     <EditorForm
       user={user}
       slug={slug}
-      initial={{ title, description, body, tagList }}
+      initial={{ title, description, body, tagList, series: series ?? '' }}
       initialPublishAt={publishAt ? toLocalInput(publishAt) : ''}
       canSaveDraft={draft}
     />
@@ -119,7 +120,9 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
 
   // Dokunulmayan alan gönderilmez: kayıtlı zaman (saniyesiyle) korunur.
   function articleInput(action: Action): ArticleInput {
-    const input = { ...values, draft: action !== 'publish' };
+    const input: ArticleInput = { ...values, draft: action !== 'publish' };
+    // Yeni makalede boş seri adı gönderilmez; düzenlemede boş ad seriden çıkarır.
+    if (slug === undefined && !input.series) delete input.series;
     const untouched = publishAt === initialPublishAt;
     if (action === 'draft' && !untouched) {
       return { ...input, publishAt: publishAt ? fromLocalInput(publishAt) : null };
@@ -215,6 +218,11 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                   ))}
                 </div>
               </fieldset>
+              <SeriesField
+                value={values.series}
+                token={storedToken() ?? user.token}
+                onChange={(series) => setValues((current) => ({ ...current, series }))}
+              />
               {canSaveDraft && (
                 <fieldset className="form-group">
                   <input

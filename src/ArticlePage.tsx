@@ -26,6 +26,7 @@ import { formatDate, formatSchedule, readingMinutes } from './format';
 import { Markdown } from './Markdown';
 import { NotFound } from './NotFound';
 import { articleUrl } from './paths';
+import { ArticleSeriesSection } from './ArticleSeriesSection';
 import { ReadLaterButton } from './ReadLaterButton';
 import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
@@ -335,6 +336,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               ))}
             </ul>
           )}
+          {!article.draft && article.series && <ArticleSeriesSection slug={article.slug} />}
           <div className="row article-content" ref={contentRef}>
             <div className="col-md-12">
               <Markdown source={article.body} />
