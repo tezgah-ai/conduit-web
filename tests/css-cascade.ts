@@ -111,20 +111,28 @@ function borderLonghands(property: string, value: string): [string, string][] {
   ]);
 }
 
-function mediaMatches(query: string, width: number): boolean {
-  return split(query, ',').some((alternative) =>
-    alternative.split(/\band\b/i).every((part) => {
-      const text = part.trim().toLowerCase();
-      if (text === '' || text === 'screen' || text === 'all' || text === 'only screen') return true;
-      const match = /^\(\s*(min|max)-width\s*:\s*([\d.]+)(px|rem|em)\s*\)$/.exec(text);
-      if (!match) return false;
-      const limit = Number(match[2]) * (match[3] === 'px' ? 1 : 16);
-      return match[1] === 'min' ? width >= limit : width <= limit;
-    }),
-  );
+export type Medium = 'screen' | 'print';
+
+function mediaMatches(query: string, width: number, medium: Medium): boolean {
+  return split(query, ',').some((alternative) => {
+    const negated = /^\s*not\s+/i.test(alternative);
+    const matched = alternative
+      .replace(/^\s*(not|only)\s+/i, '')
+      .split(/\band\b/i)
+      .every((part) => {
+        const text = part.trim().toLowerCase();
+        if (text === '' || text === 'all') return true;
+        if (text === 'screen' || text === 'print') return text === medium;
+        const match = /^\(\s*(min|max)-width\s*:\s*([\d.]+)(px|rem|em)\s*\)$/.exec(text);
+        if (!match) return false;
+        const limit = Number(match[2]) * (match[3] === 'px' ? 1 : 16);
+        return match[1] === 'min' ? width >= limit : width <= limit;
+      });
+    return negated ? !matched : matched;
+  });
 }
 
-function parseRules(css: string, width: number): Rule[] {
+function parseRules(css: string, width: number, medium: Medium): Rule[] {
   const rules: Rule[] = [];
   const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
   let index = 0;
@@ -159,7 +167,9 @@ function parseRules(css: string, width: number): Rule[] {
         buffer = '';
         if (prelude.startsWith('@')) {
           const media = /^@media\s+([\s\S]+)$/i.exec(prelude);
-          const applies = media ? mediaMatches(media[1], width) : /^@(supports|layer)\b/i.test(prelude);
+          const applies = media
+            ? mediaMatches(media[1], width, medium)
+            : /^@(supports|layer)\b/i.test(prelude);
           let inner: Map<string, Declaration> | null = null;
           if (selectors.length) {
             inner = new Map();
@@ -320,12 +330,12 @@ export function contrast(first: Rgba, second: Rgba): number {
 export const rgb = ([r, g, b]: Rgba) => `rgb(${r}, ${g}, ${b})`;
 
 // DOM'un o anki hali için hesaplayıcı döner; DOM değişince yeniden çağrılmalıdır.
-export function computedStyles(width = 1024) {
+export function computedStyles(width = 1024, medium: Medium = 'screen') {
   const css = [
     readFileSync('public/styles.css', 'utf8'),
     ...Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? ''),
   ].join('\n');
-  const rules = parseRules(css, width);
+  const rules = parseRules(css, width, medium);
   const cache = new Map<Element, Map<string, string>>();
 
   function cascaded(element: Element): Map<string, string> {
