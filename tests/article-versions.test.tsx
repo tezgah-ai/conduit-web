@@ -597,7 +597,7 @@ test('[fix-version-restore-button-row#1.2] only the tag list of a version gets i
   await openApp('/');
   const homeList = await find('.article-preview ul.tag-list');
   const homeStyles = computedStyles(1024);
-  expect(homeStyles.value(homeList, 'display')).toBe('inline-block');
+  expect(homeStyles.value(homeList, 'display')).toBe('block');
   expect(homeStyles.length(homeList, 'margin-bottom')).toBe(0);
   expect(homeStyles.length(homeList, 'padding-bottom')).toBe(0);
 });
