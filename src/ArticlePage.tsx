@@ -28,6 +28,7 @@ import { ReadingSettings } from './ReadingSettings';
 import { readerId } from './readerId';
 import { storedToken } from './session';
 import { TableOfContents } from './TableOfContents';
+import { useReportProgress, useResume } from './useReadingProgress';
 
 type Props = {
   slug: string;
@@ -83,6 +84,10 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   useEffect(() => {
     if (readSlug !== null) reportRead(readSlug, storedToken(), readerId());
   }, [readSlug]);
+
+  const savedProgress = published?.readingProgress ?? 0;
+  useReportProgress(contentRef, user ? readSlug : null, savedProgress);
+  const resume = useResume(contentRef, readSlug, savedProgress);
 
   const [next, setNext] = useState<ArticlePreview | null>(null);
 
@@ -201,8 +206,19 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   return (
     <div className="article-page">
       <ReadingLine contentRef={contentRef} />
-      <div className="banner">
+      <div className="banner" style={{ position: 'relative' }}>
         <div className="container">
+          {/* Akışın dışındadır: kaldırılınca okunan metin yerinden oynamaz. */}
+          {resume && (
+            <button
+              className="btn btn-sm btn-primary"
+              type="button"
+              style={{ position: 'absolute', top: '0.1rem' }}
+              onClick={resume}
+            >
+              Kaldığın yerden devam et
+            </button>
+          )}
           <h1>{article.title}</h1>
           <p className="article-description">{article.description}</p>
           {article.draft && <span className="tag-default tag-pill">Taslak</span>}

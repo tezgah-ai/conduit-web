@@ -195,6 +195,8 @@ export type Article = {
   pinned: boolean;
   // Oturumdaki kullanıcının okuma listesindeki makalede true.
   readLater: boolean;
+  // Oturumdaki kullanıcının okuduğu yüzde; kaydı olmayanda ve ziyaretçide 0.
+  readingProgress: number;
   author: Author;
 };
 
@@ -282,6 +284,20 @@ export async function reportRead(
     });
   } catch {
     // Okuma sayılmaz; okuyucuya gösterilecek bir şey yoktur.
+  }
+}
+
+// Okuma ilerlemesini bildirir. Hata yok sayılır; `keepalive` sekme kapanırken isteği sürdürür.
+export async function saveProgress(slug: string, token: string, progress: number): Promise<void> {
+  try {
+    await fetch(`${articlePath(slug)}/progress`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ progress }),
+      keepalive: true,
+    });
+  } catch {
+    // İlerleme kaydedilmez; okuyucuya gösterilecek bir şey yoktur.
   }
 }
 
