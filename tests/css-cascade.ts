@@ -59,17 +59,28 @@ function addDeclaration(target: Map<string, Declaration>, text: string) {
   }
 }
 
+const SIDES = ['top', 'right', 'bottom', 'left'];
+export type Side = 'top' | 'right' | 'bottom' | 'left';
+
 // Kısayolu tarayıcı gibi uzun adlarına açar; böylece sonradan gelen kısayol ya da uzun ad kazanır.
 function longhands(property: string, value: string): [string, string][] {
-  if (['border', 'border-top', 'border-bottom'].includes(property)) {
+  if (['border', ...SIDES.map((side) => `border-${side}`)].includes(property)) {
     return borderLonghands(property, value);
   }
-  if (property === 'border-color' || property === 'border-width') {
-    const [top = value, , bottom = top] = split(value.replace(/\s+/g, ' '), ' ');
+  if (['border-color', 'border-width', 'border-style'].includes(property)) {
+    const [top = value, right = top, bottom = top, left = right] = split(
+      value.replace(/\s+/g, ' '),
+      ' ',
+    );
     const part = property.slice('border-'.length);
+    return [top, right, bottom, left].map((item, index) => [`border-${SIDES[index]}-${part}`, item]);
+  }
+  if (property === 'padding-block' || property === 'padding-inline') {
+    const [start = value, end = start] = split(value.replace(/\s+/g, ' '), ' ');
+    const [first, second] = property === 'padding-block' ? ['top', 'bottom'] : ['left', 'right'];
     return [
-      [`border-top-${part}`, top],
-      [`border-bottom-${part}`, bottom],
+      [`padding-${first}`, start],
+      [`padding-${second}`, end],
     ];
   }
   if (!['margin', 'padding', 'border-radius', 'gap'].includes(property)) return [];
@@ -90,7 +101,7 @@ function longhands(property: string, value: string): [string, string][] {
   return [first, second, third, fourth].map((part, index) => [names[index], part]);
 }
 
-// `border`, `border-top` ve `border-bottom` kısayolunun üst ve alt çizgiye verdiği renk ve kalınlık.
+// `border` ve `border-<kenar>` kısayolunun kenarlara verdiği renk, kalınlık ve çizgi stili.
 function borderLonghands(property: string, value: string): [string, string][] {
   const style = /^(none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i;
   const width = /^(-?[\d.]+(px|rem|em)?|thin|medium|thick|calc\(.*\))$/i;
@@ -104,10 +115,12 @@ function borderLonghands(property: string, value: string): [string, string][] {
     : tokens.some((token) => /^none$/i.test(token))
       ? '0'
       : (tokens.find((token) => width.test(token)) ?? 'medium');
-  const sides = property === 'border' ? ['top', 'bottom'] : [property.slice('border-'.length)];
+  const line = keyword ? value : (tokens.find((token) => style.test(token)) ?? 'none');
+  const sides = property === 'border' ? SIDES : [property.slice('border-'.length)];
   return sides.flatMap((side): [string, string][] => [
     [`border-${side}-color`, color],
     [`border-${side}-width`, size],
+    [`border-${side}-style`, line],
   ]);
 }
 
@@ -470,8 +483,8 @@ export function computedStyles(width = 1024, medium: Medium = 'screen') {
     return element.parentElement ? color(element.parentElement) : [0, 0, 0, 1];
   }
 
-  // Üst ya da alt çizginin rengi; bildirilmemişse ya da `currentcolor` ise yazı rengidir.
-  function borderColor(element: Element, side: 'top' | 'bottom'): Rgba {
+  // Kenar çizgisinin rengi; bildirilmemişse ya da `currentcolor` ise yazı rengidir.
+  function borderColor(element: Element, side: Side): Rgba {
     const value = own(element, `border-${side}-color`);
     return (value && parseColor(value)) || color(element);
   }

@@ -397,9 +397,9 @@ test.each([
       const paragraph = document.querySelector('.article-content p')!;
       expect(styles.fontSize(paragraph), `${width}`).toBeCloseTo(base + step, 1);
       expect(styles.lineHeight(paragraph), `${width}`).toBeCloseTo((base + step) * 1.62, 1);
-      // Liste ve başlık bugünkü boyutlarında kalır; kademe üstlerine eklenir.
+      // Liste paragrafla aynı boydadır; başlık bugünkü boyutunda kalır ve kademe üstüne eklenir.
       const item = document.querySelector('.article-content li')!;
-      expect(styles.fontSize(item), `${width}`).toBeCloseTo(16 + step, 1);
+      expect(styles.fontSize(item), `${width}`).toBeCloseTo(base + step, 1);
       const heading = document.querySelector('.article-content h2')!;
       expect(styles.fontSize(heading), `${width}`).toBeCloseTo(32 + step, 1);
     }
