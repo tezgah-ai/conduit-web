@@ -37,6 +37,8 @@ type VersionState =
   | { status: 'ok'; version: string }
   | { status: 'error' };
 
+const DraftPage = lazy(async () => ({ default: (await import('./DraftPage')).DraftPage }));
+
 // `key` slug'a bağlıdır: adres değişince sayfanın formu ve verisi sıfırlanır.
 function EditorRoute({ session }: { session: Session }) {
   const { slug } = useParams();
@@ -56,6 +58,15 @@ function ArticleRoute({ session }: { session: Session }) {
   return (
     <PageLoading key="article">
       <LoadableArticlePage key={slug} slug={slug} user={user} signedOut={signedOut} />
+    </PageLoading>
+  );
+}
+
+function DraftRoute() {
+  const token = useParams().token!;
+  return (
+    <PageLoading key="draft">
+      <DraftPage key={token} token={token} />
     </PageLoading>
   );
 }
@@ -198,6 +209,7 @@ export function App() {
           <Route path="/editor" element={<EditorRoute session={session} />} />
           <Route path="/editor/:slug" element={<EditorRoute session={session} />} />
           <Route path="/article/:slug" element={<ArticleRoute session={session} />} />
+          <Route path="/draft/:token" element={<DraftRoute />} />
           <Route
             path="/profile/:username"
             element={<ProfileRoute session={session} tab="authored" />}
