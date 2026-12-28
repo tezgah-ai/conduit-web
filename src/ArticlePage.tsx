@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router';
 import {
   deleteArticle,
@@ -18,6 +18,7 @@ import { avatarSrc } from './avatar';
 import { Comments } from './Comments';
 import { CopyLinkButton } from './CopyLinkButton';
 import { Cover } from './Cover';
+import { CoversHidden } from './coversHidden';
 import { coverStyle } from './coverStyle';
 import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
@@ -43,6 +44,7 @@ type Popup = 'settings' | 'menu';
 export function ArticlePage({ slug, user, signedOut }: Props) {
   const navigate = useNavigate();
   const navigationType = useNavigationType();
+  const hideCovers = useContext(CoversHidden);
   // Sıradaki yazı bağlantısıyla gelindiyse ayrılınan makale; geçmiş kaydında saklanır.
   const { state } = useLocation();
   const previous: string | null = typeof state?.previous === 'string' ? state.previous : null;
@@ -209,7 +211,10 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   return (
     <div className="article-page">
       <ReadingLine contentRef={contentRef} />
-      <div className="banner cover-banner" style={coverStyle(article.tagList[0])}>
+      <div
+        className={hideCovers ? 'banner' : 'banner cover-banner'}
+        style={hideCovers ? undefined : coverStyle(article.tagList[0])}
+      >
         <div className="container" style={{ position: 'relative' }}>
           {/* Akışın dışındadır: kaldırılınca okunan metin yerinden oynamaz. */}
           {resume && (
@@ -270,7 +275,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             )}
           </div>
         </div>
-        <Cover title={article.title} tag={article.tagList[0]} />
+        {!hideCovers && <Cover title={article.title} tag={article.tagList[0]} />}
       </div>
       <div className="container page article-layout">
         <TableOfContents content={contentRef} body={article.body} />

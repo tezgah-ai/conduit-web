@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import {
   fetchArticles,
@@ -13,6 +13,7 @@ import {
 import { prefetchArticlePage } from './articlePageLoader';
 import { avatarSrc } from './avatar';
 import { Cover } from './Cover';
+import { CoversHidden } from './coversHidden';
 import { coverStyle } from './coverStyle';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
@@ -51,6 +52,9 @@ function ArticleCard(props: CardProps) {
   const [errors, setErrors] = useState<string[]>([]);
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
+  const hideCovers = useContext(CoversHidden);
+  // Kapaklar gizliyken manşet kapak rengi almaz ve sayfa içeriğiyle aynı hizada durur.
+  const leadClass = hideCovers ? 'lead-article container' : 'lead-article cover-lead';
 
   const meta = (
     <div className="article-meta">
@@ -77,10 +81,14 @@ function ArticleCard(props: CardProps) {
 
   return (
     <div
-      className={variant ? `article-preview ${variant}-article` : 'article-preview'}
-      style={variant === 'lead' ? coverStyle(article.tagList[0]) : undefined}
+      className={
+        variant
+          ? `article-preview ${variant === 'lead' ? leadClass : 'card-article'}`
+          : 'article-preview'
+      }
+      style={variant === 'lead' && !hideCovers ? coverStyle(article.tagList[0]) : undefined}
     >
-      <Cover title={article.title} tag={article.tagList[0]} />
+      {!hideCovers && <Cover title={article.title} tag={article.tagList[0]} />}
       <div className="preview-body">
         {!authorBelow && meta}
         {errors.length > 0 && (
