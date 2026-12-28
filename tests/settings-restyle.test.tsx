@@ -11,7 +11,7 @@ const jake = {
   token: 'header.payload.signature',
 };
 
-const SECTIONS = ['Profil', 'Verileriniz', 'Oturum', 'Hesabı sil'];
+const SECTIONS = ['Profil', 'Verileriniz', 'Silinen yazılar', 'Oturum', 'Hesabı sil'];
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -35,6 +35,7 @@ beforeEach(() => {
     'GET /api/version': () => json(200, { version: '0.1.0' }),
     'GET /api/user': () => json(200, { user: jake }),
     'PUT /api/user': () => json(200, { user: jake }),
+    'GET /api/user/deleted-articles': () => json(200, { articles: [], articlesCount: 0 }),
   };
   localStorage.clear();
   localStorage.setItem('jwtToken', jake.token);
@@ -87,9 +88,9 @@ const elementWithText = (text: string) =>
 
 const errorList = () => document.querySelector('.settings-page ul.error-messages');
 
-// 1.4: dört bölüm
+// 1.4: bölümler (add-article-trash ile beş)
 
-test('[restyle-editor-and-settings#1.4] the page has four sections with their descriptions', async () => {
+test('[restyle-editor-and-settings#1.4] the page has five sections with their descriptions', async () => {
   await openSettings();
 
   expect(headings().map((heading) => heading.textContent?.trim())).toEqual(SECTIONS);
