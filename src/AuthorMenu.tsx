@@ -132,7 +132,7 @@ function DeleteDialog({ deleting, onConfirm, onCancel }: DialogProps) {
       onClose={onCancel}
     >
       <h2 id="delete-dialog-title">Makale silinsin mi?</h2>
-      <p>Makale ve yorumları kalıcı olarak silinir.</p>
+      <p>Yazı 30 gün saklanır, bu sürede geri alabilirsiniz.</p>
       <div className="article-dialog-actions">
         <button
           className="btn btn-outline-danger"

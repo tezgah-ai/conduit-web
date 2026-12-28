@@ -141,6 +141,7 @@ beforeEach(() => {
   downloads = [];
   objects = new Map();
   on('GET /api/version', () => json(200, { version: '0.1.0' }));
+  on('GET /api/user/deleted-articles', () => json(200, { articles: [], articlesCount: 0 }));
   on('GET /api/notifications', () =>
     json(200, { notifications: [], notificationsCount: 0, unreadCount: 0 }),
   );
