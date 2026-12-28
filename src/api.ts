@@ -269,6 +269,8 @@ export type ArticleStat = {
   readCount: number;
   favoritesCount: number;
   commentsCount: number;
+  // Yazının serisinin takipçi sayısı; serisiz yazıda `null`.
+  seriesFollowersCount: number | null;
 };
 
 export type ArticleStatsResult =
@@ -300,6 +302,43 @@ export async function fetchArticleSeries(
     return typeof series?.name === 'string' && Array.isArray(series.articles) ? series : null;
   } catch {
     return null;
+  }
+}
+
+export type SeriesFollowResult =
+  | { ok: true; following: boolean }
+  | { ok: false; errors: string[] };
+
+// Oturum sahibi yazının serisini takip ediyor mu.
+export function fetchSeriesFollow(slug: string, token: string): Promise<SeriesFollowResult> {
+  return sendSeriesFollow('GET', slug, token);
+}
+
+// `following` true ise seriyi takip eder, false ise takibi bırakır.
+export function setSeriesFollow(
+  token: string,
+  slug: string,
+  following: boolean,
+): Promise<SeriesFollowResult> {
+  return sendSeriesFollow(following ? 'POST' : 'DELETE', slug, token);
+}
+
+async function sendSeriesFollow(
+  method: 'GET' | 'POST' | 'DELETE',
+  slug: string,
+  token: string,
+): Promise<SeriesFollowResult> {
+  try {
+    const response = await fetch(`${articlePath(slug)}/series/follow`, {
+      method,
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    const following = (await response.json())?.series?.following;
+    if (typeof following !== 'boolean') return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, following };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
   }
 }
 

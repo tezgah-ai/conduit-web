@@ -2,10 +2,20 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { fetchArticleSeries, type ArticleSeries } from './api';
 import { STATS_PATH } from './paths';
+import { SeriesFollow } from './SeriesFollow';
 import { storedToken } from './session';
 
+type Props = {
+  slug: string;
+  own: boolean;
+  // Takip butonu ziyaretçiye ve yazar olmayan kullanıcıya gösterilir.
+  reader: boolean;
+  signedOut: boolean;
+  onErrors: (errors: string[]) => void;
+};
+
 // Seri bölümü sayfanın zorunlu parçası değildir: seri alınamazsa hiçbir şey çizilmez.
-export function ArticleSeriesSection({ slug, own }: { slug: string; own: boolean }) {
+export function ArticleSeriesSection({ slug, own, reader, signedOut, onErrors }: Props) {
   const [loaded, setLoaded] = useState<{ slug: string; series: ArticleSeries | null } | null>(null);
 
   useEffect(() => {
@@ -32,6 +42,9 @@ export function ArticleSeriesSection({ slug, own }: { slug: string; own: boolean
       <p>
         Serinin {index + 1}. yazısı (toplam {series.articles.length} yazı)
       </p>
+      {reader && (
+        <SeriesFollow key={slug} slug={slug} signedOut={signedOut} onErrors={onErrors} />
+      )}
       <ol>
         {series.articles.map((part) => (
           <li key={part.slug}>
