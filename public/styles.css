@@ -1741,9 +1741,27 @@ footer > .container {
   font-weight: 700;
 }
 
+/* Dar telefonda üç sekme tek satıra sığar. */
+@media (max-width: 543.98px) {
+  .profile-page .articles-toggle .nav-pills.outline-active .nav-link {
+    padding: 0 0.625rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+}
+
 /* ============================================================================
  * PROFILE & READING LIST ROWS, NOTIFICATIONS
  * ============================================================================ */
+
+/* Okuma ilerlemesi kartın tarihi gibi görünür ve yazar satırının altında durur. */
+.reading-progress {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 300;
+}
 
 /* Sütun dolgusuyla birlikte satırlar en çok 800 px olur. */
 .row > .list-column {
