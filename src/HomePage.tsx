@@ -4,6 +4,7 @@ import {
   fetchArticles,
   fetchDrafts,
   fetchFeed,
+  fetchFollowedTags,
   fetchReadLater,
   fetchTags,
   type ArticleList,
@@ -19,6 +20,7 @@ import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
 import { SEARCH_MAX_LENGTH, SearchBox } from './SearchBox';
 import { storedToken, type Session } from './session';
+import { TagFollow } from './TagFollow';
 import { UndoDelete } from './UndoDelete';
 
 export const PAGE_SIZE = 20;
@@ -45,10 +47,12 @@ type CardProps = {
   authorBelow?: boolean;
   // Dergi yerleşimindeki yeri; verilmezse liste satırıdır.
   variant?: 'lead' | 'card';
+  // Verilirse makalenin listede hangi takip edilen etiket yüzünden bulunduğu yazılır.
+  reasonTag?: string;
 };
 
 function ArticleCard(props: CardProps) {
-  const { article, onFavorite, showPinned, showProgress, authorBelow, variant } = props;
+  const { article, onFavorite, showPinned, showProgress, authorBelow, variant, reasonTag } = props;
   const [errors, setErrors] = useState<string[]>([]);
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
@@ -98,6 +102,7 @@ function ArticleCard(props: CardProps) {
             ))}
           </ul>
         )}
+        {reasonTag !== undefined && <div className="feed-reason">{`${reasonTag} etiketinden`}</div>}
         {showPinned && article.pinned && <span className="tag-default tag-pill">Sabitlendi</span>}
         <Link to={`/article/${encodeURIComponent(article.slug)}`} className="preview-link">
           <h1>{article.title}</h1>
@@ -190,6 +195,8 @@ type FeedProps = {
   magazine?: boolean;
   // Verilirse ana sayfa yerleşimi kullanılır ve satırların yanında gösterilir.
   aside?: ReactNode;
+  // Kişisel akışta takip edilen etiketler; takip edilmeyen yazarın kartındaki not bunlardan çıkar.
+  followedTags?: string[];
 };
 
 // `key` süzgece ve sayfaya bağlıdır: adres değişince eski liste gösterilmez.
@@ -211,6 +218,7 @@ export function Feed({
   authorBelow,
   magazine,
   aside,
+  followedTags,
 }: FeedProps) {
   const [list, setList] = useState<ArticleList | { status: 'loading' }>({ status: 'loading' });
 
@@ -288,6 +296,11 @@ export function Feed({
       showProgress={readLater}
       authorBelow={authorBelow}
       variant={variant}
+      reasonTag={
+        article.author.following
+          ? undefined
+          : article.tagList.find((name) => followedTags?.includes(name))
+      }
       key={article.slug}
     />
   );
@@ -338,6 +351,21 @@ export function HomePage({ session }: { session: Session }) {
       : tag === undefined
         ? homePath
         : tagPath(tag);
+
+  // Takip edilen etiketler yalnızca kişisel akışta istenir; alınamazsa liste ve notlar çizilmez.
+  const [followedTags, setFollowedTags] = useState<string[]>([]);
+  useEffect(() => {
+    const token = storedToken();
+    if (!following || !token) return;
+    let active = true;
+    fetchFollowedTags(token).then((result) => {
+      if (active && result.ok) setFollowedTags(result.tags);
+    });
+    return () => {
+      active = false;
+      setFollowedTags([]);
+    };
+  }, [following]);
 
   // Dar ekranda sekme satırı kayar: seçili sekme, sayfa kaydırılmadan satırın içine getirilir.
   const tabs = useRef<HTMLUListElement>(null);
@@ -390,6 +418,7 @@ export function HomePage({ session }: { session: Session }) {
         onSettled={prefetchArticlePage}
         magazine={tag === undefined && q === undefined && page === 1}
         aside={sidebar}
+        followedTags={following ? followedTags : undefined}
       />
     );
   }
@@ -442,6 +471,25 @@ export function HomePage({ session }: { session: Session }) {
             )}
           </ul>
         </div>
+        {tag !== undefined && (
+          // `key`: etiket ya da oturum değişince önceki takip durumu taşınmaz.
+          <TagFollow
+            key={JSON.stringify([tag, session.status === 'unauthenticated'])}
+            tag={tag}
+            signedOut={session.status === 'unauthenticated'}
+          />
+        )}
+        {following && followedTags.length > 0 && (
+          <ul className="followed-tags">
+            {followedTags.map((name) => (
+              <li key={name}>
+                <Link className="tag-pill tag-default" to={tagPath(name)}>
+                  {name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       {renderList()}
     </div>
