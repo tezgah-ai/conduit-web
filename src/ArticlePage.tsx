@@ -336,7 +336,9 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               ))}
             </ul>
           )}
-          {!article.draft && article.series && <ArticleSeriesSection slug={article.slug} />}
+          {!article.draft && article.series && (
+            <ArticleSeriesSection slug={article.slug} own={isOwner} />
+          )}
           <div className="row article-content" ref={contentRef}>
             <div className="col-md-12">
               <Markdown source={article.body} />

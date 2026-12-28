@@ -263,6 +263,31 @@ export async function fetchNextArticle(
   }
 }
 
+export type ArticleStat = {
+  slug: string;
+  title: string;
+  readCount: number;
+  favoritesCount: number;
+  commentsCount: number;
+};
+
+export type ArticleStatsResult =
+  | { status: 'ok'; articles: ArticleStat[] }
+  | { status: 'error'; message: string };
+
+// Oturum sahibinin yayımlanmış yazılarının sayıları; sıra API'nindir.
+export async function fetchArticleStats(token: string | null): Promise<ArticleStatsResult> {
+  try {
+    const response = await fetch('/api/user/article-stats', readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const articles = (await response.json())?.articles;
+    if (!Array.isArray(articles)) return { status: 'error', message: REQUEST_FAILED };
+    return { status: 'ok', articles };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
 // Makalenin serisi; serisizse ya da alınamazsa `null`.
 export async function fetchArticleSeries(
   slug: string,
