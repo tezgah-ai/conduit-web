@@ -410,6 +410,8 @@ const hugeTable = (columns: number, rows: number) =>
 test.each([
   ['one 200 x 5000 table', [hugeTable(200, 5000)]],
   ['twenty 200 x 330 tables', Array<string>(20).fill(hugeTable(200, 330))],
+  // Yaklaşık 200 KB, 6,5 milyondan çok hücre: sınır ayrıştırmadan sonra uygulanırsa yetişmez.
+  ['a hundred 256 x 256 tables', Array<string>(100).fill(hugeTable(256, 256))],
 ])(
   '[add-article-tables#1.6] %s is rendered quickly with a bounded number of cells',
   (_name, blocks) => {
