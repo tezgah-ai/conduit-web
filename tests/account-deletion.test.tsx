@@ -2,6 +2,7 @@
 // localStorage ve window.__conduit_debug__ üzerinden erişir.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { shownText } from './shown-text';
 
 type ConduitDebug = {
   getAuthState(): 'authenticated' | 'unauthenticated' | 'unavailable' | 'loading';
@@ -92,7 +93,7 @@ const debug = () => (window as unknown as { __conduit_debug__: ConduitDebug })._
 const address = () => screen.getByTestId('location').textContent;
 
 const navTexts = () =>
-  Array.from(document.querySelectorAll('nav.navbar a')).map((link) => link.textContent?.trim());
+  Array.from(document.querySelectorAll('nav.navbar a'), (link) => shownText(link));
 
 const errorMessages = () =>
   Array.from(document.querySelectorAll('ul.error-messages li')).map((li) => li.textContent?.trim());

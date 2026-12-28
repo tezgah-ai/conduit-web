@@ -228,9 +228,12 @@ test('[add-reading-line#1.2] there is no line while the article is loading', asy
 
 // 1.3: görünüm
 
-test.each(['light', 'dark'])(
+test.each([
+  ['light', 'rgb(13, 92, 58)'],
+  ['dark', 'rgb(127, 220, 169)'],
+])(
   '[add-reading-line#1.3] the line is fixed on top, 3px, brand coloured and click-through (%s)',
-  async (theme) => {
+  async (theme, brand) => {
     await openArticle();
     await expectValue(0);
     document.documentElement.setAttribute('data-theme', theme);
@@ -245,7 +248,7 @@ test.each(['light', 'dark'])(
     expect(styles.value(element, 'height')).toBe('3px');
     expect(styles.value(element, 'pointer-events')).toBe('none');
     expect(styles.background(element)[3]).toBe(0);
-    expect(rgb(styles.background(fill))).toBe('rgb(51, 170, 68)');
+    expect(rgb(styles.background(fill))).toBe(brand);
     expect(styles.background(fill)[3]).toBe(1);
     expect(styles.displayed(fill)).toBe(true);
   },
