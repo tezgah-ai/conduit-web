@@ -324,6 +324,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                 onLockComments={() =>
                   lockComments(storedToken() ?? user.token, !article.commentsClosed)
                 }
+                onVersions={() => navigate(`/article/${encodeURIComponent(article.slug)}/versions`)}
                 onDelete={() => remove(storedToken() ?? user.token)}
               />
             )}

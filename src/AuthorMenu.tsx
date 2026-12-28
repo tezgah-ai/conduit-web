@@ -13,6 +13,7 @@ type Props = {
   deleting: boolean;
   onPin: () => void;
   onLockComments: () => void;
+  onVersions: () => void;
   // Başarılıysa sayfa değişir; başarısızsa pencere kapanır.
   onDelete: () => Promise<void>;
 };
@@ -87,6 +88,9 @@ export function AuthorMenu(props: Props) {
               </button>
             </>
           )}
+          <button type="button" onClick={() => choose(props.onVersions)}>
+            Eski Sürümler
+          </button>
           <button
             className="article-menu-danger"
             type="button"
