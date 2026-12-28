@@ -2696,7 +2696,6 @@ footer > .container {
 }
 
 /* ============================================================================
-<<<<<<< HEAD
  * ARTICLE COVERS & MAGAZINE HOME
  * ============================================================================ */
 
@@ -2964,7 +2963,10 @@ footer > .container {
     order: 0;
     height: auto;
     min-height: 260px;
-=======
+  }
+}
+
+/* ============================================================================
  * PRINT: makale sayfasından yalnızca başlık, yazar, gövde ve adres basılır
  * ============================================================================ */
 
@@ -2977,6 +2979,7 @@ footer > .container {
   body:has(.article-page) .navbar,
   .article-page ~ footer,
   .article-page > :not(.banner, .article-layout),
+  .article-page .banner > .cover,
   .article-page .banner > .container > :not(h1, .article-meta),
   .article-page .banner .article-meta > :not(.info),
   .article-page .banner .article-meta .info > :not(.author),
@@ -3007,7 +3010,9 @@ footer > .container {
     background-color: #fff !important;
   }
 
+  /* Kapak basılmaz; bant geniş kâğıtta da iki kolona bölünmez. */
   .article-page .banner {
+    display: block !important;
     border: 0 !important;
   }
 
@@ -3021,6 +3026,5 @@ footer > .container {
     overflow: visible;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
->>>>>>> origin/main
   }
 }
