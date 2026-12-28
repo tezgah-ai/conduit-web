@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import {
   fetchArticles,
@@ -339,6 +339,21 @@ export function HomePage({ session }: { session: Session }) {
         ? homePath
         : tagPath(tag);
 
+  // Dar ekranda sekme satırı kayar: seçili sekme, sayfa kaydırılmadan satırın içine getirilir.
+  const tabs = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    const row = tabs.current!;
+    const selected = row.querySelector('.active');
+    if (!selected) return;
+    const view = row.getBoundingClientRect();
+    const tab = selected.getBoundingClientRect();
+    if (tab.left < view.left) row.scrollLeft += tab.left - view.left;
+    // Satırdan geniş sekmenin başı görünür kalır.
+    else if (tab.right > view.right) {
+      row.scrollLeft += Math.min(tab.left - view.left, tab.right - view.right);
+    }
+  }, [tag, following, popular, signedIn]);
+
   const sidebar = (
     <div className="sidebar">
       <p>Popüler Etiketler</p>
@@ -395,7 +410,7 @@ export function HomePage({ session }: { session: Session }) {
       <div className="container page home-top">
         {tag === undefined && <SearchBox q={query} />}
         <div className="feed-toggle">
-          <ul className="nav nav-pills outline-active">
+          <ul className="nav nav-pills outline-active" ref={tabs}>
             {signedIn && (
               <li className="nav-item">
                 <Link className={following ? 'nav-link active' : 'nav-link'} to={FOLLOWING_PATH}>
