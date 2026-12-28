@@ -63,7 +63,6 @@ function ArticleRoute({ session }: { session: Session }) {
   );
 }
 
-<<<<<<< HEAD
 function VersionsRoute({ session }: { session: Session }) {
   const slug = useParams().slug!;
   if (session.status === 'unauthenticated') return <Navigate to="/login" replace />;
@@ -72,13 +71,15 @@ function VersionsRoute({ session }: { session: Session }) {
   return (
     <PageLoading key="versions">
       <VersionsPage key={slug} slug={slug} user={session.user} />
-=======
+    </PageLoading>
+  );
+}
+
 function DraftRoute() {
   const token = useParams().token!;
   return (
     <PageLoading key="draft">
       <DraftPage key={token} token={token} />
->>>>>>> origin/main
     </PageLoading>
   );
 }
@@ -221,11 +222,8 @@ export function App() {
           <Route path="/editor" element={<EditorRoute session={session} />} />
           <Route path="/editor/:slug" element={<EditorRoute session={session} />} />
           <Route path="/article/:slug" element={<ArticleRoute session={session} />} />
-<<<<<<< HEAD
           <Route path="/article/:slug/versions" element={<VersionsRoute session={session} />} />
-=======
           <Route path="/draft/:token" element={<DraftRoute />} />
->>>>>>> origin/main
           <Route
             path="/profile/:username"
             element={<ProfileRoute session={session} tab="authored" />}
