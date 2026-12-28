@@ -21,6 +21,7 @@ import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
 import { formatDate, formatSchedule, readingMinutes } from './format';
 import { Markdown } from './Markdown';
+import { articleUrl } from './paths';
 import { ReadLaterButton } from './ReadLaterButton';
 import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
@@ -329,6 +330,8 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               <Markdown source={article.body} />
             </div>
           </div>
+          {/* Yalnızca kâğıtta görünür. */}
+          <p className="article-address">{articleUrl(article.slug)}</p>
           <ul className="tag-list">
             {article.tagList.map((tag) => (
               <li className="tag-default tag-pill tag-outline" key={tag}>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LinkIcon } from './Icons';
+import { articleUrl } from './paths';
 
 // `Link Kopyalandı` yazısının ekranda kaldığı süre.
 const COPIED_MS = 2000;
@@ -17,7 +18,7 @@ export function CopyLinkButton({ slug }: { slug: string }) {
   }, [copies]);
 
   async function copy() {
-    const link = `${window.location.origin}/article/${encodeURIComponent(slug)}`;
+    const link = articleUrl(slug);
     try {
       // Clipboard API'si olmayan tarayıcıda bu satır da hata verir.
       await navigator.clipboard.writeText(link);
