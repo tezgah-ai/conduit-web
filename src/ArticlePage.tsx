@@ -221,7 +221,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             <button
               className="btn btn-sm btn-primary"
               type="button"
-              style={{ position: 'absolute', top: '0.1rem' }}
+              style={{ position: 'absolute', top: '12px' }}
               onClick={resume}
             >
               Kaldığın yerden devam et

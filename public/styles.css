@@ -1306,9 +1306,13 @@ footer .attribution {
  * ARTICLE PAGE
  * ============================================================================ */
 
-/* Üst boşluk, başlığın üstündeki "Kaldığın yerden devam et" butonuna (en az 44 px) yer bırakır. */
 .article-page .banner {
-  padding: 3rem 0 2rem;
+  padding: 0 0 2rem;
+}
+
+/* Üst boşluk "Kaldığın yerden devam et" butonuna (12 + 44 + 12 px) yer bırakır. */
+.article-page .banner > .container {
+  padding-top: 4.25rem;
 }
 
 .article-page .banner h1 {
@@ -2983,8 +2987,7 @@ footer > .container {
 .article-page .banner.cover-banner > .container {
   width: 100%;
   min-width: 0;
-  /* Üst boşluk "Kaldığın yerden devam et" butonuna (44px) yer bırakır. */
-  padding-top: 3rem;
+  padding-top: 4.25rem;
   padding-bottom: 2rem;
 }
 
@@ -3091,6 +3094,11 @@ footer > .container {
     background-color: #fff !important;
   }
 
+  /* Kâğıtta buton yoktur: ona ayrılan boşluk büyütülmez. */
+  :root .article-page .banner > .container {
+    padding-top: 3rem;
+  }
+
   /* Kapak basılmaz; bant geniş kâğıtta da iki kolona bölünmez. */
   .article-page .banner {
     display: block !important;
@@ -3120,4 +3128,151 @@ footer > .container {
     padding-right: 0.25rem;
     overflow-wrap: anywhere;
   }
+}
+
+/* ============================================================================
+ * HİZA: logo, band yazıları, footer ve ana sayfa sekmeleri
+ * ============================================================================ */
+
+/* Telefonda logo, sayfa içeriği gibi kenardan 15 px içeridedir. */
+@media (max-width: 543.98px) {
+  .navbar {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .home-page .article-preview.cover-lead > .preview-body {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+
+  /* Ayarlar sayfasının başlığı da logonun hizasından başlar; `.text-xs-center` `!important` taşır. */
+  .settings-page h1.text-xs-center {
+    text-align: left !important;
+  }
+}
+
+/* Sekmeler tek satırdadır; sığmazsa yalnızca bu satır yana kayar. */
+@media (max-width: 899.98px) {
+  .home-page .feed-toggle .nav-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .home-page .feed-toggle .nav-item {
+    flex: none;
+  }
+
+  .home-page .feed-toggle .nav-link {
+    white-space: nowrap;
+  }
+
+  /* Kayan satır taşanı kırpar: odak çerçevesi linkin içine çizilir. */
+  .home-page .feed-toggle .nav-link:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+  }
+}
+
+@media (max-width: 543.98px) {
+  /* İlk sekme ekran kenarından başlar; yazısı logonun hizasındadır. */
+  .home-page .feed-toggle .nav-pills {
+    margin-left: -15px;
+  }
+
+  .home-page .feed-toggle .nav-item:first-child .nav-link {
+    padding-left: 15px;
+  }
+}
+
+/*
+ * Geniş ekranda logo, navbar'ın 16 px dolgusu ve ortalanmış container'ın 15 px dolgusu kadar
+ * içeridedir: 900-991 px'te 31 px, sonrasında (sayfa genişliği - container) / 2 + 15 px.
+ * Band ve footer aynı yerden başlar. Baskı görünümü değişmez.
+ */
+@media screen and (min-width: 900px) {
+  footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  footer > .container {
+    max-width: 100%;
+  }
+
+  .article-page .banner:not(.cover-banner) {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .article-page .banner:not(.cover-banner) > .container {
+    max-width: 100%;
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+
+  /* Kapaklı bantta yazılar sayfanın %60'lık sütunundadır (1.5fr / 2.5fr): `%` bu sütuna göredir. */
+  .article-page .banner.cover-banner > .container {
+    max-width: none;
+    margin-left: 0;
+    padding-left: 31px;
+  }
+
+  /* Profil sütunu bandın 1 / 1.8'idir. */
+  .profile-page .profile-info {
+    padding-left: 31px;
+  }
+
+  .home-page .article-preview.card-article {
+    border-top: 0;
+  }
+
+  /* Sayı satırı büyütmez: `Bildirimler` yazısı öteki linklerle aynı yükseklikte kalır. */
+  .navbar .notification-count {
+    margin: 0;
+    padding: 0 5px;
+    vertical-align: top;
+  }
+}
+
+@media screen and (min-width: 992px) {
+  footer > .container {
+    max-width: 940px;
+  }
+
+  .article-page .banner:not(.cover-banner) > .container {
+    max-width: 940px;
+  }
+
+  .article-page .banner.cover-banner > .container {
+    padding-left: calc(250% / 3 - 455px);
+  }
+
+  .profile-page .profile-info {
+    padding-left: calc(90% - 455px);
+  }
+}
+
+@media screen and (min-width: 1200px) {
+  footer > .container {
+    max-width: 1140px;
+  }
+
+  .article-page .banner:not(.cover-banner) > .container {
+    max-width: 1140px;
+  }
+
+  .article-page .banner.cover-banner > .container {
+    padding-left: calc(250% / 3 - 555px);
+  }
+
+  /* 1600 px'ten geniş sayfada bant ortalanır; logoya uzaklık 245 px'te sabit kalır. */
+  .profile-page .profile-info {
+    padding-left: min(calc(90% - 555px), 245px);
+  }
+}
+
+/* Karttaki kalp, sayıyla aynı satırdadır. */
+.article-meta .btn > svg {
+  vertical-align: -0.25em;
 }
