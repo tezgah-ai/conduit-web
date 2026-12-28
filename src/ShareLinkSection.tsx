@@ -27,7 +27,7 @@ export function ShareLinkSection({ slug, sessionToken, onErrors }: Props) {
     fetchShareLink(slug, token()).then((result) => {
       if (!active) return;
       if (result.ok) setLink(result.token);
-      else onErrors(result.errors);
+      else if (result.errors.length > 0) onErrors(result.errors);
     });
     return () => {
       active = false;

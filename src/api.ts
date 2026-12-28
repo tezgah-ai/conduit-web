@@ -418,6 +418,8 @@ const shareLinkPath = (slug: string) => `${articlePath(slug)}/share-link`;
 export async function fetchShareLink(slug: string, token: string): Promise<ShareLinkResult> {
   try {
     const response = await fetch(shareLinkPath(slug), readInit(token));
+    // 404: yönetilecek link yok; gösterilecek bir hata da döndürülmez.
+    if (response.status === 404) return { ok: false, errors: [] };
     const body = await response.json();
     if (!response.ok) return { ok: false, errors: readErrors(body) };
     if (body?.shareLink === null) return { ok: true, token: null };
