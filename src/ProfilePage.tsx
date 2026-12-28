@@ -7,6 +7,7 @@ import { paletteOf } from './channelArt';
 import { ChannelCover } from './ChannelCover';
 import { FollowButton } from './FollowButton';
 import { Feed, readPage } from './HomePage';
+import { STATS_PATH } from './paths';
 import { storedToken } from './session';
 
 export type ProfileTab = 'authored' | 'favorites' | 'drafts';
@@ -91,9 +92,14 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
             )}
             <div className="profile-actions">
               {own ? (
-                <Link className="btn btn-sm btn-outline-secondary action-btn" to="/settings">
-                  <i className="ion-gear-a" /> Profil Ayarlarını Düzenle
-                </Link>
+                <>
+                  <Link className="btn btn-sm btn-outline-secondary action-btn" to="/settings">
+                    <i className="ion-gear-a" /> Profil Ayarlarını Düzenle
+                  </Link>
+                  <Link className="btn btn-sm btn-outline-secondary action-btn" to={STATS_PATH}>
+                    İstatistikler
+                  </Link>
+                </>
               ) : (
                 <>
                   {(user || signedOut) && !profile.blocking && (

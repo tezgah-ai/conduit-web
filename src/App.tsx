@@ -7,7 +7,7 @@ import { HomePage } from './HomePage';
 import { Navbar } from './Navbar';
 import { NotFound } from './NotFound';
 import { PageErrorBoundary, PageLoading } from './PageBoundary';
-import { READING_LIST_PATH } from './paths';
+import { READING_LIST_PATH, STATS_PATH } from './paths';
 import type { ProfileTab } from './ProfilePage';
 import { useReadingAttributes } from './readingPreferences';
 import { useSession, type Session } from './session';
@@ -30,6 +30,7 @@ const ReadingListPage = lazy(async () => ({
   default: (await import('./ReadingListPage')).ReadingListPage,
 }));
 const SettingsPage = lazy(async () => ({ default: (await import('./SettingsPage')).SettingsPage }));
+const StatsPage = lazy(async () => ({ default: (await import('./StatsPage')).StatsPage }));
 
 type VersionState =
   | { status: 'loading' }
@@ -172,6 +173,20 @@ export function App() {
               session.status === 'authenticated' ? (
                 <PageLoading key="reading-list">
                   <ReadingListPage />
+                </PageLoading>
+              ) : session.status === 'unauthenticated' ? (
+                <Navigate to="/login" replace />
+              ) : session.status === 'unavailable' ? (
+                <p>İstek tamamlanamadı</p>
+              ) : null
+            }
+          />
+          <Route
+            path={STATS_PATH}
+            element={
+              session.status === 'authenticated' ? (
+                <PageLoading key="stats">
+                  <StatsPage />
                 </PageLoading>
               ) : session.status === 'unauthenticated' ? (
                 <Navigate to="/login" replace />

@@ -1748,6 +1748,7 @@ footer > .container {
 }
 
 .reading-list-page h1,
+.stats-page h1,
 .notifications-page h1,
 .settings-page h1 {
   font-size: clamp(2rem, 1.6rem + 1.8vw, 3rem);
@@ -1755,6 +1756,29 @@ footer > .container {
 }
 
 .list-column .article-preview {
+  overflow-wrap: anywhere;
+}
+
+/* İstatistik tablosu: uzun başlık satır kırar, sayı sütunları ekranda kalır. */
+.stats-page table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stats-page th,
+.stats-page td {
+  padding: 0.5rem;
+  text-align: right;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.stats-page th:first-child,
+.stats-page td:first-child {
+  text-align: left;
+}
+
+.stats-page td a {
   overflow-wrap: anywhere;
 }
 
@@ -2413,6 +2437,10 @@ footer > .container {
   list-style: decimal;
 }
 
+.article-page .article-series .series-stats {
+  margin: 0.75rem 0 0;
+}
+
 .article-page .article-series [aria-current='page'] {
   font-weight: 700;
 }
@@ -2748,7 +2776,8 @@ footer > .container {
 
 /* Marka yeşili kâğıt zeminde soluk kalır; sıradaki yazı ve seri bağlantıları koyu tonu kullanır. */
 :root[data-paper='on'][data-theme='light'] .next-article a,
-:root[data-paper='on'][data-theme='light'] .article-series a {
+:root[data-paper='on'][data-theme='light'] .article-series a,
+:root[data-paper='on'][data-theme='light'] .stats-page td a {
   color: var(--brand-dark);
 }
 

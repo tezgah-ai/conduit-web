@@ -1,5 +1,6 @@
 // Menünün ve `App`'in kullandığı adresler. Sayfa dosyalarından ayrıdır: onları ana pakete çekmez.
 export const READING_LIST_PATH = '/reading-list';
+export const STATS_PATH = '/stats';
 
 // Makalenin paylaşılan tam adresi: kopyalanan link ve çıktıdaki adres satırı.
 export const articleUrl = (slug: string) =>
