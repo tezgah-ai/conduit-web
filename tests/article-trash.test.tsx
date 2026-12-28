@@ -549,6 +549,64 @@ test('[add-article-trash#2.4] a permanent delete is sent once and a failure is l
   await waitFor(() => expect(itemOf(first)).toBeUndefined());
 });
 
+// --- fix-undo-error-alignment: hata listesinin kapsayıcısı ---
+
+const undoErrorList = () => document.querySelector<HTMLElement>('.home-page .error-messages');
+
+const emptyContainers = () =>
+  Array.from(document.querySelectorAll('.home-page .container')).filter(
+    (container) => container.children.length === 0 && !container.textContent?.trim(),
+  );
+
+test('[fix-undo-error-alignment#1.1] the undo error is listed inside a home page container', async () => {
+  await deleteFromArticlePage();
+  const respond = pending(restoreRoute(dragon.slug));
+
+  expect(undoErrorList()).toBeNull();
+  expect(emptyContainers(), 'hata yokken boş kapsayıcı').toHaveLength(0);
+
+  fireEvent.click(undoButton());
+  await waitFor(() => expect(undoButton().disabled).toBe(true));
+  expect(emptyContainers(), 'istek sürerken boş kapsayıcı').toHaveLength(0);
+  await respond(notFound());
+
+  await waitFor(() => expect(errorMessages()).toEqual(['Makale bulunamadı']));
+  const container = undoErrorList()!.closest('.container');
+  expect(container, 'hata listesinin .container kapsayıcısı').not.toBeNull();
+  expect(container!.closest('.home-page')).not.toBeNull();
+});
+
+test('[fix-undo-error-alignment#1.2] the error stays in the same container after the row goes away', async () => {
+  await deleteFromArticlePage();
+  on(restoreRoute(dragon.slug), notFound);
+
+  fireEvent.click(undoButton());
+  await waitFor(() => expect(errorMessages()).toEqual(['Makale bulunamadı']));
+  const list = undoErrorList()!;
+  const container = list.closest('.container');
+  expect(container, 'hata listesinin .container kapsayıcısı').not.toBeNull();
+
+  await advance(11000);
+
+  expect(undoRow()).toBeNull();
+  expect(errorMessages()).toEqual(['Makale bulunamadı']);
+  expect(undoErrorList()!.closest('.container')).toBe(container);
+});
+
+test('[fix-undo-error-alignment#1.1] an error arriving after the row is gone is also in a container', async () => {
+  await deleteFromArticlePage();
+  const respond = pending(restoreRoute(dragon.slug));
+
+  fireEvent.click(undoButton());
+  await advance(15000);
+  expect(undoRow()).toBeNull();
+  expect(emptyContainers(), 'hata yokken boş kapsayıcı').toHaveLength(0);
+  await respond(notFound());
+
+  await waitFor(() => expect(errorMessages()).toEqual(['Makale bulunamadı']));
+  expect(undoErrorList()!.closest('.container')).not.toBeNull();
+});
+
 // --- 2.5: buton biçimi, koyu tema ve dar ekran ---
 
 type Styles = ReturnType<typeof computedStyles>;
