@@ -2,6 +2,7 @@ import { lazy, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useMatch, useParams } from 'react-router';
 import { LoadableArticlePage } from './articlePageLoader';
 import { hasBottomBar } from './bottomBar';
+import { CoversHidden, coversHidden } from './coversHidden';
 import { HomePage } from './HomePage';
 import { Navbar } from './Navbar';
 import { PageErrorBoundary, PageLoading } from './PageBoundary';
@@ -100,7 +101,7 @@ export function App() {
   }, []);
 
   return (
-    <>
+    <CoversHidden value={coversHidden(session)}>
       <Navbar session={session} unreadCount={unreadCount} />
       <PageErrorBoundary resetKey={location.key}>
         <Routes>
@@ -202,6 +203,6 @@ export function App() {
           {state.status === 'error' && <span>API sürümü alınamadı</span>}
         </div>
       </footer>
-    </>
+    </CoversHidden>
   );
 }

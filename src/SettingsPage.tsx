@@ -16,6 +16,7 @@ const formValues = (user: User) => ({
   bio: user.bio ?? '',
   email: user.email,
   password: '',
+  hideCovers: Boolean(user.hideCovers),
 });
 
 // Başlık ve açıklaması geniş ekranda içeriğin solunda, dar ekranda üstünde durur.
@@ -59,9 +60,14 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
     event.preventDefault();
     setErrors([]);
     const token = storedToken() ?? user.token;
-    const { password, ...fields } = values;
-    // Boş şifre "değiştirme" demektir; API'ye gönderilmez.
-    const result = await putUser(token, password ? { ...fields, password } : fields);
+    const { password, hideCovers, ...fields } = values;
+    // Boş şifre "değiştirme" demektir; API'ye gönderilmez. Kapak tercihi yalnızca
+    // değiştirildiyse gönderilir: eski açılmış form başka cihazdaki seçimi ezmez.
+    const result = await putUser(token, {
+      ...fields,
+      ...(password ? { password } : {}),
+      ...(hideCovers !== Boolean(user.hideCovers) ? { hideCovers } : {}),
+    });
     if (result.ok) {
       onUpdate(result.user, token);
       setValues(formValues(result.user));
@@ -167,6 +173,20 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                     value={values.password}
                     onChange={change('password')}
                   />
+                </fieldset>
+                <fieldset className="form-group">
+                  <label className="settings-check">
+                    <input
+                      name="hideCovers"
+                      type="checkbox"
+                      checked={values.hideCovers}
+                      onChange={(event) => {
+                        const { checked } = event.target;
+                        setValues((current) => ({ ...current, hideCovers: checked }));
+                      }}
+                    />
+                    Kapakları gizle
+                  </label>
                 </fieldset>
                 <button className="btn btn-lg btn-primary" type="submit">
                   Ayarları Kaydet

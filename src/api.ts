@@ -4,6 +4,8 @@ export type User = {
   bio: string | null;
   image: string | null;
   token: string;
+  // true ise listelerde ve makale sayfasında kapaklar gösterilmez.
+  hideCovers: boolean;
 };
 
 export type CurrentUserResult =
@@ -35,7 +37,10 @@ export function postAuth(path: string, user: Record<string, string>): Promise<Au
   return sendUser('POST', path, user);
 }
 
-export function putUser(token: string, user: Record<string, string>): Promise<AuthResult> {
+export function putUser(
+  token: string,
+  user: Record<string, string | boolean>,
+): Promise<AuthResult> {
   return sendUser('PUT', '/api/user', user, { Authorization: `Token ${token}` });
 }
 
@@ -97,7 +102,7 @@ async function sendPasswordReset(
 async function sendUser(
   method: 'POST' | 'PUT',
   path: string,
-  user: Record<string, string>,
+  user: Record<string, string | boolean>,
   headers: Record<string, string> = {},
 ): Promise<AuthResult> {
   try {
