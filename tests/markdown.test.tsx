@@ -42,11 +42,12 @@ test('[replace-markdown-parser#1.2] raw HTML stays plain text while entities bec
   expect(container.textContent).toContain('©');
 });
 
-test('[replace-markdown-parser#1.2] table syntax stays plain text', () => {
-  const container = show('| a | b |\n|---|---|', ENTITY);
+test('[add-article-tables#1.2] table syntax is shown as a table', () => {
+  const container = show('| a | b |\n|---|---|\n| c | d |', ENTITY);
 
-  expect(container.querySelector('table')).toBeNull();
-  expect(container.textContent).toContain('| a | b |');
+  expect(texts(container, 'table th')).toEqual(['a', 'b']);
+  expect(texts(container, 'table td')).toEqual(['c', 'd']);
+  expect(container.textContent).not.toContain('|');
   expect(container.textContent).toContain('©');
 });
 

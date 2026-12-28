@@ -316,7 +316,7 @@ test('[add-reading-preferences#1.2] index.html applies size, font and paper on a
   firstPaint(`/article/${dragon.slug}`);
 
   expect(fontSize(paragraph)).toBeCloseTo(22, 1);
-  expect(fontSize('.article-content li')).toBeCloseTo(18, 1);
+  expect(fontSize('.article-content li')).toBeCloseTo(22, 1);
   expect(lastFamily(paragraph)).toBe('sans-serif');
   for (const surface of pageSurfaces) expect(background(surface), surface).toBe(PAPER);
 });
@@ -486,7 +486,7 @@ test('[add-reading-preferences#1.5] Normal is the default size, also after anoth
 
   expect(fontSize(paragraph)).toBeCloseTo(20, 1);
   expect(computedStyles().lineHeight(find(paragraph))).toBeCloseTo(32.4, 1);
-  expect(fontSize('.article-content li')).toBeCloseTo(16, 1);
+  expect(fontSize('.article-content li')).toBeCloseTo(20, 1);
   expect(fontSize('.article-content h2')).toBeCloseTo(32, 1);
 });
 
