@@ -1531,6 +1531,18 @@ footer > .container {
   color: var(--text-muted);
 }
 
+/* Beğenilmemiş düğme fare üstünde ve odakta dolmaz; dolu görünüm "beğenildi" demektir. */
+.article-page .card .comment-like.btn-outline-primary:hover,
+.article-page .card .comment-like.btn-outline-primary:focus {
+  color: var(--brand);
+  background-color: transparent;
+}
+
+.article-page .card .comment-like.btn-outline-primary:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
 /* Cevaplar ve cevap formu üst yorumun altında girintilidir. */
 .article-page .card.comment-reply,
 .article-page .reply-form {
@@ -1771,6 +1783,8 @@ footer > .container {
   text-align: right;
   vertical-align: top;
   border-bottom: 1px solid var(--border);
+  /* Başlık ve sayılar sözcük ortasından bölünmez; yalnızca yazı başlığı linki bölünür. */
+  overflow-wrap: normal;
 }
 
 .stats-page th:first-child,
