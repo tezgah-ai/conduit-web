@@ -25,6 +25,8 @@ type Comment = {
   editedAt: string | null;
   hidden: boolean;
   parentId: number | null;
+  likesCount: number;
+  liked: boolean;
   author: { username: string; bio: string | null; image: string | null; following: boolean };
 };
 
@@ -81,6 +83,8 @@ const comment = (
     editedAt: null,
     hidden: false,
     parentId,
+    likesCount: 0,
+    liked: false,
     author: { username, bio: null, image: null, following: false },
   };
 };
