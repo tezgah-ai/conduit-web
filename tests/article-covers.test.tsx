@@ -20,6 +20,7 @@ type Article = {
   publishAt: string | null;
   commentsClosed: boolean;
   pinned: boolean;
+  readingProgress?: number;
   author: { username: string; bio: string | null; image: string | null; following: boolean };
 };
 
@@ -121,6 +122,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit) {
     if (path === base) return json(200, { article: item });
     if (path === `${base}/comments`) return json(200, { comments: [] });
     if (path === `${base}/reads`) return json(200, { readCount: 7 });
+    if (path === `${base}/progress`) return new Response(null, { status: 204 });
     if (path === `${base}/favorite` && method === 'POST') {
       item.favorited = true;
       item.favoritesCount += 1;
@@ -153,6 +155,7 @@ afterEach(() => {
   localStorage.clear();
   resetDocument();
   Reflect.deleteProperty(window, '__conduit_debug__');
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -657,5 +660,107 @@ test.each([
     expect(triTitles()).toEqual(titles.slice(lead, lead + tri));
     expect(cardTitles()).toEqual(titles);
     expect(all('.lead-article.card-article')).toHaveLength(0);
+  },
+);
+
+// 1.10: kapak renkli banddaki devam butonu
+
+// jsdom yerleşim yapmaz: gövde 5000 px sayılır, böylece kalınan yer ekranın altında kalır.
+// `İşlemler` çubuğu yandadır ve alt kenarı örtmez.
+function longBodyLayout() {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const toolbar = this.closest('[role="toolbar"][aria-label="İşlemler"]') !== null;
+    const top = toolbar ? 24 : 0;
+    const height = toolbar ? 300 : 5000;
+    return {
+      x: 0,
+      y: top,
+      top,
+      left: 0,
+      right: 660,
+      bottom: top + height,
+      width: 660,
+      height,
+      toJSON: () => ({}),
+    };
+  });
+}
+
+test.each([0, 1, 2, 3, 4, 5])(
+  '[add-article-covers#1.10] the resume button inverts the colours of palette %i in every look',
+  async (index) => {
+    const [cb, , , ct] = prototype.PAL[index];
+    const item = article('Makale A', { tagList: [tagFor(index)], readingProgress: 50 });
+    store = [item];
+    signIn(anna);
+    longBodyLayout();
+    await openArticle(item);
+    const resume = () =>
+      all('.article-page .banner button').find(
+        (element) => element.textContent!.trim() === 'Kaldığın yerden devam et',
+      );
+    await waitFor(() => expect(resume()).toBeDefined());
+    const button = resume()!;
+
+    expect(button.classList.contains('btn')).toBe(true);
+    expect(follows(button, find('.article-page .banner h1'))).toBe(true);
+    for (const look of looks) {
+      setLook(look);
+      expect(background(button), look).toBe(hexRgb(ct));
+      expect(textColor(button), look).toBe(hexRgb(cb));
+      expect(ratio(button), look).toBeGreaterThanOrEqual(4.5);
+      expect(computedStyles().value(button, 'opacity') ?? '1', look).toBe('1');
+    }
+  },
+);
+
+// 1.11: okuma listesinde küçük kapak ve ilerleme yazısı. Kutuların kesişmediği acceptance
+// test'lerinde ölçülür.
+
+test('[add-article-covers#1.11] the reading list card shows the cover and the progress apart', async () => {
+  signIn(jake);
+  store = [
+    article('Bitmiş makale', { readingProgress: 100 }, 1),
+    article('Yarım makale', { readingProgress: 40 }, 0),
+  ];
+  await openApp('/reading-list');
+  await shown(2);
+
+  for (const card of cards()) {
+    const cover = coverIn(card);
+    const progress = find('.reading-progress', card);
+    expect(cover.contains(progress)).toBe(false);
+    expect(progress.contains(cover)).toBe(false);
+    for (const width of [360, 1280]) {
+      const styles = computedStyles(width);
+      expect(styles.displayed(cover), `${width}: kapak`).toBe(true);
+      expect(styles.displayed(progress), `${width}: ilerleme`).toBe(true);
+    }
+  }
+});
+
+// 1.12: yazdırma görünümü
+
+test.each(['light', 'dark', 'paper'] as const)(
+  '[add-article-covers#1.12] printing in the %s look hides the cover and keeps a white banner',
+  async (look) => {
+    const item = article('Makale A', { tagList: [tagFor(3)] });
+    store = [item];
+    await openArticle(item);
+    const banner = find('.article-page .banner');
+    const cover = coverIn(banner);
+    setLook(look);
+
+    const print = computedStyles(794, 'print');
+
+    expect(print.displayed(cover)).toBe(false);
+    expect(rgb(print.visibleBackground(banner))).toBe('rgb(255, 255, 255)');
+    for (const element of [find('h1', banner), find('.article-meta .author', banner)]) {
+      expect(print.displayed(element), element.textContent!).toBe(true);
+      expect(
+        contrast(print.color(element), print.visibleBackground(element)),
+        element.textContent!,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
   },
 );
