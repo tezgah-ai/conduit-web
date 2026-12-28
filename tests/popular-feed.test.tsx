@@ -55,6 +55,13 @@ const many = (count: number): Article[] =>
     article(`Makale ${count - index}`, index),
   );
 
+// Akış sekmesinin ilk sayfası: sayfanın en çok beğenileni (`many` için sonuncusu) en üste
+// alınır, ötekiler sırasını korur.
+const magazine = (articles: Article[]): Article[] => {
+  const page = articles.slice(0, 50);
+  return [page.at(-1)!, ...page.slice(0, -1)];
+};
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
@@ -210,13 +217,13 @@ test('[add-popular-feed#2.1] the home page lists show 50 articles per page and t
   withArticles(articles);
   signIn();
 
-  for (const [path, route] of [
-    ['/', 'GET /api/articles'],
-    ['/tag/dragons', 'GET /api/articles'],
-    ['/?feed=following', 'GET /api/articles/feed'],
-  ]) {
+  for (const [path, route, expected] of [
+    ['/', 'GET /api/articles', magazine(articles)],
+    ['/tag/dragons', 'GET /api/articles', articles.slice(0, 50)],
+    ['/?feed=following', 'GET /api/articles/feed', magazine(articles)],
+  ] as const) {
     await openApp(path);
-    await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 50))));
+    await waitFor(() => expect(cardTitles()).toEqual(titlesOf([...expected])));
     expect(pageNumbers()).toEqual(['1', '2']);
     expect(lastQuery(route).get('limit')).toBe('50');
     cleanup();
@@ -252,18 +259,16 @@ test('[add-popular-feed#2.2] fetchArticles sends the sort parameter only when it
 // 2.3: Most Favorited sekmesi
 
 test('[add-popular-feed#2.3] a visitor opens Most Favorited from the home page', async () => {
-  const newer = article('Newer', 1);
-  const older = article('Older', 2);
-  withArticles([newer, older]);
+  withArticles([article('Newer', 0), article('Middle', 1), article('Older', 2)]);
   await openApp('/');
-  await waitFor(() => expect(cardTitles()).toEqual(['Newer', 'Older']));
+  await waitFor(() => expect(cardTitles()).toEqual(['Older', 'Newer', 'Middle']));
   expect(tabNames()).toEqual(['Genel Akış', 'En Beğenilenler']);
   expect(lastQuery('GET /api/articles').has('sort')).toBe(false);
 
   clickTab('En Beğenilenler');
 
   await waitFor(() => expect(address()).toBe('/?feed=popular'));
-  await waitFor(() => expect(cardTitles()).toEqual(['Older', 'Newer']));
+  await waitFor(() => expect(cardTitles()).toEqual(['Older', 'Middle', 'Newer']));
   expect(activeTabs()).toEqual(['En Beğenilenler']);
   expect(lastQuery('GET /api/articles').get('sort')).toBe('favorites');
   expect(lastQuery('GET /api/articles').get('limit')).toBe('50');
@@ -311,7 +316,10 @@ test('[add-popular-feed#2.3] a signed-in user finds Most Favorited after Global 
 
 test('[add-popular-feed#2.4] favoriting on Most Favorited updates the count but not the order until a reload', async () => {
   // Eşit beğenide yeni makale öne geçer: "Newer" favorilenince sunucudaki sıra değişir.
-  withArticles([article('Newer', 0), article('Older', 1)]);
+  withArticles([
+    { ...article('Newer', 0), createdAt: '2026-12-26T10:00:00.000Z' },
+    article('Older', 1),
+  ]);
   signIn();
   await openApp('/?feed=popular');
   await waitFor(() => expect(tabNames()).toContain('Akışım'));
@@ -342,7 +350,7 @@ test('[add-popular-feed#2.5] leaving page 2 of Most Favorited opens the first pa
   clickTab('Genel Akış');
 
   await waitFor(() => expect(address()).toBe('/'));
-  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(articles.slice(0, 50))));
+  await waitFor(() => expect(cardTitles()).toEqual(titlesOf(magazine(articles))));
   expect(activeTabs()).toEqual(['Genel Akış']);
   expect(activePages()).toEqual(['1']);
   expect(lastQuery('GET /api/articles').has('sort')).toBe(false);
