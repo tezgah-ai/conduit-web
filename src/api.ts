@@ -863,6 +863,80 @@ export async function purgeArticle(token: string, slug: string): Promise<DeleteR
   }
 }
 
+// Makalenin listedeki eski sürümü.
+export type VersionSummary = { id: number; savedAt: string; title: string };
+
+export type ArticleVersion = VersionSummary & {
+  description: string;
+  body: string;
+  tagList: string[];
+};
+
+// Sürümler yalnızca yazara açıktır: ret sebebi sayfanın nereye gideceğini belirler.
+export type VersionListResult =
+  | { status: 'ok'; versions: VersionSummary[] }
+  | { status: 'unauthenticated' }
+  | { status: 'forbidden' }
+  | { status: 'not-found' }
+  | { status: 'error'; message: string };
+
+export type VersionResult =
+  | { status: 'ok'; version: ArticleVersion }
+  | { status: 'error'; message: string };
+
+const versionsPath = (slug: string) => `${articlePath(slug)}/versions`;
+
+export async function fetchVersions(slug: string, token: string): Promise<VersionListResult> {
+  try {
+    const response = await fetch(versionsPath(slug), readInit(token));
+    if (response.status === 401) return { status: 'unauthenticated' };
+    if (response.status === 403) return { status: 'forbidden' };
+    if (response.status === 404) return { status: 'not-found' };
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const versions = (await response.json())?.versions;
+    if (!Array.isArray(versions)) throw new Error('invalid body');
+    return { status: 'ok', versions };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export async function fetchVersion(
+  slug: string,
+  id: number,
+  token: string,
+): Promise<VersionResult> {
+  try {
+    const response = await fetch(`${versionsPath(slug)}/${id}`, readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const version = (await response.json())?.version;
+    if (typeof version?.body !== 'string' || !Array.isArray(version.tagList)) {
+      throw new Error('invalid body');
+    }
+    return { status: 'ok', version };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+// Sayfa her başarısızlıkta aynı mesajı gösterir: API'nin hata alanları okunmaz.
+export async function restoreVersion(
+  token: string,
+  slug: string,
+  id: number,
+): Promise<ArticleResult> {
+  try {
+    const response = await fetch(`${versionsPath(slug)}/${id}/restore`, {
+      method: 'POST',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, article: readArticle(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 export type Comment = {
   id: number;
   body: string;
