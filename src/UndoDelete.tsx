@@ -70,11 +70,13 @@ export function UndoDelete() {
         </div>
       )}
       {errors.length > 0 && (
-        <ul className="error-messages">
-          {errors.map((error) => (
-            <li key={error}>{error}</li>
-          ))}
-        </ul>
+        <div className="container">
+          <ul className="error-messages">
+            {errors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        </div>
       )}
     </>
   );
