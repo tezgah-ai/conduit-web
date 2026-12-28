@@ -2437,6 +2437,15 @@ footer > .container {
   margin-right: auto;
 }
 
+/* Yazarın taslağındaki paylaşım linki: gövdenin üstünde. */
+.article-page .share-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 1.5rem;
+}
+
 /* Makalenin serisi: gövdenin üstünde. */
 .article-page .article-series {
   margin-bottom: 1.5rem;
@@ -2703,6 +2712,11 @@ footer > .container {
   /* Alt çubuk sayfa sonunu örtmez: yüksekliği 57 px'tir. */
   .article-page ~ footer {
     margin-bottom: calc(57px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Paylaşılan taslakta işlem çubuğu yoktur; menünün alt çubuğuna yeri `footer` dolgusu ayırır. */
+  .article-page ~ footer.with-bottom-bar {
+    margin-bottom: 0;
   }
 }
 

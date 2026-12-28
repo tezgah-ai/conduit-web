@@ -5,3 +5,7 @@ export const STATS_PATH = '/stats';
 // Makalenin paylaşılan tam adresi: kopyalanan link ve çıktıdaki adres satırı.
 export const articleUrl = (slug: string) =>
   `${window.location.origin}/article/${encodeURIComponent(slug)}`;
+
+// Taslağın paylaşım linkinin tam adresi.
+export const draftUrl = (token: string) =>
+  `${window.location.origin}/draft/${encodeURIComponent(token)}`;
