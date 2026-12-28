@@ -1,12 +1,20 @@
 import { startTransition, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { deleteUser, fetchExport, putUser, type User } from './api';
+import {
+  deleteUser,
+  fetchExport,
+  putUser,
+  type NotificationPreferences,
+  type User,
+} from './api';
 import { DeletedArticles } from './DeletedArticles';
+import { NotificationSettings } from './NotificationSettings';
 import { storedToken } from './session';
 
 type Props = {
   user: User;
   onUpdate: (user: User, requestToken: string) => void;
+  onPreferencesSaved: (changes: Partial<NotificationPreferences>, requestToken: string) => void;
   onSignOut: () => void;
 };
 
@@ -41,7 +49,7 @@ function saveFile(file: Blob, name: string) {
   URL.revokeObjectURL(link.href);
 }
 
-export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
+export function SettingsPage({ user, onUpdate, onPreferencesSaved, onSignOut }: Props) {
   const navigate = useNavigate();
   const [values, setValues] = useState(() => formValues(user));
   const [errors, setErrors] = useState<string[]>([]);
@@ -192,6 +200,9 @@ export function SettingsPage({ user, onUpdate, onSignOut }: Props) {
                   Ayarları Kaydet
                 </button>
               </form>
+            </Section>
+            <Section title="Bildirimler" description="Kapattığınız türden yeni bildirim gelmez.">
+              <NotificationSettings user={user} onSaved={onPreferencesSaved} />
             </Section>
             <Section
               title="Verileriniz"

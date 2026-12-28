@@ -265,7 +265,14 @@ test('[add-article-trash#2.1] the section sits between Verileriniz and Oturum wi
   const names = Array.from(document.querySelectorAll('.settings-page h2'), (h2) =>
     h2.textContent?.trim(),
   );
-  expect(names).toEqual(['Profil', 'Verileriniz', 'Silinen yazılar', 'Oturum', 'Hesabı sil']);
+  expect(names).toEqual([
+    'Profil',
+    'Bildirimler',
+    'Verileriniz',
+    'Silinen yazılar',
+    'Oturum',
+    'Hesabı sil',
+  ]);
   expectInTrashSection(screen.getByText('Silinenler 30 gün saklanır.'));
 });
 

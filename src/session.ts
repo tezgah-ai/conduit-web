@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { fetchCurrentUser, type CurrentUserResult, type User } from './api';
+import {
+  fetchCurrentUser,
+  type CurrentUserResult,
+  type NotificationPreferences,
+  type User,
+} from './api';
 
 const TOKEN_KEY = 'jwtToken';
 
@@ -59,10 +64,24 @@ export function useSession() {
     [signIn],
   );
 
+  // Yalnızca kaydedilen türler işlenir: cevaptaki öteki alanlar daha eski bir ana ait olabilir
+  // ve açık formların karşılaştırdığı değerleri değiştirmemelidir.
+  const updatePreferences = useCallback(
+    (changes: Partial<NotificationPreferences>, requestToken: string) => {
+      if (storedToken() !== requestToken) return;
+      setSession((current) => {
+        if (current.status !== 'authenticated') return current;
+        const notificationPreferences = { ...current.user.notificationPreferences, ...changes };
+        return { ...current, user: { ...current.user, notificationPreferences } };
+      });
+    },
+    [],
+  );
+
   const signOut = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     setSession({ status: 'unauthenticated' });
   }, []);
 
-  return { session, signIn, updateUser, signOut };
+  return { session, signIn, updateUser, updatePreferences, signOut };
 }
