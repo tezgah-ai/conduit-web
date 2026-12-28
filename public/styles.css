@@ -2735,3 +2735,63 @@ footer > .container {
   height: 100%;
   background-color: var(--brand);
 }
+
+/* ============================================================================
+ * PRINT: makale sayfasından yalnızca başlık, yazar, gövde ve adres basılır
+ * ============================================================================ */
+
+.article-address {
+  display: none;
+}
+
+/* Her kural `.article-page` ile sınırlıdır: öteki sayfaların çıktısı değişmez. */
+@media print {
+  body:has(.article-page) .navbar,
+  .article-page ~ footer,
+  .article-page > :not(.banner, .article-layout),
+  .article-page .banner > .container > :not(h1, .article-meta),
+  .article-page .banner .article-meta > :not(.info),
+  .article-page .banner .article-meta .info > :not(.author),
+  .article-page .article-layout > :not(.article-main),
+  .article-page .article-main > :not(.article-content, .article-address),
+  .article-page .article-dialog {
+    display: none !important;
+  }
+
+  .article-page .article-address {
+    display: block;
+    margin-top: 1.5rem;
+  }
+
+  /* Geniş kâğıtta da tek kolon. */
+  .article-page .container.page.article-layout {
+    display: block;
+  }
+
+  /* Tema ve zemin seçimi ne olursa olsun beyaz zemine koyu yazı. */
+  :root:has(.article-page) {
+    color-scheme: light !important;
+  }
+
+  :root:has(.article-page),
+  body:has(.article-page),
+  .article-page .banner {
+    background-color: #fff !important;
+  }
+
+  .article-page .banner {
+    border: 0 !important;
+  }
+
+  .article-page * {
+    color: #222 !important;
+    background-color: transparent !important;
+  }
+
+  /* Kâğıtta yatay kaydırma yoktur: uzun satır alt satıra sarılır. */
+  .article-page .article-content pre {
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
