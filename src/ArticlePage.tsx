@@ -30,6 +30,7 @@ import { ArticleSeriesSection } from './ArticleSeriesSection';
 import { ReadLaterButton } from './ReadLaterButton';
 import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
+import { ShareLinkSection } from './ShareLinkSection';
 import { readerId } from './readerId';
 import { storedToken } from './session';
 import { TableOfContents } from './TableOfContents';
@@ -343,6 +344,14 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               own={isOwner}
               reader={isReader}
               signedOut={signedOut}
+              onErrors={setErrors}
+            />
+          )}
+          {article.draft && user && isOwner && (
+            <ShareLinkSection
+              key={article.slug}
+              slug={article.slug}
+              sessionToken={user.token}
               onErrors={setErrors}
             />
           )}
