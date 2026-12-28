@@ -51,6 +51,7 @@ const dragon = {
   draft: false,
   publishAt: null as string | null,
   commentsClosed: false,
+  readingProgress: 0,
   author: profile('jake'),
 };
 
@@ -591,4 +592,40 @@ test('[add-article-print-view#1.6] the address follows the slug of the article o
   expect(holders(addressOf(dragon.slug))).toHaveLength(0);
   expect(shown(printStyles(), addressLine('other-article'))).toBe(true);
   expect(shown(computedStyles(1280), addressLine('other-article'))).toBe(false);
+});
+
+// --- 1.7: devam butonu ---
+
+test('[add-article-print-view#1.7] the resume button on screen is not printed', async () => {
+  signedIn({ ...jake, username: 'anna', email: 'anna@anna.anna', token: 'anna.payload.signature' });
+  const paragraphs = Array.from({ length: 10 }, (_, index) => `Paragraf ${index + 1}`);
+  withArticle({ body: paragraphs.join('\n\n'), readingProgress: 50 });
+  on(`PUT /api/articles/${dragon.slug}/progress`, () => new Response(null, { status: 204 }));
+  // Gövde 5000 px'tir, kalınan yer ekranın altındadır; `İşlemler` çubuğu yandadır ve alt kenarı
+  // örtmez.
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const toolbar = this.closest('[role="toolbar"][aria-label="İşlemler"]') !== null;
+    const top = toolbar ? 24 : 0;
+    const height = toolbar ? 300 : 5000;
+    return {
+      x: 0,
+      y: top,
+      top,
+      left: 0,
+      right: 660,
+      bottom: top + height,
+      width: 660,
+      height,
+      toJSON: () => ({}),
+    };
+  });
+  await openArticle();
+
+  const resume = await find('Kaldığın yerden devam et');
+  expect(shown(computedStyles(1280), resume)).toBe(true);
+
+  const print = printStyles();
+
+  expect(shown(print, resume)).toBe(false);
+  expectArticleShown(print);
 });
