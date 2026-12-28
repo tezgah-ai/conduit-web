@@ -17,10 +17,31 @@ const markdown = new MarkdownIt({ html: false, linkify: false });
 // görünmesi için her adres ayrıştırılır, güvensiz olanlar aşağıdaki kuralda ayıklanır.
 markdown.validateLink = () => true;
 
-// Gövdedeki bütün tablolarda toplam gösterilen hücre sınırı. markdown-it'in kendi sınırı tablo başınadır;
-// çok büyük tablo yazımı tarayıcıyı kilitleyebilir. Sınırı aşan satırlar düz metin olarak gösterilir.
+// Gövdedeki bütün tablolarda toplam hücre sınırı. markdown-it'in kendi sınırı tablo başınadır;
+// çok büyük tablo yazımı tarayıcıyı kilitleyebilir. Sınırı aşan yazım düz metin olarak gösterilir.
 const MAX_TABLE_CELLS = 20_000;
 
+// Sınır dolduktan sonra tablo token'ı hiç üretilmez; yoksa bellek ve süre tablo sayısıyla büyür.
+// `zero` preset'inde tablo açılınca ilk block kuralı markdown-it'in tablo kuralıdır.
+const [tableRule] = new MarkdownIt('zero').enable('table').block.ruler.getRules('');
+
+markdown.block.ruler.at(
+  'table',
+  (state, startLine, endLine, silent) => {
+    const used: number = state.env.tableCells ?? 0;
+    if (used >= MAX_TABLE_CELLS) return false;
+    const first = state.tokens.length;
+    const matched = tableRule(state, startLine, endLine, silent);
+    if (matched && !silent) {
+      const cells = state.tokens.slice(first).filter((token) => token.type === 'inline');
+      state.env.tableCells = used + cells.length;
+    }
+    return matched;
+  },
+  { alt: ['paragraph', 'reference'] },
+);
+
+// Sınırı aşan tek tablonun fazla satırları gösterilmez, düz metne çevrilir.
 markdown.core.ruler.before('inline', 'limit_table_cells', (state) => {
   let shown = 0;
   let tableStart = 0;
