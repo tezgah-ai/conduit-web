@@ -1782,6 +1782,11 @@ footer > .container {
   overflow-wrap: anywhere;
 }
 
+.stats-page .series-followers {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
 /* Sağa float edilen etiketler yazar satırına taşmaz. */
 .list-column .article-preview .preview-link {
   display: flow-root;
@@ -2443,6 +2448,26 @@ footer > .container {
 
 .article-page .article-series [aria-current='page'] {
   font-weight: 700;
+}
+
+/* Seri takip butonu ve açıklaması; dar ekranda açıklama alt satıra geçer. */
+.article-page .article-series .series-follow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0.5rem 0;
+}
+
+.article-page .article-series .series-follow .btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.article-page .article-series .series-follow-hint {
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
 .article-toc summary {

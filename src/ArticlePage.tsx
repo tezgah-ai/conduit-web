@@ -337,7 +337,13 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             </ul>
           )}
           {!article.draft && article.series && (
-            <ArticleSeriesSection slug={article.slug} own={isOwner} />
+            <ArticleSeriesSection
+              slug={article.slug}
+              own={isOwner}
+              reader={isReader}
+              signedOut={signedOut}
+              onErrors={setErrors}
+            />
           )}
           <div className="row article-content" ref={contentRef}>
             <div className="col-md-12">

@@ -43,6 +43,11 @@ export function StatsPage() {
                           <Link to={`/article/${encodeURIComponent(article.slug)}`}>
                             {article.title}
                           </Link>
+                          {typeof article.seriesFollowersCount === 'number' && (
+                            <div className="series-followers">
+                              {`Seri takipçisi: ${article.seriesFollowersCount}`}
+                            </div>
+                          )}
                         </td>
                         <td>{article.readCount}</td>
                         <td>{article.favoritesCount}</td>
