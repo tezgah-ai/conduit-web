@@ -3103,6 +3103,11 @@ footer > .container {
     padding-left: 15px;
     padding-right: 15px;
   }
+
+  /* Ayarlar sayfasının başlığı da logonun hizasından başlar; `.text-xs-center` `!important` taşır. */
+  .settings-page h1.text-xs-center {
+    text-align: left !important;
+  }
 }
 
 /* Sekmeler tek satırdadır; sığmazsa yalnızca bu satır yana kayar. */
