@@ -79,7 +79,7 @@ function ProfileRoute({ session, tab }: { session: Session; tab: ProfileTab }) {
 
 export function App() {
   const [state, setState] = useState<VersionState>({ status: 'loading' });
-  const { session, signIn, updateUser, signOut } = useSession();
+  const { session, signIn, updateUser, updatePreferences, signOut } = useSession();
   const { unreadCount, markAllRead } = useUnreadCount(session);
   const location = useLocation();
   useReadingAttributes(useMatch('/article/:slug') !== null);
@@ -146,7 +146,12 @@ export function App() {
             element={
               session.status === 'authenticated' ? (
                 <PageLoading key="settings">
-                  <SettingsPage user={session.user} onUpdate={updateUser} onSignOut={signOut} />
+                  <SettingsPage
+                    user={session.user}
+                    onUpdate={updateUser}
+                    onPreferencesSaved={updatePreferences}
+                    onSignOut={signOut}
+                  />
                 </PageLoading>
               ) : session.status === 'unauthenticated' ? (
                 <Navigate to="/login" replace />

@@ -6,7 +6,14 @@ export type User = {
   token: string;
   // true ise listelerde ve makale sayfasında kapaklar gösterilmez.
   hideCovers: boolean;
+  // Bildirim türü başına açık/kapalı; kapalı türde yeni bildirim oluşmaz.
+  notificationPreferences: NotificationPreferences;
 };
+
+export type NotificationPreferences = Record<Notification['type'], boolean>;
+
+// `PUT /api/user` yalnızca gönderilen alanları ve bildirim türlerini değiştirir.
+type UserChanges = Record<string, string | boolean | Partial<NotificationPreferences>>;
 
 export type CurrentUserResult =
   | { status: 'authenticated'; user: User }
@@ -39,7 +46,7 @@ export function postAuth(path: string, user: Record<string, string>): Promise<Au
 
 export function putUser(
   token: string,
-  user: Record<string, string | boolean>,
+  user: UserChanges,
 ): Promise<AuthResult> {
   return sendUser('PUT', '/api/user', user, { Authorization: `Token ${token}` });
 }
@@ -102,7 +109,7 @@ async function sendPasswordReset(
 async function sendUser(
   method: 'POST' | 'PUT',
   path: string,
-  user: Record<string, string | boolean>,
+  user: UserChanges,
   headers: Record<string, string> = {},
 ): Promise<AuthResult> {
   try {
