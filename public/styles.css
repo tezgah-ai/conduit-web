@@ -2765,11 +2765,20 @@ footer > .container {
 
 /* Manşet kendi kapak rengini taşır; iki temada aynıdır. */
 .home-page .article-preview.lead-article {
+  border: 0;
+}
+
+/* Kapaklar gizliyken manşet, satırlarla aynı hizada ve sayfa zeminindedir. */
+.home-page .article-preview.lead-article.container {
+  padding-left: 15px;
+  padding-right: 15px;
+}
+
+.home-page .article-preview.cover-lead {
   flex-direction: column;
   align-items: stretch;
   gap: 0;
   padding: 0 max(0px, calc((100% - 1600px) / 2));
-  border: 0;
   background-color: var(--cb);
   color: var(--ct);
 }
@@ -2780,19 +2789,19 @@ footer > .container {
   border-radius: 0;
 }
 
-.home-page .article-preview.lead-article > .preview-body {
+.home-page .article-preview.cover-lead > .preview-body {
   display: flex;
   flex-direction: column;
   justify-content: center;
   padding: 24px clamp(16px, 4vw, 64px) 28px;
 }
 
-.home-page .article-preview.lead-article .preview-body * {
+.home-page .article-preview.cover-lead .preview-body * {
   color: inherit;
   background-color: transparent;
 }
 
-.home-page .article-preview.lead-article .preview-body img {
+.home-page .article-preview.cover-lead .preview-body img {
   outline: 2px solid var(--ct);
   outline-offset: -2px;
 }
@@ -2815,24 +2824,24 @@ footer > .container {
   max-width: 100%;
 }
 
-.home-page .article-preview.lead-article .preview-body .tag-pill {
+.home-page .article-preview.cover-lead .preview-body .tag-pill {
   border: 1px solid currentColor;
 }
 
-.home-page .article-preview.lead-article .preview-body .article-meta .btn {
+.home-page .article-preview.cover-lead .preview-body .article-meta .btn {
   border-color: currentColor;
 }
 
 /* Dolu buton: zemin ve yazı yer değiştirir; kontrast oranı aynı kalır. */
-.home-page .article-preview.lead-article .preview-body .article-meta .btn.btn-primary,
-.home-page .article-preview.lead-article .preview-body .article-meta .btn:hover {
+.home-page .article-preview.cover-lead .preview-body .article-meta .btn.btn-primary,
+.home-page .article-preview.cover-lead .preview-body .article-meta .btn:hover {
   border-color: var(--ct);
   background-color: var(--ct);
   color: var(--cb);
 }
 
-.home-page .article-preview.lead-article .preview-body .article-meta .btn:focus-visible,
-.home-page .article-preview.lead-article .preview-body a:focus-visible {
+.home-page .article-preview.cover-lead .preview-body .article-meta .btn:focus-visible,
+.home-page .article-preview.cover-lead .preview-body a:focus-visible {
   outline: 2px solid var(--ct);
   outline-offset: 2px;
 }
@@ -2872,7 +2881,7 @@ footer > .container {
     height: 148px;
   }
 
-  .home-page .article-preview.lead-article {
+  .home-page .article-preview.cover-lead {
     flex-direction: row;
   }
 
@@ -2884,7 +2893,7 @@ footer > .container {
     min-height: clamp(340px, 40vw, 540px);
   }
 
-  .home-page .article-preview.lead-article > .preview-body {
+  .home-page .article-preview.cover-lead > .preview-body {
     flex: 1 1 0;
     padding: 40px clamp(24px, 4vw, 64px);
   }
@@ -2916,6 +2925,13 @@ footer > .container {
     padding-left: 20px;
     border-left: 1px solid var(--border);
   }
+}
+
+.settings-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
 }
 
 /* Makale bandı kapak rengindedir; tema ve kâğıt zemin kuralları bu renkleri ezmez. */
