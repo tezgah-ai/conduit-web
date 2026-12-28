@@ -2765,6 +2765,8 @@ footer > .container {
 
 .article-page .article-content h2 {
   font-size: calc(2rem + var(--reading-step));
+  /* `İçindekiler`den gidilen başlık ekranın üst kenarına yapışmaz. */
+  scroll-margin-top: 24px;
 }
 
 .article-page .article-content h3 {
@@ -3592,4 +3594,10 @@ footer > .container {
 .version-content .btn {
   min-height: 44px;
   font-family: var(--font-ui);
+}
+
+/* Karttaki favori butonu dar ve uzun durmaz: kalp ve sayı tek satırda, genişlik en az 44 px. */
+.article-preview .article-meta .btn.pull-xs-right {
+  min-width: 44px;
+  white-space: nowrap;
 }
