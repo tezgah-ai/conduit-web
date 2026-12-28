@@ -5,7 +5,7 @@
 // Coder için sözleşme: tam sayfa yükleme (tarayıcının sayfayı sunucudan baştan alması)
 // `src/pageReload.ts` içindeki `loadFromServer(url: string)` ile yapılır. Hem "Yeniden dene"
 // butonu hem de başarısız arkadan indirmeden sonra makale açmak bunu kullanır.
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { vi } from 'vitest';
 
 export const PAGES = [
@@ -88,10 +88,44 @@ export function stubApi(list?: Promise<Response>) {
       if (path === '/api/profiles/anna') {
         return json({ profile: { ...dragon.author, followersCount: 0, blocking: false } });
       }
+      // Sunucu makale adresinde uygulamanın HTML'ini verir.
+      if (path.startsWith('/article/')) return new Response('<!doctype html>', { status: 200 });
       return json({}, 404);
     }),
   );
 }
+
+// `stubApi` sonrasında çağrılır: makale adresine giden istekler `reply` ile cevaplanır ve sayılır.
+export function stubArticleAddress(reply: () => Promise<Response>) {
+  const api = globalThis.fetch;
+  const requests = vi.fn(reply);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const { pathname } = new URL(url, 'http://localhost');
+      return pathname === `/article/${dragon.slug}` ? requests() : api(input, init);
+    }),
+  );
+  return requests;
+}
+
+// Makale sayfasının kodu `state.broken` true iken alınamaz; `state.attempts` denemeyi sayar.
+export function flakyArticlePage() {
+  const state = { broken: true, attempts: 0 };
+  vi.doMock('../src/ArticlePage', async (importOriginal) => {
+    state.attempts += 1;
+    if (state.broken) throw new TypeError('Failed to fetch dynamically imported module');
+    return await importOriginal<Record<string, unknown>>();
+  });
+  return state;
+}
+
+export const clickCard = () =>
+  fireEvent.click(document.querySelector('.article-preview .preview-link')!);
+
+export const articleShown = () =>
+  document.querySelector('.article-content')?.textContent?.includes(dragon.body) ?? false;
 
 // İzlenen her modül ilk import edildiğinde adı listeye yazılır.
 export function trackModules(names: string[] = PAGES) {
