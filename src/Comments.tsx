@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
+  COMMENT_TOO_LONG,
   createComment,
   createReply,
   deleteComment,
@@ -186,6 +187,15 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
   const [editing, setEditing] = useState<number[]>([]);
   // Cevap formu açık olan yorumların id'leri.
   const [replying, setReplying] = useState<number[]>([]);
+  const errorList = useRef<HTMLUListElement>(null);
+  // Metin uzun diye reddedildiyse hata listesi görünüm alanına getirilir.
+  const revealErrors = useRef(false);
+
+  useEffect(() => {
+    if (!revealErrors.current || errors.length === 0) return;
+    revealErrors.current = false;
+    errorList.current?.scrollIntoView?.({ block: 'center' });
+  }, [errors]);
 
   useEffect(() => {
     let active = true;
@@ -209,6 +219,13 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
       comments: change(current.status === 'ok' ? current.comments : []),
     }));
 
+  // Yorum, cevap ve düzenleme formlarının hataları. Liste bölümün en üstündedir; alttaki bir
+  // formdan bakınca ekran dışında kalabilir.
+  function showFormErrors(messages: string[]) {
+    revealErrors.current = messages.includes(COMMENT_TOO_LONG);
+    setErrors(messages);
+  }
+
   async function post(event: FormEvent, token: string) {
     event.preventDefault();
     setErrors([]);
@@ -218,7 +235,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
       update((current) => [result.comment, ...current]);
       setText('');
     } else {
-      setErrors(result.errors);
+      showFormErrors(result.errors);
     }
     setPosting(false);
   }
@@ -248,7 +265,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
       update((current) => current.map((comment) => (comment.id === id ? result.comment : comment)));
       closeEditor(id);
     } else {
-      setErrors(result.errors);
+      showFormErrors(result.errors);
     }
   }
 
@@ -284,7 +301,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
       update((current) => [result.comment, ...current]);
       closeReply(parentId);
     } else {
-      setErrors(result.errors);
+      showFormErrors(result.errors);
     }
   }
 
@@ -406,7 +423,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
     <div className="row">
       <div className="col-xs-12 col-md-8 offset-md-2">
         {errors.length > 0 && (
-          <ul className="error-messages">
+          <ul className="error-messages" ref={errorList}>
             {errors.map((error) => (
               <li key={error}>{error}</li>
             ))}
