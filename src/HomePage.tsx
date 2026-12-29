@@ -49,10 +49,15 @@ type CardProps = {
   variant?: 'lead' | 'card';
   // Verilirse makalenin listede hangi takip edilen etiket yüzünden bulunduğu yazılır.
   reasonTag?: string;
+  // Kartın altına konan, sayfaya özgü düğme.
+  action?: ReactNode;
+  // Sayfanın kendi başlığı olan listede true: kart başlıkları alt başlıktır.
+  subheading?: boolean;
 };
 
-function ArticleCard(props: CardProps) {
+export function ArticleCard(props: CardProps) {
   const { article, onFavorite, showPinned, showProgress, authorBelow, variant, reasonTag } = props;
+  const { action, subheading } = props;
   const [errors, setErrors] = useState<string[]>([]);
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
@@ -105,7 +110,7 @@ function ArticleCard(props: CardProps) {
         {reasonTag !== undefined && <div className="feed-reason">{`${reasonTag} etiketinden`}</div>}
         {showPinned && article.pinned && <span className="tag-default tag-pill">Sabitlendi</span>}
         <Link to={`/article/${encodeURIComponent(article.slug)}`} className="preview-link">
-          <h1>{article.title}</h1>
+          <h1 aria-level={subheading ? 2 : undefined}>{article.title}</h1>
           <p>{article.description}</p>
           <span>Devamını oku...</span>
           <ul className="tag-list">
@@ -122,6 +127,7 @@ function ArticleCard(props: CardProps) {
             {article.readingProgress >= 100 ? 'Okundu' : `%${article.readingProgress} okundu`}
           </span>
         )}
+        {action}
       </div>
     </div>
   );

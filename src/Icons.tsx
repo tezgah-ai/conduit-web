@@ -33,4 +33,6 @@ export const LinkIcon = () => (
   <Icon path="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />
 );
 
+export const AddToListIcon = () => <Icon path="M4 6h13M4 12h9M4 18h9M18 14v6M15 17h6" />;
+
 export const MoreIcon = () => <Icon path="M5 12h.01M12 12h.01M19 12h.01" />;
