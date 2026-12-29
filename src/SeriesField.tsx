@@ -4,6 +4,7 @@ import { fetchSeriesNames } from './api';
 type Props = {
   value: string;
   token: string;
+  disabled?: boolean;
   onChange: (value: string) => void;
 };
 
@@ -41,7 +42,7 @@ function keepAboveBar(field: HTMLElement, list: HTMLElement) {
   if (space < list.offsetHeight) list.style.maxHeight = `${Math.max(space, OPTION_HEIGHT)}px`;
 }
 
-export function SeriesField({ value, token, onChange }: Props) {
+export function SeriesField({ value, token, disabled, onChange }: Props) {
   const [names, setNames] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   // İşaretli öneri; -1 ise hiçbiri.
@@ -118,6 +119,7 @@ export function SeriesField({ value, token, onChange }: Props) {
         aria-controls={shown ? 'series-suggestions' : undefined}
         aria-activedescendant={shown && active >= 0 ? `series-option-${active}` : undefined}
         value={value}
+        disabled={disabled}
         onChange={(event) => {
           onChange(event.target.value);
           setActive(-1);
