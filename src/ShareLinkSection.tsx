@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { createShareLink, deleteShareLink, fetchShareLink } from './api';
-import { draftUrl } from './paths';
 import { storedToken } from './session';
 
 // `Link Kopyalandı` yazısının ekranda kaldığı süre.
 const COPIED_MS = 2000;
 
 type Props = {
-  slug: string;
+  // Linkin yönetildiği API adresi.
+  path: string;
+  // Token'dan paylaşılacak tam adresi üretir.
+  linkUrl: (token: string) => string;
   sessionToken: string;
   onErrors: (errors: string[]) => void;
 };
 
-// Yazarın kendi taslağındaki paylaşım linki.
-export function ShareLinkSection({ slug, sessionToken, onErrors }: Props) {
+// Yazarın taslağındaki ve sahibin okuma listesindeki paylaşım linki.
+export function ShareLinkSection({ path, linkUrl, sessionToken, onErrors }: Props) {
   // `undefined`: link henüz okunmadı ya da okunamadı; `null`: link yok.
   const [link, setLink] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -24,7 +26,7 @@ export function ShareLinkSection({ slug, sessionToken, onErrors }: Props) {
 
   useEffect(() => {
     let active = true;
-    fetchShareLink(slug, token()).then((result) => {
+    fetchShareLink(path, token()).then((result) => {
       if (!active) return;
       if (result.ok) setLink(result.token);
       else if (result.errors.length > 0) onErrors(result.errors);
@@ -32,7 +34,7 @@ export function ShareLinkSection({ slug, sessionToken, onErrors }: Props) {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [path]);
 
   useEffect(() => {
     if (copies === 0) return;
@@ -43,7 +45,7 @@ export function ShareLinkSection({ slug, sessionToken, onErrors }: Props) {
   async function create() {
     onErrors([]);
     setBusy(true);
-    const result = await createShareLink(slug, token());
+    const result = await createShareLink(path, token());
     if (result.ok) setLink(result.token);
     else onErrors(result.errors);
     setBusy(false);
@@ -52,7 +54,7 @@ export function ShareLinkSection({ slug, sessionToken, onErrors }: Props) {
   async function cancel() {
     onErrors([]);
     setBusy(true);
-    const result = await deleteShareLink(slug, token());
+    const result = await deleteShareLink(path, token());
     if (result.ok) {
       setCopies(0);
       setLink(null);
@@ -76,7 +78,7 @@ export function ShareLinkSection({ slug, sessionToken, onErrors }: Props) {
   }
 
   if (link === undefined) return null;
-  const url = link === null ? null : draftUrl(link);
+  const url = link === null ? null : linkUrl(link);
 
   return (
     <div className="share-link">

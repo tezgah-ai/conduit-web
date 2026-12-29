@@ -32,6 +32,9 @@ const ReadingListPage = lazy(async () => ({
   default: (await import('./ReadingListPage')).ReadingListPage,
 }));
 const SettingsPage = lazy(async () => ({ default: (await import('./SettingsPage')).SettingsPage }));
+const SharedListPage = lazy(async () => ({
+  default: (await import('./SharedListPage')).SharedListPage,
+}));
 const StatsPage = lazy(async () => ({ default: (await import('./StatsPage')).StatsPage }));
 const VersionsPage = lazy(async () => ({ default: (await import('./VersionsPage')).VersionsPage }));
 
@@ -94,6 +97,15 @@ function DraftRoute() {
   return (
     <PageLoading key="draft">
       <DraftPage key={token} token={token} />
+    </PageLoading>
+  );
+}
+
+function SharedListRoute() {
+  const token = useParams().token!;
+  return (
+    <PageLoading key="shared-list">
+      <SharedListPage key={token} token={token} />
     </PageLoading>
   );
 }
@@ -258,6 +270,7 @@ export function App() {
           <Route path="/article/:slug" element={<ArticleRoute session={session} />} />
           <Route path="/article/:slug/versions" element={<VersionsRoute session={session} />} />
           <Route path="/draft/:token" element={<DraftRoute />} />
+          <Route path="/shared-list/:token" element={<SharedListRoute />} />
           <Route
             path="/profile/:username"
             element={<ProfileRoute session={session} tab="authored" />}

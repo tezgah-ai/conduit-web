@@ -5,17 +5,7 @@ import { avatarSrc } from './avatar';
 import { formatDate, readingMinutes } from './format';
 import { Markdown } from './Markdown';
 import { NotFound } from './NotFound';
-
-// Sayfa açıkken arama motorları için robots etiketi durur.
-function useNoIndex() {
-  useEffect(() => {
-    const meta = document.createElement('meta');
-    meta.name = 'robots';
-    meta.content = 'noindex, nofollow';
-    document.head.appendChild(meta);
-    return () => meta.remove();
-  }, []);
-}
+import { useNoIndex } from './useNoIndex';
 
 // Paylaşım linkiyle açılan salt okunur taslak. Görünümü makale sayfasının stillerindendir.
 export function DraftPage({ token }: { token: string }) {

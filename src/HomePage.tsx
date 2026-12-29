@@ -53,11 +53,13 @@ type CardProps = {
   action?: ReactNode;
   // Sayfanın kendi başlığı olan listede true: kart başlıkları alt başlıktır.
   subheading?: boolean;
+  // true ise karta favori düğmesi konmaz.
+  hideFavorite?: boolean;
 };
 
 export function ArticleCard(props: CardProps) {
   const { article, onFavorite, showPinned, showProgress, authorBelow, variant, reasonTag } = props;
-  const { action, subheading } = props;
+  const { action, subheading, hideFavorite } = props;
   const [errors, setErrors] = useState<string[]>([]);
   const { author } = article;
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
@@ -77,7 +79,7 @@ export function ArticleCard(props: CardProps) {
         <span className="date">{formatDate(article.createdAt)}</span>
         {article.publishAt && <span className="date">{formatSchedule(article.publishAt)}</span>}
       </div>
-      {!article.draft && (
+      {!article.draft && !hideFavorite && (
         <FavoriteButton
           article={article}
           className="pull-xs-right"
