@@ -3291,7 +3291,7 @@ footer > .container {
 @media print {
   body:has(.article-page) .navbar,
   .article-page ~ footer,
-  .article-page > :not(.banner, .article-layout),
+  .article-page > :not(.banner, .article-layout, .load-error),
   .article-page .banner > .cover,
   .article-page .banner > .container > :not(h1, .article-meta),
   .article-page .banner .article-meta > :not(.info),
