@@ -10,7 +10,11 @@ export type User = {
   notificationPreferences: NotificationPreferences;
 };
 
-export type NotificationPreferences = Record<Notification['type'], boolean>;
+// Yazım önerisi bildirimleri ayarlardan kapatılamaz.
+export type NotificationPreferences = Record<
+  Exclude<Notification['type'], 'suggestion' | 'suggestion_fixed' | 'suggestion_declined'>,
+  boolean
+>;
 
 // `PUT /api/user` yalnızca gönderilen alanları ve bildirim türlerini değiştirir.
 type UserChanges = Record<string, string | boolean | Partial<NotificationPreferences>>;
@@ -145,6 +149,10 @@ const FIELD_NAMES = new Map([
   ['draft', 'Taslak durumu'],
   ['q', 'Arama metni'],
   ['name', 'Liste adı'],
+  ['original', 'Hatalı cümle'],
+  ['correction', 'Doğrusu'],
+  ['question', 'Soru'],
+  ['options', 'Seçenekler'],
 ]);
 
 const FIELD_MESSAGES = new Map([
@@ -152,6 +160,7 @@ const FIELD_MESSAGES = new Map([
   ['is invalid', 'geçersiz'],
   ['has already been taken', 'zaten kullanılıyor'],
   ['contains profanity', 'küfür içeriyor'],
+  ['has duplicates', 'birbirinden farklı olmalı'],
 ]);
 
 // Alan adı ve mesajdan kurulamayan, kendi cümlesi olan çiftler.
@@ -169,6 +178,14 @@ const SENTENCES = new Map([
   ['comments blocked', 'Bu makaleye yorum yapamazsınız'],
   ['comment blocked', 'Bu makaleye yorum yapamazsınız'],
   ['report already exists', 'Bu yorumu zaten şikâyet ettiniz'],
+  ['suggestion blocked', 'Bu yazara öneri gönderemezsiniz'],
+  ['suggestion forbidden', 'Bu öneri için yetkiniz yok'],
+  ['suggestion not found', 'Öneri bulunamadı'],
+  ['suggestion already exists', 'Bu öneriyi daha önce gönderdiniz'],
+  ['suggestion already answered', 'Bu öneri zaten cevaplanmış'],
+  ['correction is the same as original', 'Doğrusu, hatalı cümleyle aynı olamaz'],
+  ['poll already voted', 'Bu ankette zaten oy kullandınız'],
+  ['poll has votes', 'Oy verildiği için anket değiştirilemez'],
 ]);
 
 function translateError(field: string, message: string): string {
@@ -184,6 +201,9 @@ function translateError(field: string, message: string): string {
 
 // Uzun yorumun, cevabın ve düzenlemenin reddedilme cümlesi.
 export const COMMENT_TOO_LONG = translateError('body', 'is too long (maximum is 5000 characters)');
+
+export const ALREADY_VOTED = translateError('poll', 'already voted');
+export const POLL_LOCKED = translateError('poll', 'has votes');
 
 // API'nin alan ve mesaj çiftlerini Türkçe cümlelere çevirir; aynı cümle bir kez listelenir.
 // `tokenError` verilirse `token` alanının her hatası o cümle olur.
@@ -476,6 +496,63 @@ export async function reportRead(
   }
 }
 
+// Oturum sahibinin yazıdaki kişisel notu; not yoksa `body` alanı `null`'dır.
+export type NoteLookup =
+  | { status: 'ok'; body: string | null }
+  | { status: 'not-found' }
+  | { status: 'error'; message: string };
+
+export type NoteResult = { ok: true; body: string } | { ok: false; errors: string[] };
+
+const notePath = (slug: string) => `${articlePath(slug)}/note`;
+
+function readNote(body: any): string {
+  if (typeof body?.note?.body !== 'string') throw new Error('invalid body');
+  return body.note.body;
+}
+
+export async function fetchNote(slug: string, token: string): Promise<NoteLookup> {
+  try {
+    const response = await fetch(notePath(slug), readInit(token));
+    // 404: not tutulabilecek bir makale yoktur.
+    if (response.status === 404) return { status: 'not-found' };
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    return { status: 'ok', body: body?.note === null ? null : readNote(body) };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export async function saveNote(token: string, slug: string, text: string): Promise<NoteResult> {
+  try {
+    const response = await fetch(notePath(slug), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ note: { body: text } }),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    return { ok: true, body: readNote(body) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Başarı cevabı gövdesizdir (204).
+export async function deleteNote(token: string, slug: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(notePath(slug), {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 // Okuma ilerlemesini bildirir. Hata yok sayılır; `keepalive` sekme kapanırken isteği sürdürür.
 export async function saveProgress(slug: string, token: string, progress: number): Promise<void> {
   try {
@@ -636,6 +713,8 @@ export async function fetchArticles(
     q?: string;
     // Yalnızca son 7, 30 ya da 365 günde yayımlanan makaleler.
     period?: 'week' | 'month' | 'year';
+    // `author` ile birlikte yalnızca o yılın makaleleri.
+    year?: number;
     // `author` ile birlikte yazarın sabit makalesini ilk sıraya alır.
     pinnedFirst?: boolean;
     // Token sahibinin susturduğu etiketlerin makaleleri listeden çıkar.
@@ -653,6 +732,7 @@ export async function fetchArticles(
   if (query.favorited !== undefined) params.set('favorited', query.favorited);
   if (query.q !== undefined) params.set('q', query.q);
   if (query.period !== undefined) params.set('period', query.period);
+  if (query.year !== undefined) params.set('year', String(query.year));
   if (query.pinnedFirst !== undefined) params.set('pinnedFirst', String(query.pinnedFirst));
   if (query.hideMuted) params.set('hideMuted', 'true');
   return readArticleList(`/api/articles?${params}`, readInit(token));
@@ -740,6 +820,20 @@ export async function fetchProfile(
     return { status: 'ok', profile: readProfile(await response.json()) };
   } catch {
     return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export type ArticleYear = { year: number; count: number };
+
+// Yazarın yazı yılları, en yeni önce. Alınamazsa boş liste: yıl seçimi gösterilmez.
+export async function fetchArticleYears(username: string): Promise<ArticleYear[]> {
+  try {
+    const response = await fetch(`${profilePath(username)}/article-years`);
+    if (!response.ok) return [];
+    const years = (await response.json())?.years;
+    return Array.isArray(years) ? years : [];
+  } catch {
+    return [];
   }
 }
 
@@ -1241,13 +1335,20 @@ export async function dismissCommentReports(
 
 export type Notification = {
   id: number;
-  type: 'follow' | 'comment' | 'favorite' | 'mention' | 'reply' | 'article';
   actor: { username: string; image: string | null };
   // Takip bildiriminde `null`.
   article: { slug: string; title: string } | null;
   createdAt: string;
   read: boolean;
-};
+} & (
+  | {
+      type: 'follow' | 'comment' | 'favorite' | 'mention' | 'reply' | 'article';
+      suggestion?: never;
+    }
+  | { type: 'suggestion'; suggestion?: never }
+  // Cevap bildirimleri önerinin hatalı cümlesini taşır.
+  | { type: 'suggestion_fixed' | 'suggestion_declined'; suggestion: { original: string } }
+);
 
 export type NotificationList =
   | {
@@ -1294,6 +1395,72 @@ export async function markNotificationsRead(token: string): Promise<boolean> {
     return response.ok;
   } catch {
     return false;
+  }
+}
+
+export type TypoSuggestion = {
+  id: number;
+  original: string;
+  correction: string;
+  status: 'pending' | 'fixed' | 'declined';
+  createdAt: string;
+  sender: { username: string; image: string | null };
+};
+
+export type TypoSuggestionResult =
+  | { ok: true; suggestion: TypoSuggestion }
+  | { ok: false; errors: string[] };
+
+const suggestionsPath = (slug: string) => `${articlePath(slug)}/suggestions`;
+
+async function sendTypoSuggestion(
+  method: 'POST' | 'PUT',
+  path: string,
+  token: string,
+  suggestion: Record<string, string>,
+): Promise<TypoSuggestionResult> {
+  try {
+    const response = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ suggestion }),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (typeof body?.suggestion?.id !== 'number') throw new Error('invalid body');
+    return { ok: true, suggestion: body.suggestion };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export function createTypoSuggestion(
+  token: string,
+  slug: string,
+  original: string,
+  correction: string,
+): Promise<TypoSuggestionResult> {
+  return sendTypoSuggestion('POST', suggestionsPath(slug), token, { original, correction });
+}
+
+export function answerTypoSuggestion(
+  token: string,
+  slug: string,
+  id: number,
+  status: 'fixed' | 'declined',
+): Promise<TypoSuggestionResult> {
+  return sendTypoSuggestion('PUT', `${suggestionsPath(slug)}/${id}`, token, { status });
+}
+
+// Yalnızca makalenin yazarı alabilir. Liste alınamazsa bölüm gösterilmez.
+export async function fetchTypoSuggestions(slug: string, token: string): Promise<TypoSuggestion[]> {
+  try {
+    const response = await fetch(suggestionsPath(slug), readInit(token));
+    if (!response.ok) return [];
+    const suggestions = (await response.json())?.suggestions;
+    return Array.isArray(suggestions) ? suggestions : [];
+  } catch {
+    return [];
   }
 }
 
@@ -1400,6 +1567,84 @@ export function setListArticle(
 export async function deleteList(token: string, id: number): Promise<DeleteResult> {
   try {
     const response = await fetch(listApiPath(id), {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Sonuçları görmeyene `percent` ve `totalVotes` `null` döner.
+export type Poll = {
+  question: string;
+  options: { id: number; text: string; percent: number | null }[];
+  totalVotes: number | null;
+  votedOptionId: number | null;
+};
+
+export type PollResult = { ok: true; poll: Poll } | { ok: false; errors: string[] };
+
+const pollPath = (slug: string) => `${articlePath(slug)}/poll`;
+
+function readPoll(body: any): Poll {
+  if (!Array.isArray(body?.poll?.options)) throw new Error('invalid body');
+  return body.poll;
+}
+
+// Anketi olmayan makalede `null`, anket okunamazsa `undefined` döner.
+export async function fetchPoll(
+  slug: string,
+  token: string | null,
+): Promise<Poll | null | undefined> {
+  try {
+    const response = await fetch(pollPath(slug), readInit(token));
+    if (!response.ok) return undefined;
+    const body = await response.json();
+    return body?.poll === null ? null : readPoll(body);
+  } catch {
+    return undefined;
+  }
+}
+
+export function savePoll(
+  token: string,
+  slug: string,
+  question: string,
+  options: string[],
+): Promise<PollResult> {
+  return sendPoll('PUT', pollPath(slug), token, { poll: { question, options } });
+}
+
+export function votePoll(token: string, slug: string, optionId: number): Promise<PollResult> {
+  return sendPoll('POST', `${pollPath(slug)}/vote`, token, { vote: { optionId } });
+}
+
+async function sendPoll(
+  method: 'PUT' | 'POST',
+  path: string,
+  token: string,
+  payload: object,
+): Promise<PollResult> {
+  try {
+    const response = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    return { ok: true, poll: readPoll(body) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export async function deletePoll(token: string, slug: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(pollPath(slug), {
       method: 'DELETE',
       headers: { Authorization: `Token ${token}` },
     });
