@@ -179,6 +179,9 @@ function translateError(field: string, message: string): string {
   return predicate ? `${name} ${predicate}` : REQUEST_FAILED;
 }
 
+// Uzun yorumun, cevabın ve düzenlemenin reddedilme cümlesi.
+export const COMMENT_TOO_LONG = translateError('body', 'is too long (maximum is 5000 characters)');
+
 // API'nin alan ve mesaj çiftlerini Türkçe cümlelere çevirir; aynı cümle bir kez listelenir.
 // `tokenError` verilirse `token` alanının her hatası o cümle olur.
 function readErrors(body: any, tokenError?: string): string[] {
