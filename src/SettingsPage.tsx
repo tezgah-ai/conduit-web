@@ -8,6 +8,7 @@ import {
   type User,
 } from './api';
 import { DeletedArticles } from './DeletedArticles';
+import { MutedTags } from './MutedTags';
 import { NotificationSettings } from './NotificationSettings';
 import { storedToken } from './session';
 
@@ -203,6 +204,12 @@ export function SettingsPage({ user, onUpdate, onPreferencesSaved, onSignOut }: 
             </Section>
             <Section title="Bildirimler" description="Kapattığınız türden yeni bildirim gelmez.">
               <NotificationSettings user={user} onSaved={onPreferencesSaved} />
+            </Section>
+            <Section
+              title="Susturulan etiketler"
+              description="Bu etiketli yazılar ana sayfada ve akışınızda görünmez."
+            >
+              <MutedTags token={user.token} />
             </Section>
             <Section
               title="Verileriniz"

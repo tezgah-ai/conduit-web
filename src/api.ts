@@ -352,14 +352,15 @@ async function sendSeriesFollow(
   }
 }
 
-export type FollowedTagsResult = { ok: true; tags: string[] } | { ok: false; errors: string[] };
+export type TagListResult = { ok: true; tags: string[] } | { ok: false; errors: string[] };
 
 export type TagFollowResult = { ok: true; following: boolean } | { ok: false; errors: string[] };
 
-// Oturum sahibinin takip ettiği etiketler, alfabetik sırayla.
-export async function fetchFollowedTags(token: string): Promise<FollowedTagsResult> {
+export type TagMuteResult = { ok: true; muted: boolean } | { ok: false; errors: string[] };
+
+async function fetchTagList(path: string, token: string): Promise<TagListResult> {
   try {
-    const response = await fetch('/api/tags/followed', readInit(token));
+    const response = await fetch(path, readInit(token));
     if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
     const tags = (await response.json())?.tags;
     if (!Array.isArray(tags)) return { ok: false, errors: [REQUEST_FAILED] };
@@ -369,24 +370,55 @@ export async function fetchFollowedTags(token: string): Promise<FollowedTagsResu
   }
 }
 
+// Oturum sahibinin takip ettiği etiketler, alfabetik sırayla.
+export function fetchFollowedTags(token: string): Promise<TagListResult> {
+  return fetchTagList('/api/tags/followed', token);
+}
+
+// Oturum sahibinin susturduğu etiketler, alfabetik sırayla.
+export function fetchMutedTags(token: string): Promise<TagListResult> {
+  return fetchTagList('/api/tags/muted', token);
+}
+
+// Cevaptaki `tag` nesnesi; istek başarısızsa null.
+async function sendTagRequest(
+  token: string,
+  tag: string,
+  action: 'follow' | 'mute',
+  enabled: boolean,
+): Promise<{ following?: unknown; muted?: unknown } | null> {
+  try {
+    const response = await fetch(`/api/tags/${encodeURIComponent(tag)}/${action}`, {
+      method: enabled ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return null;
+    return (await response.json())?.tag ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // `following` true ise etiketi takip eder, false ise takibi bırakır.
 export async function setTagFollow(
   token: string,
   tag: string,
   following: boolean,
 ): Promise<TagFollowResult> {
-  try {
-    const response = await fetch(`/api/tags/${encodeURIComponent(tag)}/follow`, {
-      method: following ? 'POST' : 'DELETE',
-      headers: { Authorization: `Token ${token}` },
-    });
-    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
-    const result = (await response.json())?.tag?.following;
-    if (typeof result !== 'boolean') return { ok: false, errors: [REQUEST_FAILED] };
-    return { ok: true, following: result };
-  } catch {
-    return { ok: false, errors: [REQUEST_FAILED] };
-  }
+  const result = (await sendTagRequest(token, tag, 'follow', following))?.following;
+  if (typeof result !== 'boolean') return { ok: false, errors: [REQUEST_FAILED] };
+  return { ok: true, following: result };
+}
+
+// `muted` true ise etiketi susturur, false ise susturmayı kaldırır.
+export async function setTagMute(
+  token: string,
+  tag: string,
+  muted: boolean,
+): Promise<TagMuteResult> {
+  const result = (await sendTagRequest(token, tag, 'mute', muted))?.muted;
+  if (typeof result !== 'boolean') return { ok: false, errors: [REQUEST_FAILED] };
+  return { ok: true, muted: result };
 }
 
 // Kullanıcının daha önce kullandığı seri adları; alınamazsa boş liste.
@@ -560,6 +592,8 @@ export async function fetchArticles(
     q?: string;
     // `author` ile birlikte yazarın sabit makalesini ilk sıraya alır.
     pinnedFirst?: boolean;
+    // Token sahibinin susturduğu etiketlerin makaleleri listeden çıkar.
+    hideMuted?: boolean;
   },
   token: string | null,
 ): Promise<ArticleList> {
@@ -573,6 +607,7 @@ export async function fetchArticles(
   if (query.favorited !== undefined) params.set('favorited', query.favorited);
   if (query.q !== undefined) params.set('q', query.q);
   if (query.pinnedFirst !== undefined) params.set('pinnedFirst', String(query.pinnedFirst));
+  if (query.hideMuted) params.set('hideMuted', 'true');
   return readArticleList(`/api/articles?${params}`, readInit(token));
 }
 

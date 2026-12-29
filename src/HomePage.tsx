@@ -184,6 +184,8 @@ type FeedProps = {
   drafts?: boolean;
   // true ise oturumlu kullanıcının okuma listesi alınır.
   readLater?: boolean;
+  // true ise oturumlu kullanıcının susturduğu etiketlerin makaleleri gizlenir.
+  hideMuted?: boolean;
   emptyMessage?: string;
   // true ise `author` listesinde sabit makale üstte gelir ve işaretlenir.
   pinnedFirst?: boolean;
@@ -212,6 +214,7 @@ export function Feed({
   following,
   drafts,
   readLater,
+  hideMuted,
   emptyMessage = 'Henüz makale yok.',
   pinnedFirst,
   onSettled,
@@ -246,7 +249,17 @@ export function Feed({
         : readLater
           ? fetchReadLater(range, storedToken() ?? '')
           : fetchArticles(
-              { ...range, sort, tag, author, favorited, q, pinnedFirst },
+              {
+                ...range,
+                sort,
+                tag,
+                author,
+                favorited,
+                q,
+                pinnedFirst,
+                // Ziyaretçinin susturduğu etiket yoktur.
+                hideMuted: hideMuted && storedToken() !== null,
+              },
               storedToken(),
             );
     request.then((result) => {
@@ -270,6 +283,7 @@ export function Feed({
     following,
     drafts,
     readLater,
+    hideMuted,
     pinnedFirst,
     page,
     pageSize,
@@ -420,6 +434,7 @@ export function HomePage({ session }: { session: Session }) {
         tag={tag}
         q={q}
         following={following}
+        hideMuted={tag === undefined && q === undefined && !following}
         page={page}
         onSettled={prefetchArticlePage}
         magazine={tag === undefined && q === undefined && page === 1}
@@ -478,7 +493,7 @@ export function HomePage({ session }: { session: Session }) {
           </ul>
         </div>
         {tag !== undefined && (
-          // `key`: etiket ya da oturum değişince önceki takip durumu taşınmaz.
+          // `key`: etiket ya da oturum değişince önceki takip ve susturma durumu taşınmaz.
           <TagFollow
             key={JSON.stringify([tag, session.status === 'unauthenticated'])}
             tag={tag}
