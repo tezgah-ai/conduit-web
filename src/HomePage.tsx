@@ -187,6 +187,7 @@ type FeedProps = {
   favorited?: string;
   q?: string;
   period?: 'week' | 'month' | 'year';
+  year?: number;
   // true ise süzgeçler yerine oturumlu kullanıcının kişisel akışı alınır.
   following?: boolean;
   // true ise oturumlu kullanıcının taslakları alınır.
@@ -221,6 +222,7 @@ export function Feed({
   favorited,
   q,
   period,
+  year,
   following,
   drafts,
   readLater,
@@ -267,6 +269,7 @@ export function Feed({
                 favorited,
                 q,
                 period,
+                year,
                 pinnedFirst,
                 // Ziyaretçinin susturduğu etiket yoktur.
                 hideMuted: hideMuted && storedToken() !== null,
@@ -292,6 +295,7 @@ export function Feed({
     favorited,
     q,
     period,
+    year,
     following,
     drafts,
     readLater,

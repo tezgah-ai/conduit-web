@@ -1777,6 +1777,30 @@ footer > .container {
   }
 }
 
+/* Yıl seçimi: dar ekranda linkler alt satıra geçer. */
+.year-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.year-filter a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.year-filter a.active {
+  background-color: var(--soft);
+  color: var(--text);
+  font-weight: 700;
+}
+
 /* ============================================================================
  * PROFILE & READING LIST ROWS, NOTIFICATIONS
  * ============================================================================ */
