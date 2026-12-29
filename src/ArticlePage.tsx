@@ -30,6 +30,7 @@ import { NotFound } from './NotFound';
 import { PollSection } from './PollSection';
 import { articleUrl, draftUrl } from './paths';
 import { AddToList } from './AddToList';
+import { ArticleNote } from './ArticleNote';
 import { ArticleSeriesSection } from './ArticleSeriesSection';
 import { ReadLaterButton } from './ReadLaterButton';
 import { ReadingLine } from './ReadingLine';
@@ -392,6 +393,9 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               </li>
             ))}
           </ul>
+          {!article.draft && user && (
+            <ArticleNote key={user.username} slug={article.slug} sessionToken={user.token} />
+          )}
           {!article.draft && next && (
             <div className="next-article" style={{ overflowWrap: 'anywhere' }}>
               <hr />
