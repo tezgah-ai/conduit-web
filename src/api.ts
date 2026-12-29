@@ -558,6 +558,8 @@ export async function fetchArticles(
     author?: string;
     favorited?: string;
     q?: string;
+    // Yalnızca son 7, 30 ya da 365 günde yayımlanan makaleler.
+    period?: 'week' | 'month' | 'year';
     // `author` ile birlikte yazarın sabit makalesini ilk sıraya alır.
     pinnedFirst?: boolean;
   },
@@ -572,6 +574,7 @@ export async function fetchArticles(
   if (query.author !== undefined) params.set('author', query.author);
   if (query.favorited !== undefined) params.set('favorited', query.favorited);
   if (query.q !== undefined) params.set('q', query.q);
+  if (query.period !== undefined) params.set('period', query.period);
   if (query.pinnedFirst !== undefined) params.set('pinnedFirst', String(query.pinnedFirst));
   return readArticleList(`/api/articles?${params}`, readInit(token));
 }
