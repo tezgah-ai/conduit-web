@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import {
   createArticle,
@@ -10,6 +10,7 @@ import {
 } from './api';
 import { Cover } from './Cover';
 import { readDraft, removeDraft, writeDraft, type EditorDraft } from './editorDrafts';
+import { EditorPreview } from './EditorPreview';
 import { fromLocalInput, toLocalInput } from './format';
 import { SeriesField } from './SeriesField';
 import { storedToken } from './session';
@@ -125,6 +126,21 @@ function EditorForm(props: FormProps) {
     else writeDraft(user.token, createdAt, current);
   }, [values, publishAt]);
 
+  const [previewing, setPreviewing] = useState(false);
+  // Önizlemeye geçerken formun kaydırma konumu; henüz önizlenmediyse null.
+  const formScroll = useRef<number | null>(null);
+
+  // Önizleme en üstten açılır; dönüşte form yeniden göründükten sonra eski konuma gidilir.
+  useLayoutEffect(() => {
+    if (formScroll.current === null) return;
+    window.scrollTo({ top: previewing ? 0 : formScroll.current, behavior: 'instant' });
+  }, [previewing]);
+
+  function openPreview() {
+    formScroll.current = window.scrollY;
+    setPreviewing(true);
+  }
+
   function restore() {
     if (!pending) return;
     const { publishAt: storedPublishAt, ...stored } = pending;
@@ -202,8 +218,9 @@ function EditorForm(props: FormProps) {
     }
   }
 
-  return (
-    <div className="editor-page">
+  // Form kaldırılmaz, gizlenir: yazılanlar ve imleç korunur.
+  const form = (
+    <div className="editor-page" hidden={previewing}>
       <Cover title={values.title} tag={values.tagList[0]} columns={18} rows={5} />
       <div className="container page">
         <div className="row">
@@ -332,11 +349,35 @@ function EditorForm(props: FormProps) {
                     Makaleyi Zamanla
                   </button>
                 )}
+                <button
+                  className="btn btn-lg btn-outline-primary"
+                  type="button"
+                  disabled={saving || locked}
+                  onClick={openPreview}
+                >
+                  Önizle
+                </button>
               </div>
             </form>
           </div>
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <>
+      {form}
+      {previewing && (
+        <EditorPreview
+          title={values.title}
+          description={values.description}
+          body={values.body}
+          tagList={values.tagList}
+          author={user}
+          onBack={() => setPreviewing(false)}
+        />
+      )}
+    </>
   );
 }
