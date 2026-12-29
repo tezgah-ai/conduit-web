@@ -4,6 +4,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import {
   deleteList,
   fetchListArticles,
+  listShareLinkPath,
   renameList,
   setListArticle,
   type ArticlePreview,
@@ -13,8 +14,9 @@ import {
 import { ErrorMessages } from './ErrorMessages';
 import { ArticleCard, PAGE_SIZE, Pagination, readPage } from './HomePage';
 import { NotFound } from './NotFound';
-import { LISTS_PATH } from './paths';
+import { LISTS_PATH, sharedListUrl } from './paths';
 import { storedToken } from './session';
+import { ShareLinkSection } from './ShareLinkSection';
 
 export function ListPage({ id }: { id: string }) {
   const [searchParams] = useSearchParams();
@@ -102,6 +104,12 @@ function ListContent({ id, page }: { id: string; page: number }) {
               list={list}
               onRenamed={applyList}
               onDeleted={() => navigate(LISTS_PATH)}
+              onErrors={setErrors}
+            />
+            <ShareLinkSection
+              path={listShareLinkPath(list.id)}
+              linkUrl={sharedListUrl}
+              sessionToken={storedToken() ?? ''}
               onErrors={setErrors}
             />
             <ErrorMessages errors={errors} />

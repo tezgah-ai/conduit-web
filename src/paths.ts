@@ -10,3 +10,7 @@ export const articleUrl = (slug: string) =>
 // Taslağın paylaşım linkinin tam adresi.
 export const draftUrl = (token: string) =>
   `${window.location.origin}/draft/${encodeURIComponent(token)}`;
+
+// Okuma listesinin paylaşım linkinin tam adresi.
+export const sharedListUrl = (token: string) =>
+  `${window.location.origin}/shared-list/${encodeURIComponent(token)}`;

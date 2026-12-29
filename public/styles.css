@@ -2750,6 +2750,34 @@ footer > .container {
   flex-shrink: 0;
 }
 
+/* Liste sayfasındaki paylaşım bölümü. */
+.list-page .share-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+
+/* Paylaşılan liste sayfasındaki sahip satırı. */
+.list-owner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+
+.list-owner img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.list-owner span {
+  min-width: 0;
+}
+
 .list-actions {
   display: flex;
   flex-wrap: wrap;

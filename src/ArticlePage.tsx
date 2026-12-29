@@ -2,6 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router';
 import {
   deleteArticle,
+  articleShareLinkPath,
   fetchArticle,
   fetchNextArticle,
   type ArticlePreview,
@@ -26,7 +27,7 @@ import { formatDate, formatSchedule, readingMinutes } from './format';
 import { ImageZoom } from './ImageZoom';
 import { Markdown } from './Markdown';
 import { NotFound } from './NotFound';
-import { articleUrl } from './paths';
+import { articleUrl, draftUrl } from './paths';
 import { AddToList } from './AddToList';
 import { ArticleSeriesSection } from './ArticleSeriesSection';
 import { ReadLaterButton } from './ReadLaterButton';
@@ -362,7 +363,8 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
           {article.draft && user && isOwner && (
             <ShareLinkSection
               key={article.slug}
-              slug={article.slug}
+              path={articleShareLinkPath(article.slug)}
+              linkUrl={draftUrl}
               sessionToken={user.token}
               onErrors={setErrors}
             />

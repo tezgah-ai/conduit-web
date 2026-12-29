@@ -490,16 +490,17 @@ export async function saveProgress(slug: string, token: string, progress: number
   }
 }
 
-// Taslağın paylaşım linki; link yoksa `token` alanı `null`'dır.
+// Taslağın ya da okuma listesinin paylaşım linki; link yoksa `token` alanı `null`'dır.
 export type ShareLinkResult =
   | { ok: true; token: string | null }
   | { ok: false; errors: string[] };
 
-const shareLinkPath = (slug: string) => `${articlePath(slug)}/share-link`;
+export const articleShareLinkPath = (slug: string) => `${articlePath(slug)}/share-link`;
+export const listShareLinkPath = (id: number) => `${listApiPath(id)}/share-link`;
 
-export async function fetchShareLink(slug: string, token: string): Promise<ShareLinkResult> {
+export async function fetchShareLink(path: string, token: string): Promise<ShareLinkResult> {
   try {
-    const response = await fetch(shareLinkPath(slug), readInit(token));
+    const response = await fetch(path, readInit(token));
     // 404: yönetilecek link yok; gösterilecek bir hata da döndürülmez.
     if (response.status === 404) return { ok: false, errors: [] };
     const body = await response.json();
@@ -511,9 +512,9 @@ export async function fetchShareLink(slug: string, token: string): Promise<Share
   }
 }
 
-export async function createShareLink(slug: string, token: string): Promise<ShareLinkResult> {
+export async function createShareLink(path: string, token: string): Promise<ShareLinkResult> {
   try {
-    const response = await fetch(shareLinkPath(slug), {
+    const response = await fetch(path, {
       method: 'POST',
       headers: { Authorization: `Token ${token}` },
     });
@@ -525,9 +526,9 @@ export async function createShareLink(slug: string, token: string): Promise<Shar
   }
 }
 
-export async function deleteShareLink(slug: string, token: string): Promise<DeleteResult> {
+export async function deleteShareLink(path: string, token: string): Promise<DeleteResult> {
   try {
-    const response = await fetch(shareLinkPath(slug), {
+    const response = await fetch(path, {
       method: 'DELETE',
       headers: { Authorization: `Token ${token}` },
     });
@@ -541,6 +542,46 @@ export async function deleteShareLink(slug: string, token: string): Promise<Dele
 function readShareToken(body: any): string {
   if (typeof body?.shareLink?.token !== 'string') throw new Error('invalid body');
   return body.shareLink.token;
+}
+
+// Paylaşım linkiyle okunan okuma listesi.
+export type SharedList =
+  | {
+      status: 'ok';
+      list: { name: string; owner: Pick<Author, 'username' | 'image'> };
+      articles: ArticlePreview[];
+      articlesCount: number;
+    }
+  | { status: 'not-found' }
+  | { status: 'error'; message: string };
+
+// Oturum gerektirmez: token gönderilmez.
+export async function fetchSharedList(
+  linkToken: string,
+  query: { limit: number; offset: number },
+): Promise<SharedList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  try {
+    const response = await fetch(`/api/shared-lists/${encodeURIComponent(linkToken)}?${params}`);
+    if (response.status === 404) return { status: 'not-found' };
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (
+      typeof body?.list?.name !== 'string' ||
+      typeof body.list.owner?.username !== 'string' ||
+      !Array.isArray(body.articles) ||
+      typeof body.articlesCount !== 'number'
+    ) {
+      throw new Error('invalid body');
+    }
+    const { list, articles, articlesCount } = body;
+    return { status: 'ok', list, articles, articlesCount };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
 }
 
 // Paylaşım linkiyle okunan makale.
