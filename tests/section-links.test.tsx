@@ -312,6 +312,16 @@ const linkTo = (name: string, slug = dragon.slug) =>
 
 const copied = () => screen.queryAllByText('Link Kopyalandı');
 
+// Ekranda görünür: CSS ile gizlenmemiştir ve kendisi ya da bir atası tam saydam değildir.
+function shown(element: Element) {
+  const styles = computedStyles(screenWidth);
+  if (!styles.displayed(element)) return false;
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    if (Number.parseFloat(styles.value(node, 'opacity') ?? '1') === 0) return false;
+  }
+  return true;
+}
+
 // Başlığın üst kenarı ekranın üst kenarının 20-32 px altında.
 async function expectAtTop(title: string) {
   await waitFor(() => {
@@ -360,9 +370,8 @@ test('[add-section-links#1.2] the button is at least 44x44 px, visible without h
   await openArticle();
   const button = await findSectionButton('Kurulum');
 
+  expect(shown(button)).toBe(true);
   const phone = computedStyles(360);
-  expect(phone.displayed(button)).toBe(true);
-  expect(phone.value(button, 'opacity') ?? '1').not.toBe('0');
   for (const side of ['width', 'height']) {
     const size = Math.max(phone.length(button, side), phone.length(button, `min-${side}`));
     expect(size, side).toBeGreaterThanOrEqual(44);
@@ -396,7 +405,7 @@ test('[add-section-links#1.3] the full section address is copied without moving 
 
   fireEvent.click(button);
 
-  await waitFor(() => expect(copied().length).toBeGreaterThan(0));
+  await waitFor(() => expect(copied().some(shown)).toBe(true));
   expect(writeText).toHaveBeenCalledTimes(1);
   expect(writeText).toHaveBeenCalledWith(linkTo('ikinci-bolum'));
   await settle();
@@ -433,6 +442,7 @@ test.each([
   fireEvent.click(await findSectionButton('Kurulum'));
 
   const field = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Bölüm linki' });
+  await waitFor(() => expect(shown(field)).toBe(true));
   expect(field.value).toBe(linkTo('kurulum'));
   expect(field.readOnly).toBe(true);
   expect(copied()).toEqual([]);
