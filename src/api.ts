@@ -145,6 +145,8 @@ const FIELD_NAMES = new Map([
   ['draft', 'Taslak durumu'],
   ['q', 'Arama metni'],
   ['name', 'Liste adı'],
+  ['question', 'Soru'],
+  ['options', 'Seçenekler'],
 ]);
 
 const FIELD_MESSAGES = new Map([
@@ -152,6 +154,7 @@ const FIELD_MESSAGES = new Map([
   ['is invalid', 'geçersiz'],
   ['has already been taken', 'zaten kullanılıyor'],
   ['contains profanity', 'küfür içeriyor'],
+  ['has duplicates', 'birbirinden farklı olmalı'],
 ]);
 
 // Alan adı ve mesajdan kurulamayan, kendi cümlesi olan çiftler.
@@ -169,6 +172,8 @@ const SENTENCES = new Map([
   ['comments blocked', 'Bu makaleye yorum yapamazsınız'],
   ['comment blocked', 'Bu makaleye yorum yapamazsınız'],
   ['report already exists', 'Bu yorumu zaten şikâyet ettiniz'],
+  ['poll already voted', 'Bu ankette zaten oy kullandınız'],
+  ['poll has votes', 'Oy verildiği için anket değiştirilemez'],
 ]);
 
 function translateError(field: string, message: string): string {
@@ -184,6 +189,9 @@ function translateError(field: string, message: string): string {
 
 // Uzun yorumun, cevabın ve düzenlemenin reddedilme cümlesi.
 export const COMMENT_TOO_LONG = translateError('body', 'is too long (maximum is 5000 characters)');
+
+export const ALREADY_VOTED = translateError('poll', 'already voted');
+export const POLL_LOCKED = translateError('poll', 'has votes');
 
 // API'nin alan ve mesaj çiftlerini Türkçe cümlelere çevirir; aynı cümle bir kez listelenir.
 // `tokenError` verilirse `token` alanının her hatası o cümle olur.
@@ -473,6 +481,63 @@ export async function reportRead(
     });
   } catch {
     // Okuma sayılmaz; okuyucuya gösterilecek bir şey yoktur.
+  }
+}
+
+// Oturum sahibinin yazıdaki kişisel notu; not yoksa `body` alanı `null`'dır.
+export type NoteLookup =
+  | { status: 'ok'; body: string | null }
+  | { status: 'not-found' }
+  | { status: 'error'; message: string };
+
+export type NoteResult = { ok: true; body: string } | { ok: false; errors: string[] };
+
+const notePath = (slug: string) => `${articlePath(slug)}/note`;
+
+function readNote(body: any): string {
+  if (typeof body?.note?.body !== 'string') throw new Error('invalid body');
+  return body.note.body;
+}
+
+export async function fetchNote(slug: string, token: string): Promise<NoteLookup> {
+  try {
+    const response = await fetch(notePath(slug), readInit(token));
+    // 404: not tutulabilecek bir makale yoktur.
+    if (response.status === 404) return { status: 'not-found' };
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    return { status: 'ok', body: body?.note === null ? null : readNote(body) };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export async function saveNote(token: string, slug: string, text: string): Promise<NoteResult> {
+  try {
+    const response = await fetch(notePath(slug), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ note: { body: text } }),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    return { ok: true, body: readNote(body) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Başarı cevabı gövdesizdir (204).
+export async function deleteNote(token: string, slug: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(notePath(slug), {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
   }
 }
 
@@ -1417,6 +1482,84 @@ export function setListArticle(
 export async function deleteList(token: string, id: number): Promise<DeleteResult> {
   try {
     const response = await fetch(listApiPath(id), {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Sonuçları görmeyene `percent` ve `totalVotes` `null` döner.
+export type Poll = {
+  question: string;
+  options: { id: number; text: string; percent: number | null }[];
+  totalVotes: number | null;
+  votedOptionId: number | null;
+};
+
+export type PollResult = { ok: true; poll: Poll } | { ok: false; errors: string[] };
+
+const pollPath = (slug: string) => `${articlePath(slug)}/poll`;
+
+function readPoll(body: any): Poll {
+  if (!Array.isArray(body?.poll?.options)) throw new Error('invalid body');
+  return body.poll;
+}
+
+// Anketi olmayan makalede `null`, anket okunamazsa `undefined` döner.
+export async function fetchPoll(
+  slug: string,
+  token: string | null,
+): Promise<Poll | null | undefined> {
+  try {
+    const response = await fetch(pollPath(slug), readInit(token));
+    if (!response.ok) return undefined;
+    const body = await response.json();
+    return body?.poll === null ? null : readPoll(body);
+  } catch {
+    return undefined;
+  }
+}
+
+export function savePoll(
+  token: string,
+  slug: string,
+  question: string,
+  options: string[],
+): Promise<PollResult> {
+  return sendPoll('PUT', pollPath(slug), token, { poll: { question, options } });
+}
+
+export function votePoll(token: string, slug: string, optionId: number): Promise<PollResult> {
+  return sendPoll('POST', `${pollPath(slug)}/vote`, token, { vote: { optionId } });
+}
+
+async function sendPoll(
+  method: 'PUT' | 'POST',
+  path: string,
+  token: string,
+  payload: object,
+): Promise<PollResult> {
+  try {
+    const response = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    return { ok: true, poll: readPoll(body) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export async function deletePoll(token: string, slug: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(pollPath(slug), {
       method: 'DELETE',
       headers: { Authorization: `Token ${token}` },
     });
