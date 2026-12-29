@@ -385,7 +385,6 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               </li>
             ))}
           </ul>
-<<<<<<< HEAD
           {!article.draft &&
             user &&
             (isOwner ? (
@@ -393,11 +392,9 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
             ) : (
               <TypoSuggestionForm key={article.slug} slug={article.slug} user={user} />
             ))}
-=======
           {!article.draft && user && (
             <ArticleNote key={user.username} slug={article.slug} sessionToken={user.token} />
           )}
->>>>>>> origin/main
           {!article.draft && next && (
             <div className="next-article" style={{ overflowWrap: 'anywhere' }}>
               <hr />
