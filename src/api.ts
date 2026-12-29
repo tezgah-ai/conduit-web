@@ -166,6 +166,7 @@ const SENTENCES = new Map([
   ['comments closed', 'Yorumlar kapalı'],
   ['comments blocked', 'Bu makaleye yorum yapamazsınız'],
   ['comment blocked', 'Bu makaleye yorum yapamazsınız'],
+  ['report already exists', 'Bu yorumu zaten şikâyet ettiniz'],
 ]);
 
 function translateError(field: string, message: string): string {
@@ -960,6 +961,8 @@ export type Comment = {
   likesCount: number;
   // Yalnızca istek yapan kullanıcı bu yorumu beğendiyse true.
   liked: boolean;
+  // Yalnızca istek yapan kullanıcı bu yorumu şikâyet ettiyse true.
+  reported?: boolean;
   author: Article['author'];
 };
 
@@ -1087,6 +1090,69 @@ export async function setCommentLiked(
     if (!response.ok) return { ok: false, errors: readErrors(body) };
     if (typeof body?.comment?.id !== 'number') throw new Error('invalid body');
     return { ok: true, comment: body.comment };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export type ReportReason = 'insult' | 'harassment' | 'spam' | 'other';
+
+// Bir yorumun açık şikâyetlerinin neden başına sayısı; şikâyet edenler gelmez.
+export type CommentReports = {
+  commentId: number;
+  reasons: Partial<Record<ReportReason, number>>;
+};
+
+export type CommentReportsResult = { ok: true; reports: CommentReports[] } | { ok: false };
+
+export async function reportComment(
+  token: string,
+  slug: string,
+  id: number,
+  reason: ReportReason,
+): Promise<DeleteResult> {
+  try {
+    const response = await fetch(`${commentsPath(slug)}/${id}/reports`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ report: { reason } }),
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Yalnızca makalenin yazarı alabilir.
+export async function fetchCommentReports(
+  slug: string,
+  token: string,
+): Promise<CommentReportsResult> {
+  try {
+    const response = await fetch(`${articlePath(slug)}/comment-reports`, readInit(token));
+    if (!response.ok) return { ok: false };
+    const body = await response.json();
+    if (!Array.isArray(body?.reports)) throw new Error('invalid body');
+    return { ok: true, reports: body.reports };
+  } catch {
+    return { ok: false };
+  }
+}
+
+// Yorumun açık şikâyetlerini kapatır; yorum kalır.
+export async function dismissCommentReports(
+  token: string,
+  slug: string,
+  id: number,
+): Promise<DeleteResult> {
+  try {
+    const response = await fetch(`${commentsPath(slug)}/${id}/reports`, {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }
