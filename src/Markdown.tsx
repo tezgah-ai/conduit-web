@@ -107,8 +107,9 @@ markdown.core.ruler.push('safe_urls', (state) => {
   }
 });
 
-// Büyütülebilen resim: link içinde olmayan her resim klavyeyle de açılan bir düğmedir. Güvensiz
-// linkler yukarıda ayıklandığı için içlerindeki resimler de düğme olur.
+// Büyütülebilen resim: link içinde olmayan her resim klavyeyle de açılan bir düğmeye sarılır; resim
+// erişilebilirlik ağacında resim olarak kalır. Güvensiz linkler yukarıda ayıklandığı için içlerindeki
+// resimler de düğme olur.
 markdown.core.ruler.push('zoomable_images', (state) => {
   if (!state.env.zoomable) return;
   for (const block of state.tokens) {
@@ -122,12 +123,19 @@ markdown.core.ruler.push('zoomable_images', (state) => {
         state.md.options,
         state.env,
       );
-      token.attrSet('tabindex', '0');
-      token.attrSet('role', 'button');
-      token.attrSet('aria-label', alt ? `Resmi büyüt: ${alt}` : 'Resmi büyüt');
+      token.meta = { zoomLabel: alt ? `Resmi büyüt: ${alt}` : 'Resmi büyüt' };
     }
   }
 });
+
+const imageRule = markdown.renderer.rules.image!;
+markdown.renderer.rules.image = (tokens, index, options, env, self) => {
+  const image = imageRule(tokens, index, options, env, self);
+  const label: string | undefined = tokens[index].meta?.zoomLabel;
+  if (!label) return image;
+  const name = markdown.utils.escapeHtml(label);
+  return `<span class="zoomable-image" role="button" tabindex="0" aria-label="${name}">${image}</span>`;
+};
 
 // Geniş tablo sayfayı değil, kendi alanını yana kaydırır.
 markdown.renderer.rules.table_open = () => '<div class="table-scroll">\n<table>\n';
@@ -152,13 +160,13 @@ export function Markdown({ source, onZoom }: Props) {
   );
 
   function zoom(event: SyntheticEvent) {
-    const target = event.target as Element;
-    if (target.matches('img[role="button"]')) onZoom?.(target as HTMLImageElement);
+    const image = (event.target as Element).closest('.zoomable-image')?.querySelector('img');
+    if (image) onZoom?.(image);
   }
 
   // Yerel düğme gibi: `Enter` basınca, boşluk bırakınca açar; boşluk sayfayı kaydırmaz.
   function keyDown(event: KeyboardEvent) {
-    if (!(event.target as Element).matches('img[role="button"]')) return;
+    if (!(event.target as Element).matches('.zoomable-image')) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
     if (event.key === 'Enter' && !event.repeat) zoom(event);

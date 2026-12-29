@@ -2652,11 +2652,13 @@ footer > .container {
 }
 
 /* Gövde resmi büyütme: düğme olan resim ve ekranı kaplayan pencere. */
-.article-page .article-content img[role='button'] {
+.article-page .article-content .zoomable-image {
+  display: inline-block;
+  max-width: 100%;
   cursor: zoom-in;
 }
 
-.article-page .article-content img[role='button']:focus-visible {
+.article-page .article-content .zoomable-image:focus-visible {
   outline: 3px solid var(--brand);
   outline-offset: 2px;
 }
@@ -2714,7 +2716,6 @@ footer > .container {
 /* Pencere açıkken arkadaki sayfa kaymaz; pencere kalkınca kilit de kalkar. */
 :root:has(.image-zoom[open]) {
   overflow: hidden;
-  scrollbar-gutter: stable;
 }
 
 /* Geniş ekran: solda İçindekiler, ortada metin, sağda işlemler. */
