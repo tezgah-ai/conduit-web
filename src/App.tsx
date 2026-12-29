@@ -7,7 +7,7 @@ import { HomePage } from './HomePage';
 import { Navbar } from './Navbar';
 import { NotFound } from './NotFound';
 import { PageErrorBoundary, PageLoading } from './PageBoundary';
-import { READING_LIST_PATH, STATS_PATH } from './paths';
+import { LISTS_PATH, READING_LIST_PATH, STATS_PATH } from './paths';
 import type { ProfileTab } from './ProfilePage';
 import { useReadingAttributes } from './readingPreferences';
 import { useSession, type Session } from './session';
@@ -16,6 +16,8 @@ import { useUnreadCount } from './useUnreadCount';
 // `HomePage` dışındaki sayfaların kodu o sayfa açılırken indirilir.
 const AuthPage = lazy(async () => ({ default: (await import('./AuthPage')).AuthPage }));
 const EditorPage = lazy(async () => ({ default: (await import('./EditorPage')).EditorPage }));
+const ListPage = lazy(async () => ({ default: (await import('./ListPage')).ListPage }));
+const ListsPage = lazy(async () => ({ default: (await import('./ListsPage')).ListsPage }));
 const NotificationsPage = lazy(async () => ({
   default: (await import('./NotificationsPage')).NotificationsPage,
 }));
@@ -71,6 +73,18 @@ function VersionsRoute({ session }: { session: Session }) {
   return (
     <PageLoading key="versions">
       <VersionsPage key={slug} slug={slug} user={session.user} />
+    </PageLoading>
+  );
+}
+
+function ListRoute({ session }: { session: Session }) {
+  const id = useParams().id!;
+  if (session.status === 'unauthenticated') return <Navigate to="/login" replace />;
+  if (session.status === 'unavailable') return <p>İstek tamamlanamadı</p>;
+  if (session.status !== 'authenticated') return null;
+  return (
+    <PageLoading key="list">
+      <ListPage key={id} id={id} />
     </PageLoading>
   );
 }
@@ -210,6 +224,21 @@ export function App() {
               ) : null
             }
           />
+          <Route
+            path={LISTS_PATH}
+            element={
+              session.status === 'authenticated' ? (
+                <PageLoading key="lists">
+                  <ListsPage />
+                </PageLoading>
+              ) : session.status === 'unauthenticated' ? (
+                <Navigate to="/login" replace />
+              ) : session.status === 'unavailable' ? (
+                <p>İstek tamamlanamadı</p>
+              ) : null
+            }
+          />
+          <Route path={`${LISTS_PATH}/:id`} element={<ListRoute session={session} />} />
           <Route
             path={STATS_PATH}
             element={
