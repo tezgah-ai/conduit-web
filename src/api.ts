@@ -10,7 +10,11 @@ export type User = {
   notificationPreferences: NotificationPreferences;
 };
 
-export type NotificationPreferences = Record<Notification['type'], boolean>;
+// Yazım önerisi bildirimleri ayarlardan kapatılamaz.
+export type NotificationPreferences = Record<
+  Exclude<Notification['type'], 'suggestion' | 'suggestion_fixed' | 'suggestion_declined'>,
+  boolean
+>;
 
 // `PUT /api/user` yalnızca gönderilen alanları ve bildirim türlerini değiştirir.
 type UserChanges = Record<string, string | boolean | Partial<NotificationPreferences>>;
@@ -145,6 +149,8 @@ const FIELD_NAMES = new Map([
   ['draft', 'Taslak durumu'],
   ['q', 'Arama metni'],
   ['name', 'Liste adı'],
+  ['original', 'Hatalı cümle'],
+  ['correction', 'Doğrusu'],
   ['question', 'Soru'],
   ['options', 'Seçenekler'],
 ]);
@@ -172,6 +178,12 @@ const SENTENCES = new Map([
   ['comments blocked', 'Bu makaleye yorum yapamazsınız'],
   ['comment blocked', 'Bu makaleye yorum yapamazsınız'],
   ['report already exists', 'Bu yorumu zaten şikâyet ettiniz'],
+  ['suggestion blocked', 'Bu yazara öneri gönderemezsiniz'],
+  ['suggestion forbidden', 'Bu öneri için yetkiniz yok'],
+  ['suggestion not found', 'Öneri bulunamadı'],
+  ['suggestion already exists', 'Bu öneriyi daha önce gönderdiniz'],
+  ['suggestion already answered', 'Bu öneri zaten cevaplanmış'],
+  ['correction is the same as original', 'Doğrusu, hatalı cümleyle aynı olamaz'],
   ['poll already voted', 'Bu ankette zaten oy kullandınız'],
   ['poll has votes', 'Oy verildiği için anket değiştirilemez'],
 ]);
@@ -1306,13 +1318,20 @@ export async function dismissCommentReports(
 
 export type Notification = {
   id: number;
-  type: 'follow' | 'comment' | 'favorite' | 'mention' | 'reply' | 'article';
   actor: { username: string; image: string | null };
   // Takip bildiriminde `null`.
   article: { slug: string; title: string } | null;
   createdAt: string;
   read: boolean;
-};
+} & (
+  | {
+      type: 'follow' | 'comment' | 'favorite' | 'mention' | 'reply' | 'article';
+      suggestion?: never;
+    }
+  | { type: 'suggestion'; suggestion?: never }
+  // Cevap bildirimleri önerinin hatalı cümlesini taşır.
+  | { type: 'suggestion_fixed' | 'suggestion_declined'; suggestion: { original: string } }
+);
 
 export type NotificationList =
   | {
@@ -1359,6 +1378,72 @@ export async function markNotificationsRead(token: string): Promise<boolean> {
     return response.ok;
   } catch {
     return false;
+  }
+}
+
+export type TypoSuggestion = {
+  id: number;
+  original: string;
+  correction: string;
+  status: 'pending' | 'fixed' | 'declined';
+  createdAt: string;
+  sender: { username: string; image: string | null };
+};
+
+export type TypoSuggestionResult =
+  | { ok: true; suggestion: TypoSuggestion }
+  | { ok: false; errors: string[] };
+
+const suggestionsPath = (slug: string) => `${articlePath(slug)}/suggestions`;
+
+async function sendTypoSuggestion(
+  method: 'POST' | 'PUT',
+  path: string,
+  token: string,
+  suggestion: Record<string, string>,
+): Promise<TypoSuggestionResult> {
+  try {
+    const response = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ suggestion }),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (typeof body?.suggestion?.id !== 'number') throw new Error('invalid body');
+    return { ok: true, suggestion: body.suggestion };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export function createTypoSuggestion(
+  token: string,
+  slug: string,
+  original: string,
+  correction: string,
+): Promise<TypoSuggestionResult> {
+  return sendTypoSuggestion('POST', suggestionsPath(slug), token, { original, correction });
+}
+
+export function answerTypoSuggestion(
+  token: string,
+  slug: string,
+  id: number,
+  status: 'fixed' | 'declined',
+): Promise<TypoSuggestionResult> {
+  return sendTypoSuggestion('PUT', `${suggestionsPath(slug)}/${id}`, token, { status });
+}
+
+// Yalnızca makalenin yazarı alabilir. Liste alınamazsa bölüm gösterilmez.
+export async function fetchTypoSuggestions(slug: string, token: string): Promise<TypoSuggestion[]> {
+  try {
+    const response = await fetch(suggestionsPath(slug), readInit(token));
+    if (!response.ok) return [];
+    const suggestions = (await response.json())?.suggestions;
+    return Array.isArray(suggestions) ? suggestions : [];
+  } catch {
+    return [];
   }
 }
 
