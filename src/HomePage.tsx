@@ -387,8 +387,14 @@ export function HomePage({ session }: { session: Session }) {
       <p>Popüler Etiketler</p>
       <div className="tag-list">
         {tags.map(({ name, count }) => (
-          <Link className="tag-pill tag-default" to={tagPath(name)} key={name}>
-            {count === undefined ? name : `${name} (${count})`}
+          <Link className="tag-pill tag-default" to={tagPath(name)} key={name} title={name}>
+            <span className="sidebar-tag-name">{name}</span>
+            {count !== undefined && (
+              <>
+                {' '}
+                <span className="sidebar-tag-count">({count})</span>
+              </>
+            )}
           </Link>
         ))}
       </div>
