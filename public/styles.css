@@ -2813,6 +2813,43 @@ footer > .container {
   min-height: 44px;
 }
 
+/* Klavye kısayolları: her satırda tuş ve açıklaması; kartlarda seçim çerçevesi. */
+.shortcut-list > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.shortcut-list dt {
+  flex: 0 0 4rem;
+}
+
+.shortcut-list dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.shortcut-list kbd {
+  padding: 2px 8px;
+  background: var(--soft);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.article-preview .preview-link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Dar ekrandaki alt çubuk seçilen kartı örtmez. */
+@media (max-width: 899.98px) {
+  .article-preview .preview-link {
+    scroll-margin-bottom: 72px;
+  }
+}
+
 /* Gövde resmi büyütme: düğme olan resim ve ekranı kaplayan pencere. */
 .article-page .article-content .zoomable-image {
   display: inline-block;
