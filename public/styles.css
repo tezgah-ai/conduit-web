@@ -424,7 +424,8 @@ fieldset {
 }
 
 /* Tek satırlık kutuların hepsi (`datetime-local` dahil) aynı yüksekliktedir. */
-input.form-control {
+input.form-control,
+select.form-control {
   height: 46px;
 }
 
@@ -3098,6 +3099,20 @@ footer > .container {
 
 .home-page .home-top {
   margin-bottom: 0;
+}
+
+/* Dar ekranda kutular satır kırar; sayfa yana kaymaz. */
+.home-page .search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.home-page .search-filters select {
+  flex: 1 1 10rem;
+  width: auto;
+  min-width: 0;
 }
 
 /* Uzun etiket adı satır kırar; sayfa yana kaymaz. */
