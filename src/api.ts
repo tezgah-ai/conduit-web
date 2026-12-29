@@ -190,11 +190,8 @@ const SENTENCES = new Map([
   ['correction is the same as original', 'Doğrusu, hatalı cümleyle aynı olamaz'],
   ['poll already voted', 'Bu ankette zaten oy kullandınız'],
   ['poll has votes', 'Oy verildiği için anket değiştirilemez'],
-<<<<<<< HEAD
   ['highlights limit reached', 'Bir yazıda en fazla 100 cümle saklayabilirsiniz'],
-=======
   ["sources can't have more than 10 items", 'En fazla 10 kaynak eklenebilir'],
->>>>>>> origin/main
 ]);
 
 function translateError(field: string, message: string): string {
