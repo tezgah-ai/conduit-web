@@ -1582,6 +1582,32 @@ footer > .container {
   content: none;
 }
 
+/* Şikâyet formu ve yazarın şikâyet satırı altta tam genişlik alır; dar ekranda sarılır. */
+.article-page .card .card-footer .report-form,
+.article-page .card .card-footer .report-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex-basis: 100%;
+  min-width: 0;
+  row-gap: 8px;
+  column-gap: 12px;
+}
+
+.article-page .report-form .report-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  column-gap: 12px;
+}
+
+.article-page .report-reasons label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+
 .article-page .card .card-footer .mod-options,
 .article-page .comment-form .card-footer .btn {
   margin-left: auto;
@@ -2040,6 +2066,26 @@ footer > .container {
   .settings-section {
     grid-template-columns: 240px minmax(0, 1fr);
   }
+}
+
+.muted-tag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.muted-tag a {
+  min-width: 0;
+}
+
+.settings-page .muted-tag .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .deleted-article {
@@ -3228,7 +3274,14 @@ footer > .container {
 
 /* Uzun etiket adı satır kırar; sayfa yana kaymaz. */
 .home-page .tag-follow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 0.75rem;
+}
+
+.home-page .tag-follow .error-messages {
+  flex-basis: 100%;
 }
 
 .home-page .tag-follow .btn {

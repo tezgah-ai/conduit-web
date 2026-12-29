@@ -168,6 +168,7 @@ const SENTENCES = new Map([
   ['comments closed', 'Yorumlar kapalı'],
   ['comments blocked', 'Bu makaleye yorum yapamazsınız'],
   ['comment blocked', 'Bu makaleye yorum yapamazsınız'],
+  ['report already exists', 'Bu yorumu zaten şikâyet ettiniz'],
 ]);
 
 function translateError(field: string, message: string): string {
@@ -354,14 +355,15 @@ async function sendSeriesFollow(
   }
 }
 
-export type FollowedTagsResult = { ok: true; tags: string[] } | { ok: false; errors: string[] };
+export type TagListResult = { ok: true; tags: string[] } | { ok: false; errors: string[] };
 
 export type TagFollowResult = { ok: true; following: boolean } | { ok: false; errors: string[] };
 
-// Oturum sahibinin takip ettiği etiketler, alfabetik sırayla.
-export async function fetchFollowedTags(token: string): Promise<FollowedTagsResult> {
+export type TagMuteResult = { ok: true; muted: boolean } | { ok: false; errors: string[] };
+
+async function fetchTagList(path: string, token: string): Promise<TagListResult> {
   try {
-    const response = await fetch('/api/tags/followed', readInit(token));
+    const response = await fetch(path, readInit(token));
     if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
     const tags = (await response.json())?.tags;
     if (!Array.isArray(tags)) return { ok: false, errors: [REQUEST_FAILED] };
@@ -371,24 +373,55 @@ export async function fetchFollowedTags(token: string): Promise<FollowedTagsResu
   }
 }
 
+// Oturum sahibinin takip ettiği etiketler, alfabetik sırayla.
+export function fetchFollowedTags(token: string): Promise<TagListResult> {
+  return fetchTagList('/api/tags/followed', token);
+}
+
+// Oturum sahibinin susturduğu etiketler, alfabetik sırayla.
+export function fetchMutedTags(token: string): Promise<TagListResult> {
+  return fetchTagList('/api/tags/muted', token);
+}
+
+// Cevaptaki `tag` nesnesi; istek başarısızsa null.
+async function sendTagRequest(
+  token: string,
+  tag: string,
+  action: 'follow' | 'mute',
+  enabled: boolean,
+): Promise<{ following?: unknown; muted?: unknown } | null> {
+  try {
+    const response = await fetch(`/api/tags/${encodeURIComponent(tag)}/${action}`, {
+      method: enabled ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return null;
+    return (await response.json())?.tag ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // `following` true ise etiketi takip eder, false ise takibi bırakır.
 export async function setTagFollow(
   token: string,
   tag: string,
   following: boolean,
 ): Promise<TagFollowResult> {
-  try {
-    const response = await fetch(`/api/tags/${encodeURIComponent(tag)}/follow`, {
-      method: following ? 'POST' : 'DELETE',
-      headers: { Authorization: `Token ${token}` },
-    });
-    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
-    const result = (await response.json())?.tag?.following;
-    if (typeof result !== 'boolean') return { ok: false, errors: [REQUEST_FAILED] };
-    return { ok: true, following: result };
-  } catch {
-    return { ok: false, errors: [REQUEST_FAILED] };
-  }
+  const result = (await sendTagRequest(token, tag, 'follow', following))?.following;
+  if (typeof result !== 'boolean') return { ok: false, errors: [REQUEST_FAILED] };
+  return { ok: true, following: result };
+}
+
+// `muted` true ise etiketi susturur, false ise susturmayı kaldırır.
+export async function setTagMute(
+  token: string,
+  tag: string,
+  muted: boolean,
+): Promise<TagMuteResult> {
+  const result = (await sendTagRequest(token, tag, 'mute', muted))?.muted;
+  if (typeof result !== 'boolean') return { ok: false, errors: [REQUEST_FAILED] };
+  return { ok: true, muted: result };
 }
 
 // Kullanıcının daha önce kullandığı seri adları; alınamazsa boş liste.
@@ -605,6 +638,8 @@ export async function fetchArticles(
     period?: 'week' | 'month' | 'year';
     // `author` ile birlikte yazarın sabit makalesini ilk sıraya alır.
     pinnedFirst?: boolean;
+    // Token sahibinin susturduğu etiketlerin makaleleri listeden çıkar.
+    hideMuted?: boolean;
   },
   token: string | null,
 ): Promise<ArticleList> {
@@ -619,6 +654,7 @@ export async function fetchArticles(
   if (query.q !== undefined) params.set('q', query.q);
   if (query.period !== undefined) params.set('period', query.period);
   if (query.pinnedFirst !== undefined) params.set('pinnedFirst', String(query.pinnedFirst));
+  if (query.hideMuted) params.set('hideMuted', 'true');
   return readArticleList(`/api/articles?${params}`, readInit(token));
 }
 
@@ -1006,6 +1042,8 @@ export type Comment = {
   likesCount: number;
   // Yalnızca istek yapan kullanıcı bu yorumu beğendiyse true.
   liked: boolean;
+  // Yalnızca istek yapan kullanıcı bu yorumu şikâyet ettiyse true.
+  reported?: boolean;
   author: Article['author'];
 };
 
@@ -1133,6 +1171,69 @@ export async function setCommentLiked(
     if (!response.ok) return { ok: false, errors: readErrors(body) };
     if (typeof body?.comment?.id !== 'number') throw new Error('invalid body');
     return { ok: true, comment: body.comment };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export type ReportReason = 'insult' | 'harassment' | 'spam' | 'other';
+
+// Bir yorumun açık şikâyetlerinin neden başına sayısı; şikâyet edenler gelmez.
+export type CommentReports = {
+  commentId: number;
+  reasons: Partial<Record<ReportReason, number>>;
+};
+
+export type CommentReportsResult = { ok: true; reports: CommentReports[] } | { ok: false };
+
+export async function reportComment(
+  token: string,
+  slug: string,
+  id: number,
+  reason: ReportReason,
+): Promise<DeleteResult> {
+  try {
+    const response = await fetch(`${commentsPath(slug)}/${id}/reports`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ report: { reason } }),
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Yalnızca makalenin yazarı alabilir.
+export async function fetchCommentReports(
+  slug: string,
+  token: string,
+): Promise<CommentReportsResult> {
+  try {
+    const response = await fetch(`${articlePath(slug)}/comment-reports`, readInit(token));
+    if (!response.ok) return { ok: false };
+    const body = await response.json();
+    if (!Array.isArray(body?.reports)) throw new Error('invalid body');
+    return { ok: true, reports: body.reports };
+  } catch {
+    return { ok: false };
+  }
+}
+
+// Yorumun açık şikâyetlerini kapatır; yorum kalır.
+export async function dismissCommentReports(
+  token: string,
+  slug: string,
+  id: number,
+): Promise<DeleteResult> {
+  try {
+    const response = await fetch(`${commentsPath(slug)}/${id}/reports`, {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }
