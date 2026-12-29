@@ -1,0 +1,236 @@
+// Editör gövdesindeki Markdown biçimlendirmesi. Fonksiyonlar metni ve seçimi alır, yeni metni ve
+// yeni seçimi döner; bir şey yapılmayacaksa aldıklarını olduğu gibi döner.
+export type BodyEdit = { text: string; start: number; end: number };
+
+type Line = { from: number; value: string };
+
+// Satır başı: girinti ve varsa başlık ya da liste işareti.
+const PREFIX = /^([ \t]*)(#{1,6}(?=\s|$)[ \t]*|[-*+](?=\s|$)[ \t]*)?/;
+
+// Kelime: harf ve rakamlar; kesme işareti yalnızca iki harfin arasındaysa kelimeye dahildir.
+const WORD = /[\p{L}\p{M}\p{N}_]+(?:['’][\p{L}\p{M}\p{N}_]+)*/gu;
+
+const LINK = /(!?)\[((?:\\.|[^\\\]\n])*)\]\((?:[^()\n]|\([^()\n]*\))*\)/g;
+
+function lines(text: string): Line[] {
+  let from = 0;
+  return text.split('\n').map((value) => {
+    const line = { from, value };
+    from += value.length + 1;
+    return line;
+  });
+}
+
+const lineAt = (all: Line[], position: number) =>
+  all.findLastIndex((line) => line.from <= position);
+
+// Seçimin baş ve sonundaki boşluklar dışarıda kalır.
+function trim(text: string, start: number, end: number): [number, number] {
+  while (start < end && /\s/.test(text[start])) start++;
+  while (end > start && /\s/.test(text[end - 1])) end--;
+  return [start, end];
+}
+
+// Yalnızca boşluktan oluşan seçim yok sayılır; boşluklar silinmez.
+function selection(text: string, start: number, end: number): [number, number] {
+  const [from, to] = trim(text, start, end);
+  return from === to ? [start, start] : [from, to];
+}
+
+// Yıldız sayısı biçimi söyler: 1 eğik, 2 kalın, 3 ikisi birden.
+type Style = { size: number; sample: string; has: (stars: number) => boolean };
+
+const BOLD: Style = { size: 2, sample: 'kalın metin', has: (stars) => stars >= 2 };
+const ITALIC: Style = { size: 1, sample: 'eğik metin', has: (stars) => stars % 2 === 1 };
+
+// Bir satırdaki işaretlenecek parça: `from`-`to` arası yerine `open + content + close` gelir.
+type Span = { from: number; to: number; open: string; content: string; close: string; on: boolean };
+
+function span(text: string, start: number, end: number, style: Style): Span | null {
+  let from = start;
+  let to = end;
+  while (from < to && text[from] === '*') from++;
+  while (to > from && text[to - 1] === '*') to--;
+  if (from === to) return null;
+  const inner = text.slice(from, to);
+  // İçeride aynı biçimin işareti varsa uçlardaki yıldızlar tek bir çift değildir
+  // (`**a** ve **b**`): içtekiler kaldırılıp parçanın tamamı sarılır.
+  const mixed = (inner.match(/\*+/g) ?? []).some((run) => style.has(run.length));
+  if (mixed) {
+    const content = text
+      .slice(start, end)
+      .replace(/\*+/g, (run) => (style.has(run.length) ? run.slice(style.size) : run));
+    return { from: start, to: end, open: '', content, close: '', on: false };
+  }
+  let before = from;
+  while (before > 0 && text[before - 1] === '*') before--;
+  let after = to;
+  while (text[after] === '*') after++;
+  const stars = Math.min(from - before, after - to);
+  const marks = '*'.repeat(stars);
+  return {
+    from: from - stars,
+    to: to + stars,
+    open: marks,
+    content: inner,
+    close: marks,
+    on: style.has(stars),
+  };
+}
+
+function wordAt(text: string, position: number): [number, number] | null {
+  for (const match of text.matchAll(WORD)) {
+    const end = match.index + match[0].length;
+    if (match.index < position && position < end) return [match.index, end];
+  }
+  return null;
+}
+
+function toggleStars(text: string, start: number, end: number, style: Style): BodyEdit {
+  let [from, to] = selection(text, start, end);
+  if (from === to) {
+    const word = wordAt(text, from);
+    if (!word) {
+      const marks = '*'.repeat(style.size);
+      const at = from + marks.length;
+      return {
+        text: text.slice(0, from) + marks + style.sample + marks + text.slice(from),
+        start: at,
+        end: at + style.sample.length,
+      };
+    }
+    [from, to] = word;
+  }
+
+  // Her dolu satır başlık ya da liste işaretinden sonra ayrı ayrı sarılır.
+  const spans: Span[] = [];
+  for (const line of lines(text)) {
+    const [first, last] = trim(
+      text,
+      Math.max(from, line.from + PREFIX.exec(line.value)![0].length),
+      Math.max(from, Math.min(to, line.from + line.value.length)),
+    );
+    const found = first < last ? span(text, first, last, style) : null;
+    if (found) spans.push(found);
+  }
+  if (spans.length === 0) return { text, start, end };
+
+  const remove = spans.every((item) => item.on);
+  const marks = '*'.repeat(style.size);
+  let result = '';
+  let copied = 0;
+  let selectionStart = -1;
+  let selectionEnd = 0;
+  for (const item of spans) {
+    let { open, close } = item;
+    if (remove) {
+      open = open.slice(style.size);
+      close = close.slice(style.size);
+    } else if (!item.on) {
+      open += marks;
+      close += marks;
+    }
+    result += text.slice(copied, item.from) + open;
+    if (selectionStart < 0) selectionStart = result.length;
+    result += item.content;
+    selectionEnd = result.length;
+    result += close;
+    copied = item.to;
+  }
+  return { text: result + text.slice(copied), start: selectionStart, end: selectionEnd };
+}
+
+export const toggleBold = (text: string, start: number, end: number) =>
+  toggleStars(text, start, end, BOLD);
+
+export const toggleItalic = (text: string, start: number, end: number) =>
+  toggleStars(text, start, end, ITALIC);
+
+type Block = { mark: string; sample: string; has: RegExp };
+
+const HEADING: Block = { mark: '## ', sample: 'başlık', has: /^#/ };
+const LIST: Block = { mark: '- ', sample: 'liste öğesi', has: /^[-*+]/ };
+
+function toggleLines(text: string, start: number, end: number, block: Block): BodyEdit {
+  const all = lines(text);
+  const first = lineAt(all, start);
+  // Sonraki satırın başında biten seçim o satırı kapsamaz.
+  const last = lineAt(all, end > start && text[end - 1] === '\n' ? end - 1 : end);
+  const filled = all.slice(first, last + 1).filter((line) => line.value.trim() !== '');
+
+  if (filled.length === 0) {
+    if (first !== last) return { text, start, end };
+    const { from, value } = all[first];
+    const at = from + block.mark.length;
+    return {
+      text: text.slice(0, from) + block.mark + block.sample + text.slice(from + value.length),
+      start: at,
+      end: at + block.sample.length,
+    };
+  }
+
+  const marked = (line: Line) => block.has.test(PREFIX.exec(line.value)![2] ?? '');
+  const remove = filled.every(marked);
+  const changes = all.map((line) => {
+    const [prefix, indent] = PREFIX.exec(line.value)!;
+    if (!filled.some((item) => item.from === line.from) || (!remove && marked(line))) {
+      return { value: line.value, before: 0, after: 0 };
+    }
+    const next = remove ? indent : indent + block.mark;
+    return {
+      value: next + line.value.slice(prefix.length),
+      before: prefix.length,
+      after: next.length,
+    };
+  });
+  const result = changes.map((change) => change.value).join('\n');
+  const moved = lines(result);
+  const move = (position: number) => {
+    const index = lineAt(all, position);
+    const { before, after } = changes[index];
+    const column = position - all[index].from;
+    // İşaretin içindeki konum yeni işaretin sonuna gider.
+    return moved[index].from + (column <= before ? after : column - before + after);
+  };
+  return { text: result, start: move(start), end: move(end) };
+}
+
+export const toggleHeading = (text: string, start: number, end: number) =>
+  toggleLines(text, start, end, HEADING);
+
+export const toggleList = (text: string, start: number, end: number) =>
+  toggleLines(text, start, end, LIST);
+
+export function toggleLink(text: string, start: number, end: number): BodyEdit {
+  let [from, to] = selection(text, start, end);
+  if (text.slice(from, to).includes('\n')) return { text, start, end };
+
+  for (const match of text.matchAll(LINK)) {
+    const [whole, image, label] = match;
+    const last = match.index + whole.length;
+    const inside =
+      from === to ? match.index < from && to < last : match.index <= from && to <= last;
+    if (!inside) continue;
+    if (image) return { text, start, end };
+    return {
+      text: text.slice(0, match.index) + label + text.slice(last),
+      start: match.index,
+      end: match.index + label.length,
+    };
+  }
+
+  // Satırın başlık ya da liste işareti linkin dışında kalır.
+  if (from < to) {
+    const line = lines(text)[lineAt(lines(text), from)];
+    from = Math.min(to, Math.max(from, line.from + PREFIX.exec(line.value)![0].length));
+  }
+  const label = text.slice(from, to) || 'link metni';
+  const address = 'https://';
+  const selected = from === to ? label : address;
+  const at = from + (from === to ? 1 : label.length + 3);
+  return {
+    text: `${text.slice(0, from)}[${label}](${address})${text.slice(to)}`,
+    start: at,
+    end: at + selected.length,
+  };
+}

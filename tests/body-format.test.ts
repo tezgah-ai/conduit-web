@@ -1,0 +1,208 @@
+// add-editor-format-toolbar unit test'leri: saf biçimlendirme fonksiyonları. Modül
+// `src/bodyFormat`:
+//
+//   type BodyEdit = { text: string; start: number; end: number }   // start/end: seçim
+//   toggleBold(text, start, end): BodyEdit
+//   toggleItalic(text, start, end): BodyEdit
+//   toggleHeading(text, start, end): BodyEdit
+//   toggleList(text, start, end): BodyEdit
+//   toggleLink(text, start, end): BodyEdit
+//
+// Bir şey yapılmayacaksa fonksiyon metni olduğu gibi döner.
+//
+// Testlerde seçim `«...»`, seçimsiz imleç `|` ile gösterilir.
+import { expect, test } from 'vitest';
+
+type BodyEdit = { text: string; start: number; end: number };
+type Name = 'toggleBold' | 'toggleItalic' | 'toggleHeading' | 'toggleList' | 'toggleLink';
+
+function parse(marked: string): BodyEdit {
+  const cursor = marked.indexOf('|');
+  if (cursor >= 0) return { text: marked.replace('|', ''), start: cursor, end: cursor };
+  const start = marked.indexOf('«');
+  const end = marked.indexOf('»') - 1;
+  return { text: marked.replace('«', '').replace('»', ''), start, end };
+}
+
+const show = ({ text, start, end }: BodyEdit) =>
+  start === end
+    ? `${text.slice(0, start)}|${text.slice(start)}`
+    : `${text.slice(0, start)}«${text.slice(start, end)}»${text.slice(end)}`;
+
+const selected = ({ text, start, end }: BodyEdit) => text.slice(start, end);
+
+async function apply(name: Name, input: string | BodyEdit): Promise<BodyEdit> {
+  const module = await import('../src/bodyFormat');
+  const { text, start, end } = typeof input === 'string' ? parse(input) : input;
+  return module[name](text, start, end);
+}
+
+// Sonuçtaki seçimin üstüne yazar: kullanıcının düğmeden sonra yazmaya devam etmesi.
+const type = ({ text, start, end }: BodyEdit, written: string) =>
+  text.slice(0, start) + written + text.slice(end);
+
+// ---------------------------------------------------------------------------------------------
+// 1.1: kalın ve eğik
+// ---------------------------------------------------------------------------------------------
+
+test('[add-editor-format-toolbar#1.1] bold and italic wrap the selection and toggle back', async () => {
+  const bold = await apply('toggleBold', 'Bu «kedi» güzel');
+  expect(show(bold)).toBe('Bu **«kedi»** güzel');
+  expect(show(await apply('toggleBold', bold))).toBe('Bu «kedi» güzel');
+
+  const italic = await apply('toggleItalic', 'Bu «kedi» güzel');
+  expect(show(italic)).toBe('Bu *«kedi»* güzel');
+  expect(show(await apply('toggleItalic', italic))).toBe('Bu «kedi» güzel');
+});
+
+test('[add-editor-format-toolbar#1.1] the number of asterisks tells bold, italic and both apart', async () => {
+  const cases: [Name, string, string][] = [
+    ['toggleItalic', 'Bu **«kedi»** güzel', 'Bu ***«kedi»*** güzel'],
+    ['toggleBold', 'Bu *«kedi»* güzel', 'Bu ***«kedi»*** güzel'],
+    ['toggleItalic', 'Bu ***«kedi»*** güzel', 'Bu **«kedi»** güzel'],
+    ['toggleBold', 'Bu ***«kedi»*** güzel', 'Bu *«kedi»* güzel'],
+  ];
+  for (const [name, input, expected] of cases) {
+    expect(show(await apply(name, input)), `${name} ${input}`).toBe(expected);
+  }
+});
+
+test('[add-editor-format-toolbar#1.1] a selection that includes the markers is unwrapped', async () => {
+  expect(show(await apply('toggleBold', 'Bu «**kedi**» güzel'))).toBe('Bu «kedi» güzel');
+  expect(show(await apply('toggleItalic', 'Bu «*kedi*» güzel'))).toBe('Bu «kedi» güzel');
+  expect((await apply('toggleItalic', 'Bu «***kedi***» güzel')).text).toBe('Bu **kedi** güzel');
+  expect((await apply('toggleBold', 'Bu «***kedi***» güzel')).text).toBe('Bu *kedi* güzel');
+});
+
+test('[add-editor-format-toolbar#1.1] spaces at the ends of the selection stay outside', async () => {
+  expect(show(await apply('toggleBold', 'Bu «kedi »güzel'))).toBe('Bu **«kedi»** güzel');
+  expect(show(await apply('toggleItalic', 'Bu« kedi »güzel'))).toBe('Bu *«kedi»* güzel');
+});
+
+test('[add-editor-format-toolbar#1.1] without a selection the word around the cursor is used', async () => {
+  expect((await apply('toggleItalic', 'Bu ke|di güzel')).text).toBe('Bu *kedi* güzel');
+  expect((await apply('toggleBold', 'Bu kedi gü|zel')).text).toBe('Bu kedi **güzel**');
+  expect((await apply('toggleBold', 'Bu **ke|di** güzel')).text).toBe('Bu kedi güzel');
+});
+
+test('[add-editor-format-toolbar#1.1] without a word a selected sample text is inserted', async () => {
+  expect(show(await apply('toggleBold', '|'))).toBe('**«kalın metin»**');
+  expect(show(await apply('toggleItalic', '|'))).toBe('*«eğik metin»*');
+  expect(show(await apply('toggleBold', 'bir | iki'))).toBe('bir **«kalın metin»** iki');
+});
+
+test('[add-editor-format-toolbar#1.6] a selection of only spaces deletes nothing', async () => {
+  for (const [name, sample, wrapped] of [
+    ['toggleBold', 'kalın metin', '**kalın metin**'],
+    ['toggleItalic', 'eğik metin', '*eğik metin*'],
+  ] as const) {
+    const result = await apply(name, 'bir «   » iki');
+
+    expect(selected(result)).toBe(sample);
+    expect(result.text).toContain(wrapped);
+    expect(result.text.replace(wrapped, '')).toBe('bir     iki');
+  }
+});
+
+test('[add-editor-format-toolbar#1.1] each filled line is wrapped on its own and unwrapped again', async () => {
+  const bold = await apply('toggleBold', '«bir\n\niki»');
+  expect(bold.text).toBe('**bir**\n\n**iki**');
+  expect((await apply('toggleBold', bold)).text).toBe('bir\n\niki');
+
+  const italic = await apply('toggleItalic', '«bir\niki»');
+  expect(italic.text).toBe('*bir*\n*iki*');
+  expect((await apply('toggleItalic', italic)).text).toBe('bir\niki');
+});
+
+test('[add-editor-format-toolbar#1.1] the markers go after heading and list markers', async () => {
+  const bold = await apply('toggleBold', '«## bir\n- iki»');
+
+  expect(bold.text).toBe('## **bir**\n- **iki**');
+  expect((await apply('toggleBold', bold)).text).toBe('## bir\n- iki');
+});
+
+test('[add-editor-format-toolbar#1.6] a partly wrapped set of lines is completed, not removed', async () => {
+  expect((await apply('toggleBold', '«**bir**\niki»')).text).toBe('**bir**\n**iki**');
+});
+
+// ---------------------------------------------------------------------------------------------
+// 1.2: başlık ve liste
+// ---------------------------------------------------------------------------------------------
+
+test('[add-editor-format-toolbar#1.2] heading marks the line of the selection and toggles back', async () => {
+  const heading = await apply('toggleHeading', 'Gi«ri»ş\nmetin');
+  expect(heading.text).toBe('## Giriş\nmetin');
+  expect((await apply('toggleHeading', heading)).text).toBe('Giriş\nmetin');
+});
+
+test('[add-editor-format-toolbar#1.2] a heading of any level is removed', async () => {
+  for (const marks of ['#', '##', '###', '######']) {
+    const result = await apply('toggleHeading', `${marks} Alt ba|şlık`);
+    expect(result.text, marks).toBe('Alt başlık');
+  }
+});
+
+test('[add-editor-format-toolbar#1.2] list marks the selected lines and toggles back', async () => {
+  const list = await apply('toggleList', '«elma\n\narmut»');
+  expect(list.text).toBe('- elma\n\n- armut');
+  expect((await apply('toggleList', list)).text).toBe('elma\n\narmut');
+});
+
+test('[add-editor-format-toolbar#1.2] a half listed selection is completed', async () => {
+  expect((await apply('toggleList', '«- elma\narmut»')).text).toBe('- elma\n- armut');
+});
+
+test('[add-editor-format-toolbar#1.2] * and + lines count as list lines', async () => {
+  expect((await apply('toggleList', '«* elma\n+ armut»')).text).toBe('elma\narmut');
+});
+
+test('[add-editor-format-toolbar#1.2] heading and list markers replace each other', async () => {
+  expect((await apply('toggleList', '## Mey|veler')).text).toBe('- Meyveler');
+  expect((await apply('toggleHeading', '- Mey|veler')).text).toBe('## Meyveler');
+  expect((await apply('toggleHeading', '* Mey|veler')).text).toBe('## Meyveler');
+});
+
+test('[add-editor-format-toolbar#1.2] a selection ending at the start of the next line skips it', async () => {
+  expect((await apply('toggleList', '«elma\n»armut')).text).toBe('- elma\narmut');
+  expect((await apply('toggleHeading', '«elma\n»armut')).text).toBe('## elma\narmut');
+});
+
+test('[add-editor-format-toolbar#1.2] on an empty line the writer can go on typing after the marker', async () => {
+  expect(type(await apply('toggleList', '|'), 'elma')).toBe('- elma');
+  expect(type(await apply('toggleHeading', 'metin\n|'), 'Giriş')).toBe('metin\n## Giriş');
+});
+
+// ---------------------------------------------------------------------------------------------
+// 1.3: link
+// ---------------------------------------------------------------------------------------------
+
+test('[add-editor-format-toolbar#1.3] the selection becomes a link with the address selected', async () => {
+  const link = await apply('toggleLink', '«Belgeye» bak');
+  expect(show(link)).toBe('[Belgeye](«https://») bak');
+  expect(show(await apply('toggleLink', link))).toBe('«Belgeye» bak');
+});
+
+test('[add-editor-format-toolbar#1.3] without a selection a selected sample link is inserted', async () => {
+  expect(show(await apply('toggleLink', '|'))).toBe('[«link metni»](https://)');
+});
+
+test('[add-editor-format-toolbar#1.3] inside a link, in the text or the address, only the text is left', async () => {
+  for (const input of [
+    'Bkz. [Bel|geye](https://example.com) bak',
+    'Bkz. [Bel«gey»e](https://example.com) bak',
+    'Bkz. [Belgeye](https://exam|ple.com) bak',
+    'Bkz. [Belgeye](https://«example».com) bak',
+  ]) {
+    expect((await apply('toggleLink', input)).text, input).toBe('Bkz. Belgeye bak');
+  }
+});
+
+test('[add-editor-format-toolbar#1.3] nothing happens inside an image', async () => {
+  for (const input of ['![ke|di](https://a.com/k.png)', '![«kedi»](https://a.com/k.png)', '![kedi](https://a.com/|k.png)']) {
+    expect((await apply('toggleLink', input)).text, input).toBe(parse(input).text);
+  }
+});
+
+test('[add-editor-format-toolbar#1.3] nothing happens for a selection over several lines', async () => {
+  expect((await apply('toggleLink', '«bir\niki»')).text).toBe('bir\niki');
+});

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
+import { toggleBold, toggleHeading, toggleItalic, toggleLink, toggleList } from './bodyFormat';
 import {
   createArticle,
   fetchArticle,
@@ -58,6 +59,36 @@ const sameSources = (first: EditorDraft['sources'], second: EditorDraft['sources
     first.every(
       (source, index) => source.name === second[index].name && source.url === second[index].url,
     ));
+
+const formats = [
+  ['Kalın', toggleBold],
+  ['Eğik', toggleItalic],
+  ['Başlık', toggleHeading],
+  ['Liste', toggleList],
+  ['Link', toggleLink],
+] as const;
+
+// Değişikliği tarayıcıya yazılmış gibi yaptırır; böylece `Ctrl+Z` ile geri alınabilir. Yalnızca
+// değişen aralık yazılır. Tarayıcı desteklemiyorsa false döner.
+function insertText(area: HTMLTextAreaElement, next: string): boolean {
+  if (typeof document.execCommand !== 'function') return false;
+  const previous = area.value;
+  let from = 0;
+  while (from < previous.length && previous[from] === next[from]) from++;
+  let kept = 0;
+  const limit = Math.min(previous.length, next.length) - from;
+  while (kept < limit && previous[previous.length - 1 - kept] === next[next.length - 1 - kept]) {
+    kept++;
+  }
+  // Boş metin eklemek her tarayıcıda silme sayılmaz: aralığa komşu bir karakter katılır.
+  if (next.length - kept === from) {
+    if (from > 0) from--;
+    else if (kept > 0) kept--;
+  }
+  area.setSelectionRange(from, previous.length - kept);
+  document.execCommand('insertText', false, next.slice(from, next.length - kept));
+  return area.value === next;
+}
 
 const sameDraft = (first: EditorDraft, second: EditorDraft) =>
   first.title === second.title &&
@@ -155,6 +186,31 @@ function EditorForm(props: FormProps) {
     if (sameDraft(current, opening)) removeDraft(user.token, createdAt);
     else writeDraft(user.token, createdAt, current);
   }, [values, publishAt]);
+
+  const bodyArea = useRef<HTMLTextAreaElement>(null);
+  // `insertText` yoksa seçim, yeni gövde çizildikten sonra konur.
+  const nextSelection = useRef<[number, number] | null>(null);
+
+  useLayoutEffect(() => {
+    if (!nextSelection.current) return;
+    bodyArea.current?.setSelectionRange(...nextSelection.current);
+    nextSelection.current = null;
+  }, [values.body]);
+
+  function format(toggle: (typeof formats)[number][1]) {
+    const area = bodyArea.current;
+    if (!area) return;
+    area.focus();
+    const { value, selectionStart, selectionEnd } = area;
+    const { text, start, end } = toggle(value, selectionStart, selectionEnd);
+    if (text === value) return;
+    if (insertText(area, text)) {
+      area.setSelectionRange(start, end);
+    } else {
+      nextSelection.current = [start, end];
+      setValues((current) => ({ ...current, body: text }));
+    }
+  }
 
   const [previewing, setPreviewing] = useState(false);
   // Önizlemeye geçerken formun kaydırma konumu; henüz önizlenmediyse null.
@@ -304,7 +360,21 @@ function EditorForm(props: FormProps) {
                 />
               </fieldset>
               <fieldset className="form-group">
+                <div className="btn-row format-toolbar" role="toolbar" aria-label="Biçimlendirme">
+                  {formats.map(([name, toggle]) => (
+                    <button
+                      key={name}
+                      className="btn btn-outline-secondary"
+                      type="button"
+                      disabled={locked}
+                      onClick={() => format(toggle)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
                 <textarea
+                  ref={bodyArea}
                   className="form-control"
                   name="body"
                   rows={8}
