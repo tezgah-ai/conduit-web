@@ -29,9 +29,11 @@ export const BookmarkIcon = ({ filled }: { filled: boolean }) => (
   <Icon filled={filled} path="M6 4h12v17l-6-4-6 4z" />
 );
 
-export const LinkIcon = () => (
-  <Icon path="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />
-);
+// Gövdenin HTML'indeki bölüm linki düğmesi de bu çizimi kullanır.
+export const LINK_PATH =
+  'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1';
+
+export const LinkIcon = () => <Icon path={LINK_PATH} />;
 
 export const AddToListIcon = () => <Icon path="M4 6h13M4 12h9M4 18h9M18 14v6M15 17h6" />;
 

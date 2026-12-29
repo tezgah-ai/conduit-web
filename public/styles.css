@@ -3130,6 +3130,49 @@ footer > .container {
   scroll-margin-top: 24px;
 }
 
+/* Bölüm linki düğmesi başlığın satırındadır; başlığın dış boşluğu satıra taşınır. */
+.article-page .article-content .section-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 1.6rem 0 1rem 0;
+}
+
+.article-page .article-content .section-heading > h2 {
+  min-width: 0;
+  margin: 0;
+}
+
+.article-page .section-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.article-page .section-link:hover {
+  color: var(--text);
+  background: var(--soft);
+}
+
+/* Panoya yazılamayınca görünen alan, sayfa nerede olursa olsun ekrandadır. */
+.article-page .section-link-field {
+  position: fixed;
+  z-index: 9;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(420px, calc(100vw - 24px));
+}
+
 .article-page .article-content h3 {
   font-size: calc(1.75rem + var(--reading-step));
 }
@@ -3715,7 +3758,8 @@ footer > .container {
   .article-page .banner .article-meta .info > :not(.author),
   .article-page .article-layout > :not(.article-main),
   .article-page .article-main > :not(.article-content, .article-address),
-  .article-page .article-dialog {
+  .article-page .article-dialog,
+  .article-page .section-link {
     display: none !important;
   }
 

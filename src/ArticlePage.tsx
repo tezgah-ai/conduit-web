@@ -41,6 +41,8 @@ import { storedToken } from './session';
 import { TableOfContents } from './TableOfContents';
 import { TypoSuggestionForm, TypoSuggestions } from './TypoSuggestions';
 import { useReportProgress, useResume } from './useReadingProgress';
+import { useSectionLink } from './useSectionLink';
+import { useSectionTarget } from './useSectionTarget';
 
 type Props = {
   slug: string;
@@ -55,7 +57,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const navigationType = useNavigationType();
   const hideCovers = useContext(CoversHidden);
   // Sıradaki yazı bağlantısıyla gelindiyse ayrılınan makale; geçmiş kaydında saklanır.
-  const { state } = useLocation();
+  const { state, hash } = useLocation();
   const previous: string | null = typeof state?.previous === 'string' ? state.previous : null;
   const [lookup, setLookup] = useState<ArticleLookup | { status: 'loading' }>({
     status: 'loading',
@@ -103,6 +105,8 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const savedProgress = published?.readingProgress ?? 0;
   useReportProgress(contentRef, user ? readSlug : null, savedProgress);
   const resume = useResume(contentRef, readSlug, savedProgress);
+  useSectionTarget(contentRef, readSlug, hash);
+  const sectionLink = useSectionLink(slug);
 
   const [next, setNext] = useState<ArticlePreview | null>(null);
 
@@ -156,7 +160,11 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   // Eski `slug` ile açılan adres, geçmişe kayıt eklemeden güncel adresle değiştirilir.
   if (article.slug !== slug) {
     return (
-      <Navigate to={`/article/${encodeURIComponent(article.slug)}`} state={state} replace />
+      <Navigate
+        to={{ pathname: `/article/${encodeURIComponent(article.slug)}`, hash }}
+        state={state}
+        replace
+      />
     );
   }
   const { author } = article;
@@ -374,9 +382,14 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
           )}
           <div className="row article-content" ref={contentRef}>
             <div className="col-md-12">
-              <Markdown source={article.body} onZoom={setZoomed} />
+              <Markdown
+                source={article.body}
+                onZoom={setZoomed}
+                onSection={article.draft ? undefined : sectionLink.copy}
+              />
             </div>
           </div>
+          {sectionLink.feedback}
           {/* Yalnızca kâğıtta görünür. */}
           <p className="article-address">{articleUrl(article.slug)}</p>
           <PollSection
