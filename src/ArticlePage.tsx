@@ -62,7 +62,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const [popup, setPopup] = useState<Popup | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const errorList = useRef<HTMLUListElement>(null);
-  // Menü işlemi başarısız olduysa hata listesi görünüm alanına getirilir.
+  // Menü, favori ya da okuma listesi işlemi başarısız olduysa hata listesi görünüm alanına getirilir.
   const revealErrors = useRef(false);
 
   useEffect(() => {
@@ -137,7 +137,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   if (lookup.status === 'error') {
     return (
       <div className="article-page">
-        <div className="container page">
+        <div className="container page load-error">
           <p>{lookup.message}</p>
         </div>
       </div>
@@ -169,8 +169,9 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     setPopup((current) => (open ? name : current === name ? null : current));
   }
 
+  // Boş liste (istek başlarken temizleme) kaydırma isteği bırakmaz.
   function showActionErrors(messages: string[]) {
-    revealErrors.current = true;
+    revealErrors.current = messages.length > 0;
     setErrors(messages);
   }
 
@@ -294,14 +295,14 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                   onChange={({ favorited, favoritesCount }) =>
                     patchArticle((current) => ({ ...current, favorited, favoritesCount }))
                   }
-                  onErrors={setErrors}
+                  onErrors={showActionErrors}
                 />
                 <ReadLaterButton
                   article={article}
                   onChange={({ readLater }) =>
                     patchArticle((current) => ({ ...current, readLater }))
                   }
-                  onErrors={setErrors}
+                  onErrors={showActionErrors}
                 />
               </>
             )}
