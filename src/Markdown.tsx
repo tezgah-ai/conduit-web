@@ -1,7 +1,7 @@
 // Markdown'ı markdown-it ile HTML'e çevirir. `html: false` olduğu için gövdedeki ham HTML hiçbir zaman
 // yorumlanmaz, düz metin olarak görünür; link ve resim adreslerinde yalnızca güvenli scheme'ler kabul edilir.
 import MarkdownIt from 'markdown-it';
-import { useMemo } from 'react';
+import { useMemo, type KeyboardEvent, type SyntheticEvent } from 'react';
 
 const SAFE_SCHEMES = ['http', 'https', 'mailto'];
 
@@ -107,6 +107,28 @@ markdown.core.ruler.push('safe_urls', (state) => {
   }
 });
 
+// Büyütülebilen resim: link içinde olmayan her resim klavyeyle de açılan bir düğmedir. Güvensiz
+// linkler yukarıda ayıklandığı için içlerindeki resimler de düğme olur.
+markdown.core.ruler.push('zoomable_images', (state) => {
+  if (!state.env.zoomable) return;
+  for (const block of state.tokens) {
+    let links = 0;
+    for (const token of block.children ?? []) {
+      if (token.type === 'link_open') links++;
+      if (token.type === 'link_close') links--;
+      if (token.type !== 'image' || links > 0) continue;
+      const alt = state.md.renderer.renderInlineAsText(
+        token.children ?? [],
+        state.md.options,
+        state.env,
+      );
+      token.attrSet('tabindex', '0');
+      token.attrSet('role', 'button');
+      token.attrSet('aria-label', alt ? `Resmi büyüt: ${alt}` : 'Resmi büyüt');
+    }
+  }
+});
+
 // Geniş tablo sayfayı değil, kendi alanını yana kaydırır.
 markdown.renderer.rules.table_open = () => '<div class="table-scroll">\n<table>\n';
 markdown.renderer.rules.table_close = () => '</table>\n</div>\n';
@@ -114,7 +136,44 @@ markdown.renderer.rules.table_close = () => '</table>\n</div>\n';
 markdown.renderer.rules.s_open =() => '<del>';
 markdown.renderer.rules.s_close = () => '</del>';
 
-export function Markdown({ source }: { source: string }) {
-  const html = useMemo(() => markdown.render(source), [source]);
-  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+type Props = {
+  source: string;
+  // Verilirse link dışındaki resimler düğme olur ve seçilen resim bildirilir.
+  onZoom?: (image: HTMLImageElement) => void;
+};
+
+export function Markdown({ source, onZoom }: Props) {
+  const zoomable = onZoom !== undefined;
+  // Nesne de saklanır: her çizimde yenisi verilirse React gövdeyi baştan yazabilir ve
+  // pencere kapanınca odağın döneceği resim kaybolur.
+  const html = useMemo(
+    () => ({ __html: markdown.render(source, { zoomable }) }),
+    [source, zoomable],
+  );
+
+  function zoom(event: SyntheticEvent) {
+    const target = event.target as Element;
+    if (target.matches('img[role="button"]')) onZoom?.(target as HTMLImageElement);
+  }
+
+  // Yerel düğme gibi: `Enter` basınca, boşluk bırakınca açar; boşluk sayfayı kaydırmaz.
+  function keyDown(event: KeyboardEvent) {
+    if (!(event.target as Element).matches('img[role="button"]')) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (event.key === 'Enter' && !event.repeat) zoom(event);
+  }
+
+  function keyUp(event: KeyboardEvent) {
+    if (event.key === ' ') zoom(event);
+  }
+
+  return (
+    <div
+      onClick={zoomable ? zoom : undefined}
+      onKeyDown={zoomable ? keyDown : undefined}
+      onKeyUp={zoomable ? keyUp : undefined}
+      dangerouslySetInnerHTML={html}
+    />
+  );
 }
