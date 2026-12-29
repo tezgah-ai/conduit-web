@@ -54,6 +54,8 @@
 
   --input-focus: var(--brand);
 
+  --mark-bg: #ffe58a;
+
   --font-ui: 'Schibsted Grotesk Variable', system-ui, 'Segoe UI', sans-serif;
   --font-prose: 'Literata Variable', Georgia, serif;
 
@@ -2527,6 +2529,8 @@ footer > .container {
 
   --danger: #f59a8c;
   --danger-light: #8f5757;
+
+  --mark-bg: #5c4a00;
 }
 
 /* Koyu temada tema butonu basılı görünür. */
@@ -3704,6 +3708,40 @@ footer > .container {
 
 .article-page .article-note .btn {
   margin-right: 0.5rem;
+}
+
+/* Saklanan cümleler: gövdedeki işaret, seçimde çıkan buton ve liste. */
+.article-page .article-content mark.highlight {
+  background-color: var(--mark-bg);
+  color: var(--text);
+}
+
+.article-page .article-content a mark.highlight {
+  color: var(--brand);
+}
+
+.article-page .highlight-save {
+  position: fixed;
+  z-index: 11;
+  user-select: none;
+}
+
+.article-page .article-highlights ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.article-page .article-highlights li {
+  margin-bottom: 1rem;
+}
+
+.article-page .article-highlights li p {
+  margin-bottom: 0.5rem;
+}
+
+.article-page .highlight-missing {
+  color: var(--text-muted);
+  font-size: 0.875rem;
 }
 
 /* ============================================================================
