@@ -9,6 +9,7 @@ import { FollowButton } from './FollowButton';
 import { Feed, readPage } from './HomePage';
 import { STATS_PATH } from './paths';
 import { storedToken } from './session';
+import { readYear, YearFilter } from './YearFilter';
 
 export type ProfileTab = 'authored' | 'favorites' | 'drafts';
 
@@ -24,6 +25,8 @@ type Props = {
 export function ProfilePage({ username, user, signedOut, tab }: Props) {
   const [searchParams] = useSearchParams();
   const page = readPage(searchParams.get('page'));
+  // Yıl seçimi yalnızca `Makaleler` sekmesindedir.
+  const year = tab === 'authored' ? readYear(searchParams.get('year')) : undefined;
   const [lookup, setLookup] = useState<ProfileLookup | { status: 'loading' }>({
     status: 'loading',
   });
@@ -55,7 +58,8 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
   const favoritesPath = `${path}/favorites`;
   const draftsPath = `${path}/drafts`;
   const own = user?.username === profile.username;
-  const listPath = { authored: path, favorites: favoritesPath, drafts: draftsPath }[tab];
+  const authoredPath = year === undefined ? path : `${path}?year=${year}`;
+  const listPath = { authored: authoredPath, favorites: favoritesPath, drafts: draftsPath }[tab];
   const linkClass = (name: ProfileTab) => (tab === name ? 'nav-link active' : 'nav-link');
 
   const updateProfile = ({ following, followersCount, blocking }: Profile) =>
@@ -150,13 +154,17 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
                 )}
               </ul>
             </div>
+            {tab === 'authored' && (
+              <YearFilter key={username} username={username} path={path} selected={year} />
+            )}
             {/* Taslaklar, profilin oturum sahibine ait olduğu belli olmadan istenmez. */}
             {(tab !== 'drafts' || own) && (
               <Feed
-                key={JSON.stringify([tab, page])}
+                key={JSON.stringify([tab, page, year])}
                 author={tab === 'authored' ? username : undefined}
                 favorited={tab === 'favorites' ? username : undefined}
                 drafts={tab === 'drafts'}
+                year={year}
                 pinnedFirst={tab === 'authored' ? true : undefined}
                 path={listPath}
                 page={page}
