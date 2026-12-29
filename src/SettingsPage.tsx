@@ -8,6 +8,7 @@ import {
   type User,
 } from './api';
 import { DeletedArticles } from './DeletedArticles';
+import { removeAccountDrafts } from './editorDrafts';
 import { NotificationSettings } from './NotificationSettings';
 import { storedToken } from './session';
 
@@ -104,6 +105,7 @@ export function SettingsPage({ user, onUpdate, onPreferencesSaved, onSignOut }: 
       setDeleting(false);
       return;
     }
+    removeAccountDrafts(token);
     // İstek sürerken başka bir oturum açıldıysa o oturum kapatılmaz.
     if ((storedToken() ?? token) === token) logout();
   }

@@ -144,6 +144,7 @@ const FIELD_NAMES = new Map([
   ['bio', 'Biyografi'],
   ['draft', 'Taslak durumu'],
   ['q', 'Arama metni'],
+  ['name', 'Liste adı'],
 ]);
 
 const FIELD_MESSAGES = new Map([
@@ -159,6 +160,7 @@ const SENTENCES = new Map([
   ['token is missing', SESSION_INVALID],
   ['token is invalid', SESSION_INVALID],
   ['article not found', 'Makale bulunamadı'],
+  ['list not found', 'Liste bulunamadı'],
   ['comment not found', 'Yorum bulunamadı'],
   ['profile not found', 'Profil bulunamadı'],
   ['article forbidden', 'Bu makale için yetkiniz yok'],
@@ -1236,5 +1238,127 @@ async function sendArticle(
     return { ok: false, errors: readErrors(body) };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export type ReadingList = {
+  id: number;
+  name: string;
+  articlesCount: number;
+  // Yalnızca bir yazı sorularak alınan listede: yazı bu listede mi.
+  hasArticle?: boolean;
+};
+
+export type ReadingListsResult =
+  | { ok: true; lists: ReadingList[] }
+  | { ok: false; errors: string[] };
+
+export type ReadingListResult = { ok: true; list: ReadingList } | { ok: false; errors: string[] };
+
+export type ReadingListArticles =
+  | { status: 'ok'; list: ReadingList; articles: ArticlePreview[]; articlesCount: number }
+  | { status: 'not-found' }
+  | { status: 'error'; message: string };
+
+const LISTS_API = '/api/user/lists';
+const listApiPath = (id: number | string) => `${LISTS_API}/${encodeURIComponent(id)}`;
+
+// Kullanıcının listeleri, ilk açılan başta. `slug` verilirse her listede `hasArticle` gelir.
+export async function fetchLists(token: string, slug?: string): Promise<ReadingListsResult> {
+  const query = slug === undefined ? '' : `?${new URLSearchParams({ article: slug })}`;
+  try {
+    const response = await fetch(`${LISTS_API}${query}`, readInit(token));
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (!Array.isArray(body?.lists)) throw new Error('invalid body');
+    return { ok: true, lists: body.lists };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+async function sendList(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  token: string,
+  name?: string,
+): Promise<ReadingListResult> {
+  try {
+    const response = await fetch(path, {
+      method,
+      headers: {
+        Authorization: `Token ${token}`,
+        ...(name === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      body: name === undefined ? undefined : JSON.stringify({ list: { name } }),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (typeof body?.list?.id !== 'number') throw new Error('invalid body');
+    return { ok: true, list: body.list };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export function createList(token: string, name: string): Promise<ReadingListResult> {
+  return sendList('POST', LISTS_API, token, name);
+}
+
+export function renameList(token: string, id: number, name: string): Promise<ReadingListResult> {
+  return sendList('PUT', listApiPath(id), token, name);
+}
+
+// `included` true ise yazıyı listeye ekler, false ise çıkarır.
+export function setListArticle(
+  token: string,
+  id: number,
+  slug: string,
+  included: boolean,
+): Promise<ReadingListResult> {
+  const path = `${listApiPath(id)}/articles/${encodeURIComponent(slug)}`;
+  return sendList(included ? 'POST' : 'DELETE', path, token);
+}
+
+// Başarı cevabı gövdesizdir (204).
+export async function deleteList(token: string, id: number): Promise<DeleteResult> {
+  try {
+    const response = await fetch(listApiPath(id), {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// `id` adresten geldiği gibidir; geçersiz kimlik de API'nin 404 cevabını alır.
+export async function fetchListArticles(
+  id: string,
+  query: { limit: number; offset: number },
+  token: string,
+): Promise<ReadingListArticles> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  try {
+    const response = await fetch(`${listApiPath(id)}/articles?${params}`, readInit(token));
+    if (response.status === 404) return { status: 'not-found' };
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (
+      typeof body?.list?.id !== 'number' ||
+      !Array.isArray(body.articles) ||
+      typeof body.articlesCount !== 'number'
+    ) {
+      throw new Error('invalid body');
+    }
+    const { list, articles, articlesCount } = body;
+    return { status: 'ok', list, articles, articlesCount };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
   }
 }

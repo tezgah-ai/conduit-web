@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import {
   createArticle,
@@ -9,6 +9,7 @@ import {
   type User,
 } from './api';
 import { Cover } from './Cover';
+import { readDraft, removeDraft, writeDraft, type EditorDraft } from './editorDrafts';
 import { fromLocalInput, toLocalInput } from './format';
 import { SeriesField } from './SeriesField';
 import { storedToken } from './session';
@@ -29,9 +30,20 @@ type FormProps = Props & {
   initialPublishAt?: string;
   // Yayımlanmış makale taslağa çevrilemez ve zamanlanamaz.
   canSaveDraft: boolean;
+  // Düzenlenen makalenin değişmeyen kimliği; yeni makalede yoktur.
+  createdAt?: string;
 };
 
 const emptyArticle: FormValues = { title: '', description: '', body: '', tagList: [], series: '' };
+
+const sameDraft = (first: EditorDraft, second: EditorDraft) =>
+  first.title === second.title &&
+  first.description === second.description &&
+  first.body === second.body &&
+  first.series === second.series &&
+  first.publishAt === second.publishAt &&
+  first.tagList.length === second.tagList.length &&
+  first.tagList.every((tag, index) => tag === second.tagList[index]);
 
 // `/editor/:slug`: form yalnızca makale okunduktan sonra ve yalnızca yazara açılır.
 export function EditorPage({ user, slug }: Props) {
@@ -77,17 +89,54 @@ export function EditorPage({ user, slug }: Props) {
       initial={{ title, description, body, tagList, series: series ?? '' }}
       initialPublishAt={publishAt ? toLocalInput(publishAt) : ''}
       canSaveDraft={draft}
+      createdAt={article.createdAt}
     />
   );
 }
 
-function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }: FormProps) {
+function EditorForm(props: FormProps) {
+  const { user, slug, initial, initialPublishAt = '', canSaveDraft, createdAt } = props;
   const navigate = useNavigate();
   const [values, setValues] = useState(initial);
   const [publishAt, setPublishAt] = useState(initialPublishAt);
   const [tag, setTag] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const opening: EditorDraft = { ...initial, publishAt: initialPublishAt };
+  // Seçim bekleyen kopya; varken form kilitlidir. Kopya sayfanın açıldığı hesaba yazılır: başka
+  // sekmede oturum değişse de öteki hesaba geçmez.
+  const [pending, setPending] = useState(() => {
+    const stored = readDraft(user.token, createdAt);
+    if (stored && sameDraft(stored, opening)) {
+      removeDraft(user.token, createdAt);
+      return null;
+    }
+    return stored;
+  });
+  const locked = pending !== null;
+  // Yalnızca değişiklik saklanır: sayfayı açmak başka sekmenin kopyasına dokunmaz.
+  const lastSeen = useRef(opening);
+
+  useEffect(() => {
+    const current: EditorDraft = { ...values, publishAt };
+    if (sameDraft(current, lastSeen.current)) return;
+    lastSeen.current = current;
+    if (sameDraft(current, opening)) removeDraft(user.token, createdAt);
+    else writeDraft(user.token, createdAt, current);
+  }, [values, publishAt]);
+
+  function restore() {
+    if (!pending) return;
+    const { publishAt: storedPublishAt, ...stored } = pending;
+    setValues(stored);
+    setPublishAt(storedPublishAt);
+    setPending(null);
+  }
+
+  function discard() {
+    removeDraft(user.token, createdAt);
+    setPending(null);
+  }
 
   const change =
     (field: 'title' | 'description' | 'body') => (event: { target: { value: string } }) => {
@@ -107,6 +156,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
   }
 
   function removeTag(removed: string) {
+    if (locked) return;
     setValues((current) => ({
       ...current,
       tagList: current.tagList.filter((item) => item !== removed),
@@ -143,6 +193,8 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
         ? await createArticle(token, articleInput(action))
         : await updateArticle(token, slug, articleInput(action));
     if (result.ok) {
+      // Cevap gelmeden sayfadan ayrılınmış olsa da kopya silinir.
+      removeDraft(user.token, createdAt);
       navigate(`/article/${encodeURIComponent(result.article.slug)}`);
     } else {
       setErrors(result.errors);
@@ -163,6 +215,19 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                 ))}
               </ul>
             )}
+            {locked && (
+              <div className="draft-notice" role="status">
+                <p>Kaydedilmemiş yazın var</p>
+                <div className="btn-row">
+                  <button className="btn btn-primary" type="button" onClick={restore}>
+                    Geri getir
+                  </button>
+                  <button className="btn btn-outline-secondary" type="button" onClick={discard}>
+                    At
+                  </button>
+                </div>
+              </div>
+            )}
             {/* Doğrulama API'ye aittir; tarayıcı gönderimi engellemez. */}
             <form noValidate onSubmit={submit}>
               <fieldset className="form-group">
@@ -173,6 +238,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                   placeholder="Makale başlığı"
                   value={values.title}
                   onChange={change('title')}
+                  disabled={locked}
                 />
               </fieldset>
               <fieldset className="form-group">
@@ -183,6 +249,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                   placeholder="Makale ne hakkında?"
                   value={values.description}
                   onChange={change('description')}
+                  disabled={locked}
                 />
               </fieldset>
               <fieldset className="form-group">
@@ -193,6 +260,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                   placeholder="Makalenizi yazın (Markdown)"
                   value={values.body}
                   onChange={change('body')}
+                  disabled={locked}
                 />
               </fieldset>
               <fieldset className="form-group">
@@ -203,6 +271,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                   value={tag}
                   onChange={(event) => setTag(event.target.value)}
                   onKeyDown={addTag}
+                  disabled={locked}
                 />
                 <div className="tag-list">
                   {values.tagList.map((item) => (
@@ -220,6 +289,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
               </fieldset>
               <SeriesField
                 value={values.series}
+                disabled={locked}
                 token={storedToken() ?? user.token}
                 onChange={(series) => setValues((current) => ({ ...current, series }))}
               />
@@ -231,6 +301,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                     type="datetime-local"
                     aria-label="Yayın zamanı"
                     value={publishAt}
+                    disabled={locked}
                     onChange={(event) => setPublishAt(event.target.value)}
                     // Enter formu gönderip makaleyi hemen yayımlamamalı.
                     onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
@@ -238,14 +309,14 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                 </fieldset>
               )}
               <div className="publish-bar">
-                <button className="btn btn-lg btn-primary" type="submit" disabled={saving}>
+                <button className="btn btn-lg btn-primary" type="submit" disabled={saving || locked}>
                   Makaleyi Yayımla
                 </button>
                 {canSaveDraft && (
                   <button
                     className="btn btn-lg btn-outline-primary"
                     type="button"
-                    disabled={saving}
+                    disabled={saving || locked}
                     onClick={() => save('draft')}
                   >
                     Taslak Kaydet
@@ -255,7 +326,7 @@ function EditorForm({ user, slug, initial, initialPublishAt = '', canSaveDraft }
                   <button
                     className="btn btn-lg btn-outline-primary"
                     type="button"
-                    disabled={saving}
+                    disabled={saving || locked}
                     onClick={() => save('schedule')}
                   >
                     Makaleyi Zamanla

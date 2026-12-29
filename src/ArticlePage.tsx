@@ -26,6 +26,7 @@ import { formatDate, formatSchedule, readingMinutes } from './format';
 import { Markdown } from './Markdown';
 import { NotFound } from './NotFound';
 import { articleUrl } from './paths';
+import { AddToList } from './AddToList';
 import { ArticleSeriesSection } from './ArticleSeriesSection';
 import { ReadLaterButton } from './ReadLaterButton';
 import { ReadingLine } from './ReadingLine';
@@ -42,7 +43,7 @@ type Props = {
   signedOut: boolean;
 };
 
-type Popup = 'settings' | 'menu';
+type Popup = 'settings' | 'menu' | 'lists';
 
 export function ArticlePage({ slug, user, signedOut }: Props) {
   const navigate = useNavigate();
@@ -58,7 +59,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [locking, setLocking] = useState(false);
   const [pinning, setPinning] = useState(false);
-  // Okuma ayarları paneli ile yazar menüsünden en çok biri açıktır.
+  // Okuma ayarları paneli, liste paneli ve yazar menüsünden en çok biri açıktır.
   const [popup, setPopup] = useState<Popup | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const errorList = useRef<HTMLUListElement>(null);
@@ -307,6 +308,13 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               </>
             )}
             {!article.draft && <CopyLinkButton key={article.slug} slug={article.slug} />}
+            {!article.draft && (
+              <AddToList
+                slug={article.slug}
+                open={popup === 'lists'}
+                onOpenChange={(open) => togglePopup('lists', open)}
+              />
+            )}
             <ReadingSettings
               open={popup === 'settings'}
               onOpenChange={(open) => togglePopup('settings', open)}
