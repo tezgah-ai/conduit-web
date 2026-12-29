@@ -3597,6 +3597,23 @@ footer > .container {
 }
 
 /* ============================================================================
+ * KİŞİSEL NOT: düz yazıdır, satır sonları korunur, uzun sözcük sarılır
+ * ============================================================================ */
+
+.article-page .article-note-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.article-page .article-note textarea {
+  margin-bottom: 0.5rem;
+}
+
+.article-page .article-note .btn {
+  margin-right: 0.5rem;
+}
+
+/* ============================================================================
  * PRINT: makale sayfasından yalnızca başlık, yazar, gövde ve adres basılır
  * ============================================================================ */
 
