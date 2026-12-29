@@ -27,6 +27,7 @@ import { formatDate, formatSchedule, readingMinutes } from './format';
 import { ImageZoom } from './ImageZoom';
 import { Markdown } from './Markdown';
 import { NotFound } from './NotFound';
+import { PollSection } from './PollSection';
 import { articleUrl, draftUrl } from './paths';
 import { AddToList } from './AddToList';
 import { ArticleNote } from './ArticleNote';
@@ -38,6 +39,7 @@ import { ShareLinkSection } from './ShareLinkSection';
 import { readerId } from './readerId';
 import { storedToken } from './session';
 import { TableOfContents } from './TableOfContents';
+import { TypoSuggestionForm, TypoSuggestions } from './TypoSuggestions';
 import { useReportProgress, useResume } from './useReadingProgress';
 
 type Props = {
@@ -377,6 +379,14 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
           </div>
           {/* Yalnızca kâğıtta görünür. */}
           <p className="article-address">{articleUrl(article.slug)}</p>
+          <PollSection
+            key={`poll-${article.slug}`}
+            slug={article.slug}
+            draft={article.draft}
+            own={isOwner}
+            user={user}
+            signedOut={signedOut}
+          />
           <ul className="tag-list">
             {article.tagList.map((tag) => (
               <li className="tag-default tag-pill tag-outline" key={tag}>
@@ -384,6 +394,13 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               </li>
             ))}
           </ul>
+          {!article.draft &&
+            user &&
+            (isOwner ? (
+              <TypoSuggestions key={article.slug} slug={article.slug} user={user} />
+            ) : (
+              <TypoSuggestionForm key={article.slug} slug={article.slug} user={user} />
+            ))}
           {!article.draft && user && (
             <ArticleNote key={user.username} slug={article.slug} sessionToken={user.token} />
           )}

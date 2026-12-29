@@ -4,6 +4,7 @@ import { LoadableArticlePage } from './articlePageLoader';
 import { hasBottomBar } from './bottomBar';
 import { CoversHidden, coversHidden } from './coversHidden';
 import { HomePage } from './HomePage';
+import { KeyboardShortcuts } from './KeyboardShortcuts';
 import { Navbar } from './Navbar';
 import { NotFound } from './NotFound';
 import { PageErrorBoundary, PageLoading } from './PageBoundary';
@@ -307,6 +308,7 @@ export function App() {
           {state.status === 'error' && <span>API sürümü alınamadı</span>}
         </div>
       </footer>
+      <KeyboardShortcuts />
     </CoversHidden>
   );
 }
