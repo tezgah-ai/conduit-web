@@ -3211,6 +3211,7 @@ footer > .container {
 /* Marka yeşili kâğıt zeminde soluk kalır; sıradaki yazı ve seri bağlantıları koyu tonu kullanır. */
 :root[data-paper='on'][data-theme='light'] .next-article a,
 :root[data-paper='on'][data-theme='light'] .article-series a,
+:root[data-paper='on'][data-theme='light'] .article-sources a,
 :root[data-paper='on'][data-theme='light'] .stats-page td a {
   color: var(--brand-dark);
 }
@@ -4073,4 +4074,45 @@ footer > .container {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.5rem;
+}
+
+/* ============================================================================
+ * KAYNAKLAR: metnin altındaki numaralı liste ve editör satırları. Yazdırmada
+ * `.article-main` kuralı listeyi gizler.
+ * ============================================================================ */
+
+.article-page .article-sources {
+  margin: 1.5rem 0;
+  overflow-wrap: anywhere;
+}
+
+.article-page .article-sources ol {
+  padding-left: 1.5rem;
+}
+
+.article-page .article-sources li {
+  list-style-type: decimal;
+  margin-bottom: 0.5rem;
+}
+
+.article-page .article-sources a {
+  display: block;
+}
+
+.editor-page .source-row {
+  margin-bottom: 1rem;
+}
+
+.editor-page .source-row .form-control {
+  margin-bottom: 0.5rem;
+}
+
+.editor-page .source-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.editor-page .sources-field .btn {
+  min-height: 44px;
 }
