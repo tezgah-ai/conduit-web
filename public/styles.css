@@ -1809,9 +1809,48 @@ footer > .container {
 .list-page h1,
 .stats-page h1,
 .notifications-page h1,
+.notes-page h1,
 .settings-page h1 {
   font-size: clamp(2rem, 1.6rem + 1.8vw, 3rem);
   font-weight: 800;
+}
+
+/* Okuma Listesi'ndeki `Listelerim` ve `Notlarım` linkleri. */
+.reading-list-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+/* Notlarım sayfası: not düz metindir; satır sonları korunur, uzun kelime sarılır. */
+.notes-page .list-column {
+  overflow-wrap: anywhere;
+}
+
+.my-notes {
+  list-style: none;
+  padding: 0;
+}
+
+.my-notes li {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.my-notes h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.my-note-author {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.my-note-text {
+  margin: 0;
+  white-space: pre-wrap;
 }
 
 .list-column .article-preview {

@@ -29,7 +29,8 @@ export function readSearchFilters(params: URLSearchParams) {
 }
 
 // `q` adresteki arama metnidir. Kutu yazılanı tutar, kısa bir bekleme sonra adrese işler.
-export function SearchBox({ q }: { q: string }) {
+// `apply`, kırpılmış metni adresin parametrelerine yazar; render'lar arasında aynı kalmalıdır.
+export function useSearchDraft(q: string, apply: (params: URLSearchParams, text: string) => void) {
   const location = useLocation();
   const navigationType = useNavigationType();
   const navigate = useNavigate();
@@ -51,6 +52,40 @@ export function SearchBox({ q }: { q: string }) {
     [navigate],
   );
 
+  useEffect(() => {
+    if (!draft.pending) return;
+    const timer = setTimeout(() => {
+      setDraft((current) => ({ ...current, pending: false }));
+      const text = draft.text.trim();
+      if (text === q.trim()) return;
+      const params = new URLSearchParams(location.search);
+      apply(params, text);
+      write(params);
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [draft, q, location.search, write, apply]);
+
+  const change = (text: string) => setDraft({ key: location.key, text, pending: true });
+
+  return { text: draft.text, change, write };
+}
+
+// Yeni arama Genel Akış'ın ilk sayfasıdır: `page` ve `feed` taşınmaz.
+function applyHomeSearch(params: URLSearchParams, text: string) {
+  params.delete('page');
+  params.delete('feed');
+  if (text) params.set('q', text);
+  else {
+    // Arama seçimleri yalnızca aramayla birlikte yaşar.
+    params.delete('q');
+    params.delete('period');
+    params.delete('sort');
+  }
+}
+
+export function SearchBox({ q }: { q: string }) {
+  const location = useLocation();
+  const { text: draft, change, write } = useSearchDraft(q, applyHomeSearch);
   const filters = readSearchFilters(new URLSearchParams(location.search));
 
   // Seçim değişince ilk sayfa gösterilir.
@@ -63,28 +98,6 @@ export function SearchBox({ q }: { q: string }) {
     write(params);
   }
 
-  useEffect(() => {
-    if (!draft.pending) return;
-    const timer = setTimeout(() => {
-      setDraft((current) => ({ ...current, pending: false }));
-      const text = draft.text.trim();
-      if (text === q.trim()) return;
-      // Yeni arama Genel Akış'ın ilk sayfasıdır: `page` ve `feed` taşınmaz.
-      const params = new URLSearchParams(location.search);
-      params.delete('page');
-      params.delete('feed');
-      if (text) params.set('q', text);
-      else {
-        // Arama seçimleri yalnızca aramayla birlikte yaşar.
-        params.delete('q');
-        params.delete('period');
-        params.delete('sort');
-      }
-      write(params);
-    }, SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [draft, q, location.search, write]);
-
   return (
     <form className="search-form" role="search" onSubmit={(event) => event.preventDefault()}>
       <fieldset className="form-group">
@@ -95,10 +108,8 @@ export function SearchBox({ q }: { q: string }) {
           placeholder="Makale ara"
           aria-label="Makale ara"
           maxLength={SEARCH_MAX_LENGTH}
-          value={draft.text}
-          onChange={(event) =>
-            setDraft({ key: location.key, text: event.target.value, pending: true })
-          }
+          value={draft}
+          onChange={(event) => change(event.target.value)}
         />
       </fieldset>
       {q.trim() !== '' && (

@@ -1495,3 +1495,37 @@ export async function fetchListArticles(
     return { status: 'error', message: REQUEST_FAILED };
   }
 }
+
+// Oturum sahibinin bir yazıya düştüğü not.
+export type MyNote = {
+  body: string;
+  updatedAt: string;
+  article: { slug: string; title: string; author: { username: string } };
+};
+
+export type MyNoteList =
+  | { status: 'ok'; notes: MyNote[]; notesCount: number }
+  | { status: 'error'; message: string };
+
+// Sıra API'nindir: en son kaydedilen başta. `q` verilirse yalnızca eşleşen notlar gelir.
+export async function fetchMyNotes(
+  query: { limit: number; offset: number; q?: string },
+  token: string,
+): Promise<MyNoteList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  if (query.q !== undefined) params.set('q', query.q);
+  try {
+    const response = await fetch(`/api/user/notes?${params}`, readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (!Array.isArray(body?.notes) || typeof body.notesCount !== 'number') {
+      throw new Error('invalid body');
+    }
+    return { status: 'ok', notes: body.notes, notesCount: body.notesCount };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
