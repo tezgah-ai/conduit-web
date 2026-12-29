@@ -108,6 +108,9 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit) {
     const tag = url.searchParams.get('tag');
     return list(feed.filter((article) => tag === null || article.tagList.includes(tag)));
   }
+  if (route === 'GET /api/tags/muted') {
+    return signedIn ? json(200, { tags: [] }) : unauthorized();
+  }
   if (route === 'GET /api/tags/followed') {
     if (!signedIn) return unauthorized();
     return answerList ? answerList() : followedList();

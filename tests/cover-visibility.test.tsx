@@ -291,6 +291,7 @@ test('[add-cover-toggle#2.1] the checkbox is in the profile form above the save 
   expect(all('.settings-page h2').map((heading) => heading.textContent)).toEqual([
     'Profil',
     'Bildirimler',
+    'Susturulan etiketler',
     'Verileriniz',
     'Silinen yazılar',
     'Oturum',

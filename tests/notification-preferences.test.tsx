@@ -74,6 +74,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit) {
 
   if (path === '/api/version') return json(200, { version: '0.1.0' });
   if (path === '/api/tags') return json(200, { tags: [] });
+  if (path === '/api/tags/muted') return json(200, { tags: [] });
   if (path === '/api/user' && method === 'PUT') {
     const changes = JSON.parse(String(init?.body)).user;
     puts.push(changes);
@@ -176,6 +177,7 @@ test('[add-notification-preferences#2.1] the Bildirimler section follows Profil 
   expect(headings().map((heading) => heading.textContent?.trim())).toEqual([
     'Profil',
     'Bildirimler',
+    'Susturulan etiketler',
     'Verileriniz',
     'Silinen yazılar',
     'Oturum',
