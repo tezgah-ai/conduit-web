@@ -488,6 +488,63 @@ export async function reportRead(
   }
 }
 
+// Oturum sahibinin yazıdaki kişisel notu; not yoksa `body` alanı `null`'dır.
+export type NoteLookup =
+  | { status: 'ok'; body: string | null }
+  | { status: 'not-found' }
+  | { status: 'error'; message: string };
+
+export type NoteResult = { ok: true; body: string } | { ok: false; errors: string[] };
+
+const notePath = (slug: string) => `${articlePath(slug)}/note`;
+
+function readNote(body: any): string {
+  if (typeof body?.note?.body !== 'string') throw new Error('invalid body');
+  return body.note.body;
+}
+
+export async function fetchNote(slug: string, token: string): Promise<NoteLookup> {
+  try {
+    const response = await fetch(notePath(slug), readInit(token));
+    // 404: not tutulabilecek bir makale yoktur.
+    if (response.status === 404) return { status: 'not-found' };
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    return { status: 'ok', body: body?.note === null ? null : readNote(body) };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export async function saveNote(token: string, slug: string, text: string): Promise<NoteResult> {
+  try {
+    const response = await fetch(notePath(slug), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ note: { body: text } }),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    return { ok: true, body: readNote(body) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Başarı cevabı gövdesizdir (204).
+export async function deleteNote(token: string, slug: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(notePath(slug), {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 // Okuma ilerlemesini bildirir. Hata yok sayılır; `keepalive` sekme kapanırken isteği sürdürür.
 export async function saveProgress(slug: string, token: string, progress: number): Promise<void> {
   try {
