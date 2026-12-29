@@ -39,6 +39,7 @@ import { ShareLinkSection } from './ShareLinkSection';
 import { readerId } from './readerId';
 import { storedToken } from './session';
 import { TableOfContents } from './TableOfContents';
+import { TypoSuggestionForm, TypoSuggestions } from './TypoSuggestions';
 import { useReportProgress, useResume } from './useReadingProgress';
 
 type Props = {
@@ -393,6 +394,13 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               </li>
             ))}
           </ul>
+          {!article.draft &&
+            user &&
+            (isOwner ? (
+              <TypoSuggestions key={article.slug} slug={article.slug} user={user} />
+            ) : (
+              <TypoSuggestionForm key={article.slug} slug={article.slug} user={user} />
+            ))}
           {!article.draft && user && (
             <ArticleNote key={user.username} slug={article.slug} sessionToken={user.token} />
           )}
