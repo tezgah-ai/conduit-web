@@ -312,12 +312,6 @@ export function Feed({
     if (settled) onSettled?.();
   }, [settled, onSettled]);
 
-  const frame = (content?: ReactNode) =>
-    aside === undefined ? content : <HomeSplit aside={aside}>{content}</HomeSplit>;
-
-  if (list.status === 'loading') return frame() ?? null;
-  if (list.status === 'error') return frame(<p>{list.message}</p>);
-
   const card = (article: ArticlePreview, variant?: CardProps['variant']) => (
     <ArticleCard
       article={article}
@@ -334,25 +328,31 @@ export function Feed({
       key={article.slug}
     />
   );
-  const { articles } = list;
+  const articles = list.status === 'ok' ? list.articles : [];
   const lead = magazine ? articles.slice(0, 1) : [];
   // Üç kart ancak manşetle birlikte en az dört makale varsa gösterilir.
   const trio = magazine && articles.length >= 4 ? articles.slice(1, 4) : [];
   const rest = articles.slice(lead.length + trio.length);
 
+  const content =
+    list.status === 'ok' ? (
+      <>
+        {articles.length === 0 && <div className="empty-feed-message">{emptyMessage}</div>}
+        {rest.map((article) => card(article))}
+        <Pagination path={path} page={page} pageSize={pageSize} count={list.articlesCount} />
+      </>
+    ) : (
+      list.status === 'error' && <p>{list.message}</p>
+    );
+
+  // Yüklenirken de aynı ağaç döner: kenar çubuğu liste gelince baştan kurulmaz.
   return (
     <>
       {lead.map((article) => card(article, 'lead'))}
       {trio.length > 0 && (
         <div className="container card-trio">{trio.map((article) => card(article, 'card'))}</div>
       )}
-      {frame(
-        <>
-          {articles.length === 0 && <div className="empty-feed-message">{emptyMessage}</div>}
-          {rest.map((article) => card(article))}
-          <Pagination path={path} page={page} pageSize={pageSize} count={list.articlesCount} />
-        </>,
-      )}
+      {aside === undefined ? content : <HomeSplit aside={aside}>{content}</HomeSplit>}
     </>
   );
 }

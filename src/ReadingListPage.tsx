@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
 import { Feed, readPage } from './HomePage';
-import { LISTS_PATH, READING_LIST_PATH } from './paths';
+import { LISTS_PATH, NOTES_PATH, READING_LIST_PATH } from './paths';
 
 export function ReadingListPage() {
   const [searchParams] = useSearchParams();
@@ -12,8 +12,9 @@ export function ReadingListPage() {
         <div className="row">
           <div className="col-xs-12 col-md-10 offset-md-1 list-column">
             <h1>Okuma Listesi</h1>
-            <p>
+            <p className="reading-list-links">
               <Link to={LISTS_PATH}>Listelerim</Link>
+              <Link to={NOTES_PATH}>Notlarım</Link>
             </p>
             {/* `key` sayfaya bağlıdır: adres değişince eski liste gösterilmez. */}
             <Feed

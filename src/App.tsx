@@ -8,7 +8,7 @@ import { KeyboardShortcuts } from './KeyboardShortcuts';
 import { Navbar } from './Navbar';
 import { NotFound } from './NotFound';
 import { PageErrorBoundary, PageLoading } from './PageBoundary';
-import { LISTS_PATH, READING_LIST_PATH, STATS_PATH } from './paths';
+import { LISTS_PATH, NOTES_PATH, READING_LIST_PATH, STATS_PATH } from './paths';
 import type { ProfileTab } from './ProfilePage';
 import { useReadingAttributes } from './readingPreferences';
 import { useSession, type Session } from './session';
@@ -19,6 +19,7 @@ const AuthPage = lazy(async () => ({ default: (await import('./AuthPage')).AuthP
 const EditorPage = lazy(async () => ({ default: (await import('./EditorPage')).EditorPage }));
 const ListPage = lazy(async () => ({ default: (await import('./ListPage')).ListPage }));
 const ListsPage = lazy(async () => ({ default: (await import('./ListsPage')).ListsPage }));
+const NotesPage = lazy(async () => ({ default: (await import('./NotesPage')).NotesPage }));
 const NotificationsPage = lazy(async () => ({
   default: (await import('./NotificationsPage')).NotificationsPage,
 }));
@@ -229,6 +230,20 @@ export function App() {
               session.status === 'authenticated' ? (
                 <PageLoading key="reading-list">
                   <ReadingListPage />
+                </PageLoading>
+              ) : session.status === 'unauthenticated' ? (
+                <Navigate to="/login" replace />
+              ) : session.status === 'unavailable' ? (
+                <p>İstek tamamlanamadı</p>
+              ) : null
+            }
+          />
+          <Route
+            path={NOTES_PATH}
+            element={
+              session.status === 'authenticated' ? (
+                <PageLoading key="notes">
+                  <NotesPage />
                 </PageLoading>
               ) : session.status === 'unauthenticated' ? (
                 <Navigate to="/login" replace />

@@ -2,6 +2,7 @@
 export const READING_LIST_PATH = '/reading-list';
 export const STATS_PATH = '/stats';
 export const LISTS_PATH = '/lists';
+export const NOTES_PATH = '/notes';
 
 // Makalenin paylaşılan tam adresi: kopyalanan link ve çıktıdaki adres satırı.
 export const articleUrl = (slug: string) =>
