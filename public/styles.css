@@ -2044,6 +2044,15 @@ footer > .container {
   font-weight: 700;
 }
 
+/* Gövdenin biçimlendirme butonları; yerleşimi .btn-row verir. */
+.editor-page .format-toolbar {
+  margin-bottom: 8px;
+}
+
+.editor-page .format-toolbar .btn {
+  min-width: 44px;
+}
+
 /* Butonlar ekranın altına yapışır; çubuk akışta yer tuttuğu için son alanı örtmez. */
 .editor-page .publish-bar {
   position: sticky;
