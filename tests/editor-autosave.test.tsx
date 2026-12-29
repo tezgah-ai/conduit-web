@@ -88,6 +88,13 @@ const dragonValues = {
 
 const drafts = () => import('../src/editorDrafts');
 
+// Kaynak yokken editörün yazdığı kopyada `sources` boş dizi de olabilir, hiç olmayabilir de.
+function withoutNoSources(draft: object | null) {
+  if (!draft) return draft;
+  const { sources, ...rest } = draft as { sources?: unknown[] };
+  return sources?.length === 0 ? rest : draft;
+}
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
@@ -431,18 +438,20 @@ test('[add-editor-autosave#1.2] all six values are stored as they are typed', as
   const { readDraft } = await drafts();
   await openEditor();
 
+  const stored = () => withoutNoSources(readDraft(jake.token));
+
   fill('title', typed.title);
-  await waitFor(() => expect(readDraft(jake.token)).toEqual({ ...empty, title: typed.title }));
+  await waitFor(() => expect(stored()).toEqual({ ...empty, title: typed.title }));
 
   fill('description', typed.description);
   fill('body', typed.body);
   addTag(typed.tagList[0]);
   fill('series', typed.series);
   fill('publishAt', typed.publishAt);
-  await waitFor(() => expect(readDraft(jake.token)).toEqual(typed));
+  await waitFor(() => expect(stored()).toEqual(typed));
 
   removeTag(typed.tagList[0]);
-  await waitFor(() => expect(readDraft(jake.token)).toEqual({ ...typed, tagList: [] }));
+  await waitFor(() => expect(stored()).toEqual({ ...typed, tagList: [] }));
 });
 
 test('[add-editor-autosave#1.2] each value on its own is enough to store a draft', async () => {
@@ -460,7 +469,9 @@ test('[add-editor-autosave#1.2] each value on its own is enough to store a draft
     removeDraft(jake.token);
     await openEditor();
     change();
-    await waitFor(() => expect(readDraft(jake.token)).toEqual({ ...empty, ...expected }));
+    await waitFor(() =>
+      expect(withoutNoSources(readDraft(jake.token))).toEqual({ ...empty, ...expected }),
+    );
   }
 });
 
@@ -473,7 +484,7 @@ test('[add-editor-autosave#1.2] the draft is removed when every value is back to
   fill('body', typed.body);
   addTag('ikinci');
   await waitFor(() =>
-    expect(readDraft(jake.token, CREATED)).toEqual({
+    expect(withoutNoSources(readDraft(jake.token, CREATED))).toEqual({
       ...dragonValues,
       body: typed.body,
       tagList: [...dragon.tagList, 'ikinci'],
@@ -496,7 +507,9 @@ test('[add-editor-autosave#1.2] text waiting in the tag field is not stored', as
   expect(readDraft(jake.token)).toBeNull();
 
   fill('title', typed.title);
-  await waitFor(() => expect(readDraft(jake.token)).toEqual({ ...empty, title: typed.title }));
+  await waitFor(() =>
+    expect(withoutNoSources(readDraft(jake.token))).toEqual({ ...empty, title: typed.title }),
+  );
   expect(storedText()).not.toContain('henüz-eklenmedi');
 });
 
@@ -553,7 +566,7 @@ test('[add-editor-autosave#1.3] "Geri getir" fills every field and unlocks the f
     expect(isDisabled(field(selector)), selector).toBe(false);
   }
   for (const name of PUBLISH_BUTTONS) expect(isDisabled(button(name)), name).toBe(false);
-  expect(readDraft(jake.token)).toEqual(typed);
+  expect(withoutNoSources(readDraft(jake.token))).toEqual(typed);
 });
 
 test('[add-editor-autosave#1.3] "At" deletes the draft and leaves the opening values', async () => {

@@ -143,6 +143,9 @@ const FIELD_NAMES = new Map([
   ['password', 'Şifre'],
   ['publishAt', 'Yayın zamanı'],
   ['tagList', 'Etiketler'],
+  ['sources', 'Kaynaklar'],
+  ['sourceName', 'Kaynak adı'],
+  ['sourceUrl', 'Kaynak adresi'],
   ['series', 'Seri'],
   ['image', 'Profil resmi'],
   ['bio', 'Biyografi'],
@@ -187,7 +190,11 @@ const SENTENCES = new Map([
   ['correction is the same as original', 'Doğrusu, hatalı cümleyle aynı olamaz'],
   ['poll already voted', 'Bu ankette zaten oy kullandınız'],
   ['poll has votes', 'Oy verildiği için anket değiştirilemez'],
+<<<<<<< HEAD
   ['highlights limit reached', 'Bir yazıda en fazla 100 cümle saklayabilirsiniz'],
+=======
+  ["sources can't have more than 10 items", 'En fazla 10 kaynak eklenebilir'],
+>>>>>>> origin/main
 ]);
 
 function translateError(field: string, message: string): string {
@@ -240,8 +247,12 @@ export type Article = {
   readingProgress: number;
   // Serisiz makalede `null`.
   series: string | null;
+  // Tek makale cevaplarında bulunur; yazarın verdiği sırayla.
+  sources: ArticleSource[];
   author: Author;
 };
+
+export type ArticleSource = { name: string; url: string };
 
 // Makale ve yorumlardaki `author` nesnesi.
 export type Author = {
@@ -256,6 +267,8 @@ export type ArticleInput = Pick<Article, 'title' | 'description' | 'body' | 'tag
   publishAt?: string | null;
   // `series` gönderilmezse seri değişmez; boş ad makaleyi seriden çıkarır.
   series?: string;
+  // `sources` gönderilmezse kaynaklar değişmez; boş liste hepsini kaldırır.
+  sources?: ArticleSource[];
 };
 
 export type ArticleSeries = {
@@ -731,7 +744,15 @@ export async function fetchSharedList(
 // Paylaşım linkiyle okunan makale.
 export type SharedArticle = Pick<
   Article,
-  'slug' | 'title' | 'description' | 'body' | 'tagList' | 'draft' | 'createdAt' | 'updatedAt'
+  | 'slug'
+  | 'title'
+  | 'description'
+  | 'body'
+  | 'tagList'
+  | 'draft'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'sources'
 > & { author: Pick<Author, 'username' | 'image'> };
 
 export type SharedArticleLookup =
