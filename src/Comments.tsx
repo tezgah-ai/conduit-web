@@ -5,15 +5,21 @@ import {
   createComment,
   createReply,
   deleteComment,
+  dismissCommentReports,
+  fetchCommentReports,
   fetchComments,
+  reportComment,
   setCommentHidden,
   setCommentLiked,
   updateComment,
   type Comment,
   type CommentList,
+  type CommentReports,
+  type ReportReason,
   type User,
 } from './api';
 import { avatarSrc } from './avatar';
+import { ReportControl, ReportSummary } from './CommentReport';
 import { CommentText } from './CommentText';
 import { formatDate } from './format';
 import { HeartIcon } from './Icons';
@@ -187,6 +193,9 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
   const [editing, setEditing] = useState<number[]>([]);
   // Cevap formu açık olan yorumların id'leri.
   const [replying, setReplying] = useState<number[]>([]);
+  // Açık şikâyetler; yalnızca makalenin yazarı için yüklenir.
+  const [reports, setReports] = useState<CommentReports[]>([]);
+  const isArticleAuthor = user?.username === articleAuthor;
   const errorList = useRef<HTMLUListElement>(null);
   // Metin uzun diye reddedildiyse hata listesi görünüm alanına getirilir.
   const revealErrors = useRef(false);
@@ -208,6 +217,20 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
       active = false;
     };
   }, [slug]);
+
+  // Liste alınamazsa yorumlar şikâyet satırı olmadan gösterilir.
+  useEffect(() => {
+    const token = storedToken();
+    if (!isArticleAuthor || !token) return;
+    let active = true;
+    fetchCommentReports(slug, token).then((result) => {
+      if (active && result.ok) setReports(result.reports);
+    });
+    return () => {
+      active = false;
+      setReports([]);
+    };
+  }, [slug, isArticleAuthor]);
 
   // Form, liste gelmeden gösterilmez: geç gelen liste yeni eklenen yorumu ezmesin.
   if (list.status === 'loading') return null;
@@ -310,9 +333,34 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
     closeReply(id);
   }
 
+  async function report(token: string, id: number, reason: ReportReason) {
+    setErrors([]);
+    const result = await reportComment(token, slug, id, reason);
+    if (result.ok) {
+      update((current) =>
+        current.map((comment) => (comment.id === id ? { ...comment, reported: true } : comment)),
+      );
+    } else {
+      setErrors(result.errors);
+    }
+  }
+
+  async function dismiss(token: string, id: number) {
+    setErrors([]);
+    const result = await dismissCommentReports(token, slug, id);
+    if (result.ok) {
+      setReports((current) => current.filter((item) => item.commentId !== id));
+    } else {
+      setErrors(result.errors);
+    }
+  }
+
   function renderCard(comment: Comment, nested: boolean) {
     const { author } = comment;
     const profilePath = `/profile/${encodeURIComponent(author.username)}`;
+    const openReports = isArticleAuthor
+      ? reports.find((item) => item.commentId === comment.id)
+      : undefined;
     return (
       <div className={nested ? 'card comment-reply' : 'card'} key={comment.id}>
         {user?.username === author.username && editing.includes(comment.id) ? (
@@ -394,6 +442,20 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
                 🗑
               </i>
             </span>
+          )}
+          {/* Yorumun sahibi ve makalenin yazarı şikâyet edemez. */}
+          {user && !isArticleAuthor && user.username !== author.username && (
+            <ReportControl
+              commentId={comment.id}
+              reported={comment.reported === true}
+              onSend={(reason) => report(storedToken() ?? user.token, comment.id, reason)}
+            />
+          )}
+          {user && openReports && (
+            <ReportSummary
+              reasons={openReports.reasons}
+              onDismiss={() => dismiss(storedToken() ?? user.token, comment.id)}
+            />
           )}
         </div>
       </div>
