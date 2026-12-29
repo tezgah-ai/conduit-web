@@ -136,12 +136,14 @@ function withArticle(article: typeof dragon) {
 const withBody = (body: string) => withArticle({ ...dragon, body });
 
 // Saklanmış cümleler: `[metin, occurrence]`.
-function stored(...items: [string, number?][]) {
+function storedFor(account: User, ...items: [string, number?][]) {
   saved.set(
-    `anna ${dragon.slug}`,
+    `${account.username} ${dragon.slug}`,
     items.map(([text, occurrence = 0]) => ({ id: nextId++, text, occurrence })),
   );
 }
+
+const stored = (...items: [string, number?][]) => storedFor(anna, ...items);
 
 beforeEach(() => {
   calls = [];
@@ -749,7 +751,7 @@ test('[add-article-highlights#2.4] there is no area when nothing is saved', asyn
 
 test('[add-article-highlights#2.4] a draft has no Sakla and no list', async () => {
   withArticle({ ...dragon, draft: true });
-  stored(['Birinci cümle.']);
+  storedFor(jake, ['Birinci cümle.']);
   signedIn(jake);
   await openArticle();
 
