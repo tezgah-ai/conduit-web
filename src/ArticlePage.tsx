@@ -27,6 +27,7 @@ import { formatDate, formatSchedule, readingMinutes } from './format';
 import { ImageZoom } from './ImageZoom';
 import { Markdown } from './Markdown';
 import { NotFound } from './NotFound';
+import { PollSection } from './PollSection';
 import { articleUrl, draftUrl } from './paths';
 import { AddToList } from './AddToList';
 import { ArticleNote } from './ArticleNote';
@@ -377,6 +378,14 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
           </div>
           {/* Yalnızca kâğıtta görünür. */}
           <p className="article-address">{articleUrl(article.slug)}</p>
+          <PollSection
+            key={`poll-${article.slug}`}
+            slug={article.slug}
+            draft={article.draft}
+            own={isOwner}
+            user={user}
+            signedOut={signedOut}
+          />
           <ul className="tag-list">
             {article.tagList.map((tag) => (
               <li className="tag-default tag-pill tag-outline" key={tag}>

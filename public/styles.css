@@ -3935,3 +3935,59 @@ footer > .container {
   min-width: 44px;
   white-space: nowrap;
 }
+
+/* ============================================================================
+ * Anket: metnin altındaki bölüm. Yazdırmada `.article-main` kuralı gizler.
+ * ============================================================================ */
+
+.article-page .poll {
+  margin: 1.5rem 0;
+}
+
+.article-page .poll fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+.article-page .poll-question {
+  margin-bottom: 0.5rem;
+}
+
+.article-page .poll-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.25rem 0;
+}
+
+.article-page .poll-option > *,
+.article-page .poll-option label > span {
+  min-width: 0;
+}
+
+.article-page .poll-option label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.article-page .poll-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.article-page .poll-field label {
+  flex: 1;
+  min-width: 0;
+}
+
+.article-page .poll-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
