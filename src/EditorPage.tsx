@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
+import { toggleBold, toggleHeading, toggleItalic, toggleLink, toggleList } from './bodyFormat';
 import {
   createArticle,
   fetchArticle,
   updateArticle,
   type ArticleInput,
   type ArticleLookup,
+  type ArticleSource,
   type User,
 } from './api';
 import { Cover } from './Cover';
@@ -13,6 +15,8 @@ import { readDraft, removeDraft, writeDraft, type EditorDraft } from './editorDr
 import { EditorPreview } from './EditorPreview';
 import { fromLocalInput, toLocalInput } from './format';
 import { SeriesField } from './SeriesField';
+import { filledSources } from './sources';
+import { SourcesField } from './SourcesField';
 import { storedToken } from './session';
 
 type Props = {
@@ -21,7 +25,10 @@ type Props = {
 };
 
 // `draft` formda düzenlenmez; hangi düğmeye basıldığı belirler. `publishAt` ayrı tutulur.
-type FormValues = Omit<ArticleInput, 'draft' | 'publishAt' | 'series'> & { series: string };
+type FormValues = Omit<ArticleInput, 'draft' | 'publishAt' | 'series' | 'sources'> & {
+  series: string;
+  sources: ArticleSource[];
+};
 
 type Action = 'publish' | 'draft' | 'schedule';
 
@@ -35,7 +42,53 @@ type FormProps = Props & {
   createdAt?: string;
 };
 
-const emptyArticle: FormValues = { title: '', description: '', body: '', tagList: [], series: '' };
+const emptyArticle: FormValues = {
+  title: '',
+  description: '',
+  body: '',
+  tagList: [],
+  series: '',
+  sources: [],
+};
+
+// Eski kopyada kaynak yoktur; geri getirilince kayıtlı kaynaklar kaldığı için fark sayılmaz.
+const sameSources = (first: EditorDraft['sources'], second: EditorDraft['sources']) =>
+  first === undefined ||
+  second === undefined ||
+  (first.length === second.length &&
+    first.every(
+      (source, index) => source.name === second[index].name && source.url === second[index].url,
+    ));
+
+const formats = [
+  ['Kalın', toggleBold],
+  ['Eğik', toggleItalic],
+  ['Başlık', toggleHeading],
+  ['Liste', toggleList],
+  ['Link', toggleLink],
+] as const;
+
+// Değişikliği tarayıcıya yazılmış gibi yaptırır; böylece `Ctrl+Z` ile geri alınabilir. Yalnızca
+// değişen aralık yazılır. Tarayıcı desteklemiyorsa false döner.
+function insertText(area: HTMLTextAreaElement, next: string): boolean {
+  if (typeof document.execCommand !== 'function') return false;
+  const previous = area.value;
+  let from = 0;
+  while (from < previous.length && previous[from] === next[from]) from++;
+  let kept = 0;
+  const limit = Math.min(previous.length, next.length) - from;
+  while (kept < limit && previous[previous.length - 1 - kept] === next[next.length - 1 - kept]) {
+    kept++;
+  }
+  // Boş metin eklemek her tarayıcıda silme sayılmaz: aralığa komşu bir karakter katılır.
+  if (next.length - kept === from) {
+    if (from > 0) from--;
+    else if (kept > 0) kept--;
+  }
+  area.setSelectionRange(from, previous.length - kept);
+  document.execCommand('insertText', false, next.slice(from, next.length - kept));
+  return area.value === next;
+}
 
 const sameDraft = (first: EditorDraft, second: EditorDraft) =>
   first.title === second.title &&
@@ -44,7 +97,8 @@ const sameDraft = (first: EditorDraft, second: EditorDraft) =>
   first.series === second.series &&
   first.publishAt === second.publishAt &&
   first.tagList.length === second.tagList.length &&
-  first.tagList.every((tag, index) => tag === second.tagList[index]);
+  first.tagList.every((tag, index) => tag === second.tagList[index]) &&
+  sameSources(first.sources, second.sources);
 
 // `/editor/:slug`: form yalnızca makale okunduktan sonra ve yalnızca yazara açılır.
 export function EditorPage({ user, slug }: Props) {
@@ -87,7 +141,14 @@ export function EditorPage({ user, slug }: Props) {
     <EditorForm
       user={user}
       slug={slug}
-      initial={{ title, description, body, tagList, series: series ?? '' }}
+      initial={{
+        title,
+        description,
+        body,
+        tagList,
+        series: series ?? '',
+        sources: article.sources ?? [],
+      }}
       initialPublishAt={publishAt ? toLocalInput(publishAt) : ''}
       canSaveDraft={draft}
       createdAt={article.createdAt}
@@ -126,6 +187,31 @@ function EditorForm(props: FormProps) {
     else writeDraft(user.token, createdAt, current);
   }, [values, publishAt]);
 
+  const bodyArea = useRef<HTMLTextAreaElement>(null);
+  // `insertText` yoksa seçim, yeni gövde çizildikten sonra konur.
+  const nextSelection = useRef<[number, number] | null>(null);
+
+  useLayoutEffect(() => {
+    if (!nextSelection.current) return;
+    bodyArea.current?.setSelectionRange(...nextSelection.current);
+    nextSelection.current = null;
+  }, [values.body]);
+
+  function format(toggle: (typeof formats)[number][1]) {
+    const area = bodyArea.current;
+    if (!area) return;
+    area.focus();
+    const { value, selectionStart, selectionEnd } = area;
+    const { text, start, end } = toggle(value, selectionStart, selectionEnd);
+    if (text === value) return;
+    if (insertText(area, text)) {
+      area.setSelectionRange(start, end);
+    } else {
+      nextSelection.current = [start, end];
+      setValues((current) => ({ ...current, body: text }));
+    }
+  }
+
   const [previewing, setPreviewing] = useState(false);
   // Önizlemeye geçerken formun kaydırma konumu; henüz önizlenmediyse null.
   const formScroll = useRef<number | null>(null);
@@ -143,8 +229,8 @@ function EditorForm(props: FormProps) {
 
   function restore() {
     if (!pending) return;
-    const { publishAt: storedPublishAt, ...stored } = pending;
-    setValues(stored);
+    const { publishAt: storedPublishAt, sources = initial.sources, ...stored } = pending;
+    setValues({ ...stored, sources });
     setPublishAt(storedPublishAt);
     setPending(null);
   }
@@ -186,7 +272,11 @@ function EditorForm(props: FormProps) {
 
   // Dokunulmayan alan gönderilmez: kayıtlı zaman (saniyesiyle) korunur.
   function articleInput(action: Action): ArticleInput {
-    const input: ArticleInput = { ...values, draft: action !== 'publish' };
+    const { sources, ...fields } = values;
+    const input: ArticleInput = { ...fields, draft: action !== 'publish' };
+    // Kaynağı olmayan ve satır eklenmeyen makalede alan gönderilmez.
+    const filled = filledSources(sources);
+    if (filled.length > 0 || initial.sources.length > 0) input.sources = filled;
     // Yeni makalede boş seri adı gönderilmez; düzenlemede boş ad seriden çıkarır.
     if (slug === undefined && !input.series) delete input.series;
     const untouched = publishAt === initialPublishAt;
@@ -270,7 +360,21 @@ function EditorForm(props: FormProps) {
                 />
               </fieldset>
               <fieldset className="form-group">
+                <div className="btn-row format-toolbar" role="toolbar" aria-label="Biçimlendirme">
+                  {formats.map(([name, toggle]) => (
+                    <button
+                      key={name}
+                      className="btn btn-outline-secondary"
+                      type="button"
+                      disabled={locked}
+                      onClick={() => format(toggle)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
                 <textarea
+                  ref={bodyArea}
                   className="form-control"
                   name="body"
                   rows={8}
@@ -309,6 +413,11 @@ function EditorForm(props: FormProps) {
                 disabled={locked}
                 token={storedToken() ?? user.token}
                 onChange={(series) => setValues((current) => ({ ...current, series }))}
+              />
+              <SourcesField
+                sources={values.sources}
+                disabled={locked}
+                onChange={(sources) => setValues((current) => ({ ...current, sources }))}
               />
               {canSaveDraft && (
                 <fieldset className="form-group">
@@ -374,6 +483,7 @@ function EditorForm(props: FormProps) {
           description={values.description}
           body={values.body}
           tagList={values.tagList}
+          sources={values.sources.filter((source) => source.name.trim() && source.url.trim())}
           author={user}
           onBack={() => setPreviewing(false)}
         />

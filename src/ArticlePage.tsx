@@ -36,6 +36,7 @@ import { ReadLaterButton } from './ReadLaterButton';
 import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
 import { ShareLinkSection } from './ShareLinkSection';
+import { SourceList } from './SourceList';
 import { readerId } from './readerId';
 import { storedToken } from './session';
 import { TableOfContents } from './TableOfContents';
@@ -392,6 +393,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
           {sectionLink.feedback}
           {/* Yalnızca kâğıtta görünür. */}
           <p className="article-address">{articleUrl(article.slug)}</p>
+          <SourceList sources={article.sources} />
           <PollSection
             key={`poll-${article.slug}`}
             slug={article.slug}
