@@ -5,6 +5,7 @@ import { avatarSrc } from './avatar';
 import { formatDate, readingMinutes } from './format';
 import { Markdown } from './Markdown';
 import { NotFound } from './NotFound';
+import { SourceList } from './SourceList';
 import { useNoIndex } from './useNoIndex';
 
 // Paylaşım linkiyle açılan salt okunur taslak. Görünümü makale sayfasının stillerindendir.
@@ -74,6 +75,7 @@ export function DraftPage({ token }: { token: string }) {
               <Markdown source={article.body} />
             </div>
           </div>
+          <SourceList sources={article.sources} />
           <ul className="tag-list">
             {article.tagList.map((tag) => (
               <li className="tag-default tag-pill tag-outline" key={tag}>
