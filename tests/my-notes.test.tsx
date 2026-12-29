@@ -458,9 +458,17 @@ test('[add-my-notes-page#2.4] a page shows 20 notes and a new search returns to 
 
   await search('elma');
 
-  await eventually(() => expect(param('q')).toBe('elma'));
+  // Eski ikinci sayfada da aynı başlık görünür; bu yüzden önce aramanın isteği beklenir.
+  const lastQuery = () => callsTo(NOTES).at(-1)!.query;
+  await eventually(() => expect(lastQuery().get('q')).toBe('elma'));
+  await settle();
+
+  expect(lastQuery().get('q')).toBe('elma');
+  expect(Number(lastQuery().get('offset') ?? 0)).toBe(0);
+  expect(param('q')).toBe('elma');
   expect(param('page')).toBeNull();
-  await shownTitles(['En eski yazı']);
+  expect(titles()).toEqual(['En eski yazı']);
+  expect(document.querySelector('.empty-feed-message')).toBeNull();
 });
 
 test('[add-my-notes-page#2.4] page links keep the search text', async () => {
