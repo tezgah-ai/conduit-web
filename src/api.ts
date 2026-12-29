@@ -793,6 +793,8 @@ export type Profile = Author & {
   followersCount: number;
   // Yalnızca istek yapan kullanıcı bu profili engelliyorsa true.
   blocking: boolean;
+  // Oturum sahibinin takip ettiklerinden bu profili takip edenler: toplam sayı ve en çok üç ad.
+  commonFollowers?: { count: number; usernames: string[] };
 };
 
 export type ProfileLookup =

@@ -1708,6 +1708,18 @@ footer > .container {
   color: var(--ct);
 }
 
+.profile-page .user-info .common-followers a,
+.profile-page .user-info .common-followers a:hover,
+.profile-page .user-info .common-followers a:focus {
+  color: var(--ct);
+  text-decoration: underline;
+}
+
+.profile-page .user-info .common-followers a:focus-visible {
+  outline: 2px solid var(--ct);
+  outline-offset: 2px;
+}
+
 .profile-page .profile-actions {
   display: flex;
   flex-wrap: wrap;
