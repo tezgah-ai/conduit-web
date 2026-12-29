@@ -149,13 +149,10 @@ const FIELD_NAMES = new Map([
   ['draft', 'Taslak durumu'],
   ['q', 'Arama metni'],
   ['name', 'Liste adı'],
-<<<<<<< HEAD
   ['original', 'Hatalı cümle'],
   ['correction', 'Doğrusu'],
-=======
   ['question', 'Soru'],
   ['options', 'Seçenekler'],
->>>>>>> origin/main
 ]);
 
 const FIELD_MESSAGES = new Map([
@@ -181,17 +178,14 @@ const SENTENCES = new Map([
   ['comments blocked', 'Bu makaleye yorum yapamazsınız'],
   ['comment blocked', 'Bu makaleye yorum yapamazsınız'],
   ['report already exists', 'Bu yorumu zaten şikâyet ettiniz'],
-<<<<<<< HEAD
   ['suggestion blocked', 'Bu yazara öneri gönderemezsiniz'],
   ['suggestion forbidden', 'Bu öneri için yetkiniz yok'],
   ['suggestion not found', 'Öneri bulunamadı'],
   ['suggestion already exists', 'Bu öneriyi daha önce gönderdiniz'],
   ['suggestion already answered', 'Bu öneri zaten cevaplanmış'],
   ['correction is the same as original', 'Doğrusu, hatalı cümleyle aynı olamaz'],
-=======
   ['poll already voted', 'Bu ankette zaten oy kullandınız'],
   ['poll has votes', 'Oy verildiği için anket değiştirilemez'],
->>>>>>> origin/main
 ]);
 
 function translateError(field: string, message: string): string {
