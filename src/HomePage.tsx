@@ -18,7 +18,7 @@ import { CoversHidden } from './coversHidden';
 import { coverStyle } from './coverStyle';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
-import { SEARCH_MAX_LENGTH, SearchBox } from './SearchBox';
+import { readSearchFilters, SEARCH_MAX_LENGTH, SearchBox } from './SearchBox';
 import { storedToken, type Session } from './session';
 import { TagFollow } from './TagFollow';
 import { UndoDelete } from './UndoDelete';
@@ -178,6 +178,7 @@ type FeedProps = {
   author?: string;
   favorited?: string;
   q?: string;
+  period?: 'week' | 'month' | 'year';
   // true ise süzgeçler yerine oturumlu kullanıcının kişisel akışı alınır.
   following?: boolean;
   // true ise oturumlu kullanıcının taslakları alınır.
@@ -211,6 +212,7 @@ export function Feed({
   author,
   favorited,
   q,
+  period,
   following,
   drafts,
   readLater,
@@ -249,6 +251,7 @@ export function Feed({
         : readLater
           ? fetchReadLater(range, storedToken() ?? '')
           : fetchArticles(
+<<<<<<< HEAD
               {
                 ...range,
                 sort,
@@ -260,6 +263,9 @@ export function Feed({
                 // Ziyaretçinin susturduğu etiket yoktur.
                 hideMuted: hideMuted && storedToken() !== null,
               },
+=======
+              { ...range, sort, tag, author, favorited, q, period, pinnedFirst },
+>>>>>>> origin/main
               storedToken(),
             );
     request.then((result) => {
@@ -280,6 +286,7 @@ export function Feed({
     author,
     favorited,
     q,
+    period,
     following,
     drafts,
     readLater,
@@ -357,7 +364,14 @@ export function HomePage({ session }: { session: Session }) {
     searchParams.get('feed') === 'following' &&
     session.status !== 'unauthenticated';
   const popular = tag === undefined && q === undefined && searchParams.get('feed') === 'popular';
-  const homePath = q === undefined ? '/' : `/?${new URLSearchParams({ q })}`;
+  // Tarih aralığı ve sıralama seçimi yalnızca aramada uygulanır.
+  const { period, sort } =
+    q === undefined ? { period: undefined, sort: undefined } : readSearchFilters(searchParams);
+  const searchParts = new URLSearchParams();
+  if (q !== undefined) searchParts.set('q', q);
+  if (period !== undefined) searchParts.set('period', period);
+  if (sort !== undefined) searchParts.set('sort', sort);
+  const homePath = q === undefined ? '/' : `/?${searchParts}`;
   const path = following
     ? FOLLOWING_PATH
     : popular
@@ -427,12 +441,13 @@ export function HomePage({ session }: { session: Session }) {
     }
     return (
       <Feed
-        key={JSON.stringify([following, popular, tag, q, page])}
+        key={JSON.stringify([following, popular, tag, q, period, sort, page])}
         path={path}
         pageSize={HOME_PAGE_SIZE}
-        sort={popular ? 'favorites' : undefined}
+        sort={popular ? 'favorites' : sort}
         tag={tag}
         q={q}
+        period={period}
         following={following}
         hideMuted={tag === undefined && q === undefined && !following}
         page={page}

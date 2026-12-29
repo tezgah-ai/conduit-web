@@ -424,7 +424,8 @@ fieldset {
 }
 
 /* Tek satırlık kutuların hepsi (`datetime-local` dahil) aynı yüksekliktedir. */
-input.form-control {
+input.form-control,
+select.form-control {
   height: 46px;
 }
 
@@ -1924,6 +1925,22 @@ footer > .container {
   stroke-width: 21;
 }
 
+/* Kaydedilmemiş yazı uyarısı. */
+.editor-page .draft-notice {
+  margin-bottom: 1rem;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  background-color: var(--surface-bg);
+  border: 1px solid var(--field);
+  border-radius: 0.625rem;
+}
+
+.editor-page .draft-notice p {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
 /* Butonlar ekranın altına yapışır; çubuk akışta yer tuttuğu için son alanı örtmez. */
 .editor-page .publish-bar {
   position: sticky;
@@ -3102,6 +3119,20 @@ footer > .container {
 
 .home-page .home-top {
   margin-bottom: 0;
+}
+
+/* Dar ekranda kutular satır kırar; sayfa yana kaymaz. */
+.home-page .search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.home-page .search-filters select {
+  flex: 1 1 10rem;
+  width: auto;
+  min-width: 0;
 }
 
 /* Uzun etiket adı satır kırar; sayfa yana kaymaz. */
