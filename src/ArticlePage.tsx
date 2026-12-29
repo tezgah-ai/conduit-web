@@ -30,6 +30,7 @@ import { NotFound } from './NotFound';
 import { PollSection } from './PollSection';
 import { articleUrl, draftUrl } from './paths';
 import { AddToList } from './AddToList';
+import { ArticleHighlights } from './ArticleHighlights';
 import { ArticleNote } from './ArticleNote';
 import { ArticleSeriesSection } from './ArticleSeriesSection';
 import { ReadLaterButton } from './ReadLaterButton';
@@ -394,6 +395,15 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               </li>
             ))}
           </ul>
+          {!article.draft && user && (
+            <ArticleHighlights
+              key={`highlights-${user.username}`}
+              content={contentRef}
+              body={article.body}
+              slug={article.slug}
+              sessionToken={user.token}
+            />
+          )}
           {!article.draft &&
             user &&
             (isOwner ? (
