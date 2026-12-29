@@ -1925,6 +1925,22 @@ footer > .container {
   stroke-width: 21;
 }
 
+/* Kaydedilmemiş yazı uyarısı. */
+.editor-page .draft-notice {
+  margin-bottom: 1rem;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  background-color: var(--surface-bg);
+  border: 1px solid var(--field);
+  border-radius: 0.625rem;
+}
+
+.editor-page .draft-notice p {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
 /* Butonlar ekranın altına yapışır; çubuk akışta yer tuttuğu için son alanı örtmez. */
 .editor-page .publish-bar {
   position: sticky;
