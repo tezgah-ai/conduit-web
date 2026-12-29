@@ -217,7 +217,16 @@ test.each(['/', '/?page=2', '/?feed=popular', '/?feed=popular&page=2'])(
   },
 );
 
-test.each(['/tag/react', '/?q=react', '/profile/yasemin', '/profile/yasemin/favorites'])(
+test.each([
+  '/tag/react',
+  '/?q=react',
+  '/?q=react&sort=favorites',
+  '/?q=react&period=week',
+  '/?q=react&period=month&sort=favorites',
+  '/?q=react&period=year&page=2',
+  '/profile/yasemin',
+  '/profile/yasemin/favorites',
+])(
   '[add-tag-muting#2.1] the list of %s is requested without hideMuted',
   async (path) => {
     signIn();
@@ -229,6 +238,33 @@ test.each(['/tag/react', '/?q=react', '/profile/yasemin', '/profile/yasemin/favo
     for (const call of listQueries()) expect(call.query.has('hideMuted')).toBe(false);
   },
 );
+
+test('[add-tag-muting#2.1] choosing the sort and period of a search never adds hideMuted', async () => {
+  muted.add('react');
+  signIn();
+  await openApp('/?q=react');
+  const select = (name: string) =>
+    document.querySelector<HTMLSelectElement>(`.search-filters select[name="${name}"]`)!;
+  const choose = (name: string, text: string) => {
+    const option = Array.from(select(name).options).find(
+      (item) => item.textContent?.trim() === text,
+    )!;
+    fireEvent.change(select(name), { target: { value: option.value } });
+  };
+  const shown = () =>
+    Array.from(document.querySelectorAll('.article-preview h1'), (h1) => h1.textContent?.trim());
+  await waitFor(() => expect(select('sort')).not.toBeNull());
+  await waitFor(() => expect(shown()).toEqual([article.title]));
+
+  choose('sort', 'En çok beğenilen');
+  await waitFor(() => expect(listQueries().at(-1)!.query.get('sort')).toBe('favorites'));
+  choose('period', 'Son bir hafta');
+  await waitFor(() => expect(listQueries().at(-1)!.query.get('period')).toBe('week'));
+  await settle();
+
+  await waitFor(() => expect(shown()).toEqual([article.title]));
+  for (const call of listQueries()) expect(call.query.has('hideMuted')).toBe(false);
+});
 
 // --- 2.2: etiket sayfasındaki buton ---
 
