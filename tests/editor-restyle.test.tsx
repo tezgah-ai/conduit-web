@@ -197,10 +197,10 @@ test('[restyle-editor-and-settings#1.2] /editor/:slug shows the cover of the sav
 
 // 1.3: buton çubuğu
 
-const BUTTONS = ['Makaleyi Yayımla', 'Taslak Kaydet', 'Makaleyi Zamanla'];
+const BUTTONS = ['Makaleyi Yayımla', 'Taslak Kaydet', 'Makaleyi Zamanla', 'Önizle'];
 
 const editorButtons = () =>
-  Array.from(document.querySelectorAll<HTMLButtonElement>('.editor-page button'));
+  Array.from(document.querySelectorAll<HTMLButtonElement>('.editor-page .publish-bar button'));
 
 test('[restyle-editor-and-settings#1.3] the buttons are no longer floated and only publish is primary', async () => {
   await openEditor();
@@ -214,16 +214,22 @@ test('[restyle-editor-and-settings#1.3] the buttons are no longer floated and on
     true,
     false,
     false,
+    false,
   ]);
 });
 
-test('[restyle-editor-and-settings#1.3] a published article keeps a single, not floated button', async () => {
+test('[restyle-editor-and-settings#1.3] a published article has publish and preview, not floated', async () => {
   await openArticleEditor();
 
   const buttons = editorButtons();
-  expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Makaleyi Yayımla']);
-  expect(buttons[0].classList.contains('pull-xs-right')).toBe(false);
-  expect(buttons[0].classList.contains('btn-primary')).toBe(true);
+  expect(buttons.map((button) => button.textContent?.trim())).toEqual([
+    'Makaleyi Yayımla',
+    'Önizle',
+  ]);
+  for (const button of buttons) {
+    expect(button.classList.contains('pull-xs-right'), button.textContent!).toBe(false);
+  }
+  expect(buttons.map((button) => button.classList.contains('btn-primary'))).toEqual([true, false]);
 });
 
 // 1.5: yeni yerleşimde editörün davranışı

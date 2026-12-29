@@ -128,6 +128,14 @@ markdown.core.ruler.push('zoomable_images', (state) => {
   }
 });
 
+markdown.renderer.rules.link_open = (tokens, index, options, env, self) => {
+  if (env.newTab) {
+    tokens[index].attrSet('target', '_blank');
+    tokens[index].attrSet('rel', 'noopener');
+  }
+  return self.renderToken(tokens, index, options);
+};
+
 const imageRule = markdown.renderer.rules.image!;
 markdown.renderer.rules.image = (tokens, index, options, env, self) => {
   const image = imageRule(tokens, index, options, env, self);
@@ -148,15 +156,17 @@ type Props = {
   source: string;
   // Verilirse link dışındaki resimler düğme olur ve seçilen resim bildirilir.
   onZoom?: (image: HTMLImageElement) => void;
+  // Linkler yeni sekmede açılır.
+  newTab?: boolean;
 };
 
-export function Markdown({ source, onZoom }: Props) {
+export function Markdown({ source, onZoom, newTab = false }: Props) {
   const zoomable = onZoom !== undefined;
   // Nesne de saklanır: her çizimde yenisi verilirse React gövdeyi baştan yazabilir ve
   // pencere kapanınca odağın döneceği resim kaybolur.
   const html = useMemo(
-    () => ({ __html: markdown.render(source, { zoomable }) }),
-    [source, zoomable],
+    () => ({ __html: markdown.render(source, { zoomable, newTab }) }),
+    [source, zoomable, newTab],
   );
 
   function zoom(event: SyntheticEvent) {
