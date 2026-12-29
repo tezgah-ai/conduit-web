@@ -3140,6 +3140,24 @@ footer > .container {
   margin-bottom: 0.2rem;
 }
 
+/* Etiket tek satırlık tek parçadır: uzun ad kısalır, sayı kısalmaz. Flex kutusunda
+   aradaki boşluk karakteri çizilmediği için boşluğu `gap` verir. */
+.home-page .sidebar .tag-pill {
+  display: inline-flex;
+  gap: 0.25em;
+  white-space: nowrap;
+}
+
+.home-page .sidebar .sidebar-tag-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-page .sidebar .sidebar-tag-count {
+  flex-shrink: 0;
+}
+
 @media (min-width: 900px) {
   .article-preview {
     flex-direction: row;
