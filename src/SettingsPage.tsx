@@ -8,11 +8,8 @@ import {
   type User,
 } from './api';
 import { DeletedArticles } from './DeletedArticles';
-<<<<<<< HEAD
-import { MutedTags } from './MutedTags';
-=======
 import { removeAccountDrafts } from './editorDrafts';
->>>>>>> origin/main
+import { MutedTags } from './MutedTags';
 import { NotificationSettings } from './NotificationSettings';
 import { storedToken } from './session';
 

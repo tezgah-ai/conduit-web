@@ -251,7 +251,6 @@ export function Feed({
         : readLater
           ? fetchReadLater(range, storedToken() ?? '')
           : fetchArticles(
-<<<<<<< HEAD
               {
                 ...range,
                 sort,
@@ -259,13 +258,11 @@ export function Feed({
                 author,
                 favorited,
                 q,
+                period,
                 pinnedFirst,
                 // Ziyaretçinin susturduğu etiket yoktur.
                 hideMuted: hideMuted && storedToken() !== null,
               },
-=======
-              { ...range, sort, tag, author, favorited, q, period, pinnedFirst },
->>>>>>> origin/main
               storedToken(),
             );
     request.then((result) => {
