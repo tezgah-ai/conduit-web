@@ -636,6 +636,8 @@ export async function fetchArticles(
     q?: string;
     // Yalnızca son 7, 30 ya da 365 günde yayımlanan makaleler.
     period?: 'week' | 'month' | 'year';
+    // `author` ile birlikte yalnızca o yılın makaleleri.
+    year?: number;
     // `author` ile birlikte yazarın sabit makalesini ilk sıraya alır.
     pinnedFirst?: boolean;
     // Token sahibinin susturduğu etiketlerin makaleleri listeden çıkar.
@@ -653,6 +655,7 @@ export async function fetchArticles(
   if (query.favorited !== undefined) params.set('favorited', query.favorited);
   if (query.q !== undefined) params.set('q', query.q);
   if (query.period !== undefined) params.set('period', query.period);
+  if (query.year !== undefined) params.set('year', String(query.year));
   if (query.pinnedFirst !== undefined) params.set('pinnedFirst', String(query.pinnedFirst));
   if (query.hideMuted) params.set('hideMuted', 'true');
   return readArticleList(`/api/articles?${params}`, readInit(token));
@@ -740,6 +743,20 @@ export async function fetchProfile(
     return { status: 'ok', profile: readProfile(await response.json()) };
   } catch {
     return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export type ArticleYear = { year: number; count: number };
+
+// Yazarın yazı yılları, en yeni önce. Alınamazsa boş liste: yıl seçimi gösterilmez.
+export async function fetchArticleYears(username: string): Promise<ArticleYear[]> {
+  try {
+    const response = await fetch(`${profilePath(username)}/article-years`);
+    if (!response.ok) return [];
+    const years = (await response.json())?.years;
+    return Array.isArray(years) ? years : [];
+  } catch {
+    return [];
   }
 }
 
