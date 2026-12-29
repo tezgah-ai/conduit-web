@@ -23,6 +23,7 @@ import { coverStyle } from './coverStyle';
 import { FavoriteButton } from './FavoriteButton';
 import { FollowButton } from './FollowButton';
 import { formatDate, formatSchedule, readingMinutes } from './format';
+import { ImageZoom } from './ImageZoom';
 import { Markdown } from './Markdown';
 import { NotFound } from './NotFound';
 import { articleUrl } from './paths';
@@ -61,6 +62,8 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
   const [pinning, setPinning] = useState(false);
   // Okuma ayarları paneli, liste paneli ve yazar menüsünden en çok biri açıktır.
   const [popup, setPopup] = useState<Popup | null>(null);
+  // Büyütülen gövde resmi.
+  const [zoomed, setZoomed] = useState<HTMLImageElement | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const errorList = useRef<HTMLUListElement>(null);
   // Menü, favori ya da okuma listesi işlemi başarısız olduysa hata listesi görünüm alanına getirilir.
@@ -366,7 +369,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
           )}
           <div className="row article-content" ref={contentRef}>
             <div className="col-md-12">
-              <Markdown source={article.body} />
+              <Markdown source={article.body} onZoom={setZoomed} />
             </div>
           </div>
           {/* Yalnızca kâğıtta görünür. */}
@@ -410,6 +413,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
           )}
         </div>
       </div>
+      {zoomed && <ImageZoom image={zoomed} onClose={() => setZoomed(null)} />}
     </div>
   );
 }
