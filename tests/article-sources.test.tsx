@@ -34,12 +34,14 @@ const jake = {
 };
 
 const CREATED = '2026-12-25T10:00:00.000Z';
+const ID = 7;
 
 const A: Source = { name: 'Vikipedi', url: 'https://tr.wikipedia.org/wiki/Ejderha' };
 const B: Source = { name: 'Ejderha Atlası', url: 'http://example.com/atlas?sayfa=2' };
 const C: Source = { name: 'Arşiv', url: 'https://example.org/arsiv' };
 
 const dragon = {
+  id: ID,
   slug: 'ejderha',
   title: 'Ejderha nasıl eğitilir',
   description: 'Hiç merak ettiniz mi?',
@@ -383,20 +385,20 @@ test('[add-article-sources#2.3] changing only the sources stores a draft, which 
 test('[add-article-sources#2.3] reordering stores a draft; the original order removes it', async () => {
   const { readDraft } = await drafts();
   await openExisting([A, B]);
-  expect(readDraft(jake.token, CREATED)).toBeNull();
+  expect(readDraft(jake.token, ID)).toBeNull();
 
   click('Yukarı taşı', 1);
-  await waitFor(() => expect(readDraft(jake.token, CREATED)?.sources).toEqual([B, A]));
+  await waitFor(() => expect(readDraft(jake.token, ID)?.sources).toEqual([B, A]));
 
   click('Yukarı taşı', 1);
-  await waitFor(() => expect(readDraft(jake.token, CREATED)).toBeNull());
+  await waitFor(() => expect(readDraft(jake.token, ID)).toBeNull());
 });
 
 test('[add-article-sources#2.3] restoring a draft with every source deleted leaves no rows', async () => {
   const { readDraft } = await drafts();
   await openExisting([A]);
   click('Kaynağı sil');
-  await waitFor(() => expect(readDraft(jake.token, CREATED)).not.toBeNull());
+  await waitFor(() => expect(readDraft(jake.token, ID)).not.toBeNull());
 
   await openExisting([A]);
   await screen.findByText('Kaydedilmemiş yazın var');
@@ -409,7 +411,7 @@ test('[add-article-sources#2.3] restoring a draft with every source deleted leav
 
 test('[add-article-sources#2.3] restoring an old draft keeps the saved sources of the article', async () => {
   const { writeDraft } = await drafts();
-  writeDraft(jake.token, CREATED, { ...dragonValues, body: 'Yarım kalan gövde' });
+  writeDraft(jake.token, ID, { ...dragonValues, body: 'Yarım kalan gövde' });
   await openExisting([A, B]);
   await screen.findByText('Kaydedilmemiş yazın var');
 
