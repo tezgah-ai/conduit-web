@@ -2029,6 +2029,70 @@ export async function fetchReadingSummary(token: string): Promise<ReadingSummary
   }
 }
 
+// `goal` hedef yoksa `null`'dır; `articlesCount` içinde bulunulan haftada okunan yazı sayısıdır.
+export type ReadingGoal = { goal: number | null; articlesCount: number; enabled: boolean };
+
+export type ReadingGoalResult =
+  | ({ status: 'ok' } & ReadingGoal)
+  | { status: 'error'; message: string };
+
+const GOAL_API = '/api/user/reading-goal';
+export const INVALID_GOAL = 'Hedef 1 ile 100 arasında bir tam sayı olmalı';
+
+function readGoal(body: any): ReadingGoal {
+  const { goal, articlesCount, enabled } = body ?? {};
+  if (
+    (goal !== null && typeof goal !== 'number') ||
+    typeof articlesCount !== 'number' ||
+    typeof enabled !== 'boolean'
+  ) {
+    throw new Error('invalid body');
+  }
+  return { goal, articlesCount, enabled };
+}
+
+export async function fetchReadingGoal(token: string): Promise<ReadingGoalResult> {
+  try {
+    const response = await fetch(GOAL_API, readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    return { status: 'ok', ...readGoal(await response.json()) };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export async function saveReadingGoal(
+  token: string,
+  goal: number,
+): Promise<({ ok: true } & ReadingGoal) | { ok: false; errors: string[] }> {
+  try {
+    const response = await fetch(GOAL_API, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ goal }),
+    });
+    if (response.status === 422) return { ok: false, errors: [INVALID_GOAL] };
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, ...readGoal(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Başarı cevabı gövdesizdir (204).
+export async function deleteReadingGoal(token: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(GOAL_API, {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: [REQUEST_FAILED] };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 // Oturum sahibinin bir yazıda sakladığı cümle.
 export type MySentence = {
   text: string;
