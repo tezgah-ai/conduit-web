@@ -1160,6 +1160,20 @@ export async function fetchTags(): Promise<PopularTag[]> {
   }
 }
 
+export type TagAuthor = { username: string; image: string | null; articlesCount: number };
+
+// Etiket sayfasının yardımcı içeriğidir: alınamazsa boş kalır.
+export async function fetchTagAuthors(tag: string, token: string | null): Promise<TagAuthor[]> {
+  try {
+    const response = await fetch(`/api/tags/${encodeURIComponent(tag)}/authors`, readInit(token));
+    if (!response.ok) return [];
+    const body = await response.json();
+    return Array.isArray(body?.authors) ? body.authors : [];
+  } catch {
+    return [];
+  }
+}
+
 export function createArticle(token: string, article: ArticleInput): Promise<ArticleResult> {
   return sendArticle('POST', '/api/articles', token, article);
 }
