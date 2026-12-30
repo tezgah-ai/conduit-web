@@ -1965,6 +1965,27 @@ footer > .container {
   min-width: 0;
 }
 
+.reading-goal {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.reading-goal form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.reading-goal label {
+  margin: 0;
+}
+
+.reading-goal input {
+  width: 6rem;
+}
+
 .history-clear {
   display: flex;
   flex-wrap: wrap;
