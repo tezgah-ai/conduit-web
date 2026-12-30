@@ -452,10 +452,12 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
               </li>
             ))}
           </ul>
-          {/* Yazdırmada `article-main` altındaki öteki öğelerle birlikte gizlenir. */}
-          <button className="btn btn-sm btn-outline-secondary" type="button" onClick={download}>
-            İndir
-          </button>
+          {/* Sarmalayıcı butonu etiketlerin altına, ayrı satıra koyar; yazdırmada gizlenir. */}
+          <div>
+            <button className="btn btn-sm btn-outline-secondary" type="button" onClick={download}>
+              İndir
+            </button>
+          </div>
           {!article.draft && user && (
             <ArticleHighlights
               key={`highlights-${user.username}`}
