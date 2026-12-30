@@ -68,24 +68,28 @@ export function TypoSuggestionForm({ slug, user }: Props) {
       {open && (
         <form onSubmit={send}>
           <ErrorList errors={errors} />
-          <label htmlFor={`${id}-original`}>Hatalı cümle</label>
-          <textarea
-            className="form-control"
-            id={`${id}-original`}
-            name="original"
-            rows={2}
-            value={original}
-            onChange={(event) => setOriginal(event.target.value)}
-          />
-          <label htmlFor={`${id}-correction`}>Doğrusu</label>
-          <textarea
-            className="form-control"
-            id={`${id}-correction`}
-            name="correction"
-            rows={2}
-            value={correction}
-            onChange={(event) => setCorrection(event.target.value)}
-          />
+          <div className="form-group">
+            <label htmlFor={`${id}-original`}>Hatalı cümle</label>
+            <textarea
+              className="form-control"
+              id={`${id}-original`}
+              name="original"
+              rows={2}
+              value={original}
+              onChange={(event) => setOriginal(event.target.value)}
+            />
+          </div>
+          <div className="form-group">
+            <label htmlFor={`${id}-correction`}>Doğrusu</label>
+            <textarea
+              className="form-control"
+              id={`${id}-correction`}
+              name="correction"
+              rows={2}
+              value={correction}
+              onChange={(event) => setCorrection(event.target.value)}
+            />
+          </div>
           <div className="btn-row">
             <button className="btn btn-sm btn-primary" type="submit" disabled={sending}>
               Gönder
