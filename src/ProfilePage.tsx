@@ -149,11 +149,6 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
       <div className="container">
         <div className="row">
           <div className="col-xs-12 col-md-10 offset-md-1 list-column">
-            <AnnouncementSection
-              username={profile.username}
-              viewer={user?.username}
-              ownToken={own ? user?.token : undefined}
-            />
             <div className="articles-toggle">
               <ul className="nav nav-pills outline-active">
                 <li className="nav-item">
@@ -175,6 +170,12 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
                 )}
               </ul>
             </div>
+            {/* Sekmelerin altındadır: form, sekmeleri telefonda ilk ekrandan itmez. */}
+            <AnnouncementSection
+              username={profile.username}
+              viewer={user?.username}
+              ownToken={own ? user?.token : undefined}
+            />
             {tab === 'authored' && (
               <YearFilter key={username} username={username} path={path} selected={year} />
             )}
