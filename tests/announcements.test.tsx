@@ -234,6 +234,23 @@ function holder(text: string) {
   return found!;
 }
 
+// Öğenin ekranda görünen metni: gizli (display:none, visibility:hidden, hidden) öğelerdekiler sayılmaz.
+function shownText(element: Element | null): string {
+  if (!element) return '';
+  const styles = computedStyles();
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  let text = '';
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (styles.displayed(node.parentElement!)) text += node.textContent;
+  }
+  return text;
+}
+
+const shownErrorTexts = () =>
+  Array.from(document.querySelectorAll('.profile-page .error-messages li'), (item) =>
+    shownText(item).trim(),
+  );
+
 function inherited(
   styles: ReturnType<typeof computedStyles>,
   element: Element,
@@ -270,9 +287,8 @@ test('[add-follower-announcements#2.1] a visitor sees the latest announcement wi
   await openApp('/profile/anna');
   const element = await shownSection();
 
-  expect(element.textContent).toContain('Bu hafta yazı yok');
-  expect(element.textContent).toMatch(/25 Aralık 2026|25\.12\.2026/);
-  expect(computedStyles().displayed(holder('Bu hafta yazı yok'))).toBe(true);
+  expect(shownText(element)).toContain('Bu hafta yazı yok');
+  expect(shownText(element)).toMatch(/25 Aralık 2026|25\.12\.2026/);
   expect(textarea()).toBeNull();
   expect(screen.queryByRole('button', { name: 'Duyuru Yayımla' })).toBeNull();
   expect(queryDeleteButton()).toBeNull();
@@ -290,7 +306,7 @@ test('[add-follower-announcements#2.1] a signed-in reader asks with the token an
   );
   await settle();
 
-  expect(element.textContent).toContain('Merhaba');
+  expect(shownText(element)).toContain('Merhaba');
   expect(latestCalls().at(-1)!.query.get('author')).toBe('anna k&b');
   expect(textarea()).toBeNull();
   expect(queryDeleteButton()).toBeNull();
@@ -313,7 +329,7 @@ test('[add-follower-announcements#2.1] the body is shown as plain text', async (
   await openApp('/profile/anna');
   const element = await shownSection();
 
-  expect(element.textContent).toContain(body);
+  expect(shownText(element)).toContain(body);
   expect(element.querySelector('b, strong, a[href^="http"], a[href="/profile/jake"]')).toBeNull();
 });
 
@@ -323,6 +339,8 @@ test('[add-follower-announcements#2.1] line breaks are preserved', async () => {
   await openApp('/profile/anna');
   const element = await shownSection();
 
+  expect(shownText(element)).toContain('Bu hafta yazı yok');
+  expect(shownText(element)).toContain('Haftaya görüşürüz');
   expect(renderedLines(computedStyles(1024), element)).toMatch(
     /Bu hafta yazı yok[ \t]*\n\s*Haftaya görüşürüz/,
   );
@@ -379,14 +397,14 @@ test('[add-follower-announcements#2.2] publishing shows the announcement and emp
 
   publish('Bu hafta yazı yok');
 
-  await waitFor(() => expect(section()?.textContent).toContain('Bu hafta yazı yok'));
+  await waitFor(() => expect(shownText(section())).toContain('Bu hafta yazı yok'));
   expect(textarea()!.value).toBe('');
   expect(posts()).toHaveLength(1);
   expect(posts()[0].body.announcement.body.trim()).toBe('Bu hafta yazı yok');
   expect(posts()[0].headers.get('Authorization')).toBe(`Token ${jake.token}`);
   expect(posts()[0].headers.get('Content-Type')).toBe('application/json');
-  expect(deleteButton()).toBeTruthy();
-  expect(screen.getByText(DESCRIPTION)).toBeTruthy();
+  expect(computedStyles().displayed(deleteButton())).toBe(true);
+  expect(computedStyles().displayed(screen.getByText(DESCRIPTION))).toBe(true);
 });
 
 test('[add-follower-announcements#2.2] deleting removes the announcement', async () => {
@@ -428,7 +446,7 @@ test('[add-follower-announcements#2.2] the buttons are disabled while publishing
 
   await act(async () => held[0]());
 
-  await waitFor(() => expect(section()?.textContent).toContain('Yeni haber'));
+  await waitFor(() => expect(shownText(section())).toContain('Yeni haber'));
   await waitFor(() => expect(publishButton().disabled).toBe(false));
   expect(deleteButton().disabled).toBe(false);
 });
@@ -473,14 +491,14 @@ test('[add-follower-announcements#2.3] the daily limit and length errors are sho
 
   publish('ikinci');
 
-  await waitFor(() => expect(errorTexts()).toContain(DAILY_LIMIT));
+  await waitFor(() => expect(shownErrorTexts()).toContain(DAILY_LIMIT));
   expect(textarea()!.value).toBe('ikinci');
   await waitFor(() => expect(publishButton().disabled).toBe(false));
 
   const long = 'a'.repeat(281);
   publish(long);
 
-  await waitFor(() => expect(errorTexts()).toContain(TOO_LONG));
+  await waitFor(() => expect(shownErrorTexts()).toContain(TOO_LONG));
   expect(textarea()!.value).toBe(long);
   expect(section()).toBeNull();
 });
@@ -490,7 +508,7 @@ test('[add-follower-announcements#2.3] a blank body shows its sentence and keeps
 
   publish('   ');
 
-  await waitFor(() => expect(errorTexts()).toContain(BLANK));
+  await waitFor(() => expect(shownErrorTexts()).toContain(BLANK));
   expect(textarea()!.value).toBe('   ');
   expect(section()).toBeNull();
 });
@@ -504,10 +522,10 @@ test('[add-follower-announcements#2.3] a forbidden delete shows a Turkish senten
   fireEvent.click(deleteButton());
 
   await waitFor(() => expect(errorTexts()).toHaveLength(1));
-  expect(errorTexts()[0]).not.toBe('');
+  expect(shownErrorTexts()[0]).not.toBe('');
   expect(errorTexts()[0]).not.toBe(GENERIC);
   expect(errorTexts()[0]).not.toMatch(/forbidden/i);
-  expect(section()?.textContent).toContain('Eski haber');
+  expect(shownText(section())).toContain('Eski haber');
 });
 
 // --- 2.4: bildirimler sayfası (ayar kutusu notification-preferences.test.tsx içindedir) ---
@@ -529,7 +547,7 @@ test('[add-follower-announcements#2.4] an announcement notification shows the te
   await waitFor(() => expect(document.querySelector('.notification-item')).not.toBeNull());
 
   const link = document.querySelector('.notification-item a')!;
-  expect(link.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+  expect(shownText(link).replace(/\s+/g, ' ').trim()).toBe(
     'anna bir duyuru yayımladı: Bu hafta <b>yazı</b> yok',
   );
   expect(link.querySelector('b')).toBeNull();
