@@ -4338,6 +4338,35 @@ footer > .container {
 }
 
 /* ============================================================================
+ * Tepkiler: metnin altındaki düğmeler. Yazdırmada `.article-main` kuralı gizler.
+ * ============================================================================ */
+
+.article-page .article-reactions {
+  margin: 1.5rem 0;
+}
+
+.article-page .reaction-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+:root .article-page .article-reactions .btn.btn-outline-secondary {
+  min-height: 44px;
+  color: var(--text);
+}
+
+:root .article-page .article-reactions .btn.btn-outline-secondary[aria-pressed='true'] {
+  font-weight: 700;
+  color: var(--on-accent, #fff);
+  background-color: var(--brand-active);
+  border-color: var(--brand-active);
+}
+
+/* ============================================================================
  * KAYNAKLAR: metnin altındaki numaralı liste ve editör satırları. Yazdırmada
  * `.article-main` kuralı listeyi gizler.
  * ============================================================================ */

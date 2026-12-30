@@ -34,6 +34,7 @@ import { ImageZoom } from './ImageZoom';
 import { Markdown } from './Markdown';
 import { NotFound } from './NotFound';
 import { PollSection } from './PollSection';
+import { ReactionSection } from './ReactionSection';
 import { articleUrl, draftUrl } from './paths';
 import { AddToList } from './AddToList';
 import { ArticleHighlights } from './ArticleHighlights';
@@ -437,6 +438,15 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
             user={user}
             signedOut={signedOut}
           />
+          {!article.draft && (
+            <ReactionSection
+              key={`reactions-${article.slug}`}
+              slug={article.slug}
+              own={isOwner}
+              user={user}
+              signedOut={signedOut}
+            />
+          )}
           <ul className="tag-list">
             {article.tagList.map((tag) => (
               <li className="tag-default tag-pill tag-outline" key={tag}>
