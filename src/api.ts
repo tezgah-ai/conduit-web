@@ -1863,6 +1863,86 @@ export async function fetchMyNotes(
   }
 }
 
+// Oturum sahibinin okuma geçmişindeki bir kayıt.
+export type HistoryEntry = {
+  article: { slug: string; title: string; author: { username: string } };
+  readAt: string;
+};
+
+export type ReadingHistory = {
+  history: HistoryEntry[];
+  historyCount: number;
+  // false ise yeni okumalar geçmişe yazılmaz.
+  enabled: boolean;
+};
+
+export type ReadingHistoryResult =
+  | ({ status: 'ok' } & ReadingHistory)
+  | { status: 'error'; message: string };
+
+const HISTORY_API = '/api/user/history';
+
+// Sıra API'nindir: son okunan başta.
+export async function fetchReadingHistory(
+  query: { limit: number; offset: number },
+  token: string,
+): Promise<ReadingHistoryResult> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  try {
+    const response = await fetch(`${HISTORY_API}?${params}`, readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (
+      !Array.isArray(body?.history) ||
+      typeof body.historyCount !== 'number' ||
+      typeof body.enabled !== 'boolean'
+    ) {
+      throw new Error('invalid body');
+    }
+    const { history, historyCount, enabled } = body;
+    return { status: 'ok', history, historyCount, enabled };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export async function setReadingHistoryEnabled(
+  token: string,
+  enabled: boolean,
+): Promise<{ ok: true; enabled: boolean } | { ok: false; errors: string[] }> {
+  try {
+    const response = await fetch(HISTORY_API, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ enabled }),
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    const body = await response.json();
+    if (typeof body?.enabled !== 'boolean') throw new Error('invalid body');
+    return { ok: true, enabled: body.enabled };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// `slug` verilmezse bütün geçmiş silinir. Başarı cevabı gövdesizdir (204).
+export async function deleteReadingHistory(token: string, slug?: string): Promise<DeleteResult> {
+  const path = slug === undefined ? HISTORY_API : `${HISTORY_API}/${encodeURIComponent(slug)}`;
+  try {
+    const response = await fetch(path, {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: [REQUEST_FAILED] };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 // Oturum sahibinin bir yazıda sakladığı cümle.
 export type MySentence = {
   text: string;
