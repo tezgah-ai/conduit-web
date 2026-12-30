@@ -147,6 +147,7 @@ const FIELD_NAMES = new Map([
   ['sourceName', 'Kaynak adı'],
   ['sourceUrl', 'Kaynak adresi'],
   ['series', 'Seri'],
+  ['contentWarning', 'İçerik uyarısı'],
   ['image', 'Profil resmi'],
   ['bio', 'Biyografi'],
   ['draft', 'Taslak durumu'],
@@ -247,6 +248,8 @@ export type Article = {
   readingProgress: number;
   // Serisiz makalede `null`.
   series: string | null;
+  // Uyarısız makalede `null`.
+  contentWarning: string | null;
   // Tek makale cevaplarında bulunur; yazarın verdiği sırayla.
   sources: ArticleSource[];
   author: Author;
@@ -267,6 +270,8 @@ export type ArticleInput = Pick<Article, 'title' | 'description' | 'body' | 'tag
   publishAt?: string | null;
   // `series` gönderilmezse seri değişmez; boş ad makaleyi seriden çıkarır.
   series?: string;
+  // `contentWarning` gönderilmezse uyarı değişmez; boş metin kaldırır.
+  contentWarning?: string;
   // `sources` gönderilmezse kaynaklar değişmez; boş liste hepsini kaldırır.
   sources?: ArticleSource[];
 };
@@ -753,6 +758,7 @@ export type SharedArticle = Pick<
   | 'createdAt'
   | 'updatedAt'
   | 'sources'
+  | 'contentWarning'
 > & { author: Pick<Author, 'username' | 'image'> };
 
 export type SharedArticleLookup =
@@ -1865,7 +1871,12 @@ export async function fetchMyNotes(
 
 // Oturum sahibinin okuma geçmişindeki bir kayıt.
 export type HistoryEntry = {
-  article: { slug: string; title: string; author: { username: string } };
+  article: {
+    slug: string;
+    title: string;
+    author: { username: string };
+    contentWarning: string | null;
+  };
   readAt: string;
 };
 

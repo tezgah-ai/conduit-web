@@ -9,6 +9,8 @@ export type EditorDraft = {
   series: string;
   // Alanın yerel saat değeri; boşsa zaman girilmemiştir.
   publishAt: string;
+  // Alanı olmayan kopya eski kopyadır.
+  contentWarning?: string;
   // Kaynak satırları, sırasıyla. Alanı olmayan kopya eski kopyadır.
   sources?: { name: string; url: string }[];
 };
@@ -37,11 +39,14 @@ export function readDraft(token: string, createdAt?: string): EditorDraft | null
   if (key === null) return null;
   try {
     const stored = JSON.parse(localStorage.getItem(key) ?? 'null');
-    const { title, description, body, tagList, series, publishAt, sources } = stored ?? {};
+    const { title, description, body, tagList, series, publishAt, contentWarning, sources } =
+      stored ?? {};
     const texts = [title, description, body, series, publishAt];
     if (!texts.every((value) => typeof value === 'string')) return null;
     if (!Array.isArray(tagList) || !tagList.every((tag) => typeof tag === 'string')) return null;
-    const draft = { title, description, body, tagList, series, publishAt };
+    if (contentWarning !== undefined && typeof contentWarning !== 'string') return null;
+    const draft: EditorDraft = { title, description, body, tagList, series, publishAt };
+    if (contentWarning !== undefined) draft.contentWarning = contentWarning;
     if (sources === undefined) return draft;
     const isSource = (source: any) =>
       typeof source?.name === 'string' && typeof source.url === 'string';

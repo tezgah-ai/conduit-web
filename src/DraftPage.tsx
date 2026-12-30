@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router';
-import { fetchSharedArticle, type SharedArticleLookup } from './api';
+import { fetchSharedArticle, type SharedArticleLookup, type User } from './api';
 import { avatarSrc } from './avatar';
+import { ContentWarningGate, ContentWarningNote, useContentWarning } from './ContentWarning';
 import { formatDate, readingMinutes } from './format';
 import { Markdown } from './Markdown';
 import { NotFound } from './NotFound';
@@ -9,11 +10,14 @@ import { SourceList } from './SourceList';
 import { useNoIndex } from './useNoIndex';
 
 // Paylaşım linkiyle açılan salt okunur taslak. Görünümü makale sayfasının stillerindendir.
-export function DraftPage({ token }: { token: string }) {
+type Props = { token: string; user: User | null; sessionLoading: boolean };
+
+export function DraftPage({ token, user, sessionLoading }: Props) {
   const [lookup, setLookup] = useState<SharedArticleLookup | { status: 'loading' }>({
     status: 'loading',
   });
   useNoIndex();
+  const warning = useContentWarning(lookup.status === 'ok' ? lookup.article : null);
 
   useEffect(() => {
     let active = true;
@@ -41,6 +45,18 @@ export function DraftPage({ token }: { token: string }) {
     return <Navigate to={`/article/${encodeURIComponent(article.slug)}`} replace />;
   }
   const { author } = article;
+  // Yazara sorulmaz; oturum yüklenirken yazar olup olmadığı beklenir.
+  if (warning.needsConfirmation && user?.username !== author.username) {
+    if (sessionLoading) return null;
+    return (
+      <ContentWarningGate
+        title={article.title}
+        author={author.username}
+        warning={article.contentWarning!}
+        onAccept={warning.accept}
+      />
+    );
+  }
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
 
   return (
@@ -70,6 +86,7 @@ export function DraftPage({ token }: { token: string }) {
       </div>
       <div className="container page article-layout">
         <div className="article-main">
+          <ContentWarningNote warning={article.contentWarning} />
           <div className="row article-content">
             <div className="col-md-12">
               <Markdown source={article.body} />

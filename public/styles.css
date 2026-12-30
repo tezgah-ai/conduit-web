@@ -4322,3 +4322,27 @@ footer > .container {
 .editor-page .sources-field .btn {
   min-height: 44px;
 }
+
+/* İçerik uyarısı: boşluksuz uzun uyarı dar ekranda sayfayı yana kaydırmaz. */
+.content-warning-label,
+.content-warning-note,
+.content-warning-gate {
+  overflow-wrap: anywhere;
+}
+
+.content-warning-label,
+.content-warning-note {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.article-page .content-warning-gate {
+  max-width: calc(var(--reading-width) + 32px);
+  padding-left: 16px;
+  padding-right: 16px;
+  text-align: center;
+}
+
+.article-page .content-warning-gate .btn {
+  min-height: 44px;
+}
