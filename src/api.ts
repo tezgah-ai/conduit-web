@@ -1943,6 +1943,35 @@ export async function deleteReadingHistory(token: string, slug?: string): Promis
   }
 }
 
+// Pazartesi–Pazar haftasında okunanlar; `start` ve `end` `YYYY-MM-DD` biçimindedir.
+export type ReadingWeek = {
+  start: string;
+  end: string;
+  articlesCount: number;
+  tags: { name: string; count: number }[];
+  authors: { username: string; count: number }[];
+};
+
+export type ReadingSummaryResult =
+  // `enabled` false ise yeni okumalar geçmişe, dolayısıyla özete girmez.
+  | { status: 'ok'; weeks: ReadingWeek[]; enabled: boolean }
+  | { status: 'error'; message: string };
+
+// Sıra API'nindir: haftalar yeniden eskiye, etiket ve yazarlar çoktan aza.
+export async function fetchReadingSummary(token: string): Promise<ReadingSummaryResult> {
+  try {
+    const response = await fetch('/api/user/reading-summary', readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (!Array.isArray(body?.weeks) || typeof body.enabled !== 'boolean') {
+      throw new Error('invalid body');
+    }
+    return { status: 'ok', weeks: body.weeks, enabled: body.enabled };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
 // Oturum sahibinin bir yazıda sakladığı cümle.
 export type MySentence = {
   text: string;
