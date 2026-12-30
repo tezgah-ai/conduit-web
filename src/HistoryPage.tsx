@@ -10,7 +10,7 @@ import {
 import { ErrorMessages } from './ErrorMessages';
 import { formatDate } from './format';
 import { PAGE_SIZE, Pagination, readPage } from './HomePage';
-import { HISTORY_PATH } from './paths';
+import { HISTORY_PATH, READING_SUMMARY_PATH } from './paths';
 import { storedToken } from './session';
 
 const fetchPage = (page: number) =>
@@ -174,6 +174,9 @@ export function HistoryPage() {
         <div className="row">
           <div className="col-xs-12 col-md-10 offset-md-1 list-column">
             <h1>Okuma Geçmişi</h1>
+            <p>
+              <Link to={READING_SUMMARY_PATH}>Okuma Özeti</Link>
+            </p>
             <HistoryFeed key={page} page={page} />
           </div>
         </div>

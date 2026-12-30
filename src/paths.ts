@@ -5,6 +5,7 @@ export const LISTS_PATH = '/lists';
 export const NOTES_PATH = '/notes';
 export const SENTENCES_PATH = '/sentences';
 export const HISTORY_PATH = '/history';
+export const READING_SUMMARY_PATH = '/reading-summary';
 
 // Makalenin paylaşılan tam adresi: kopyalanan link ve çıktıdaki adres satırı.
 export const articleUrl = (slug: string) =>

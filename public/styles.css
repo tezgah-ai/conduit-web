@@ -1887,6 +1887,7 @@ footer > .container {
 .notes-page h1,
 .sentences-page h1,
 .history-page h1,
+.reading-summary-page h1,
 .settings-page h1 {
   font-size: clamp(2rem, 1.6rem + 1.8vw, 3rem);
   font-weight: 800;
@@ -1933,6 +1934,35 @@ footer > .container {
 /* Okuma Geçmişi sayfası: uzun başlık sarılır. */
 .history-page .list-column {
   overflow-wrap: anywhere;
+}
+
+/* Okuma Özeti sayfası: uzun etiket ve yazar adı sarılır. */
+.reading-summary-page .list-column {
+  overflow-wrap: anywhere;
+}
+
+.reading-week {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.reading-week h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.reading-week ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0;
+  margin-bottom: 0.5rem;
+  list-style: none;
+}
+
+/* Esnek öğe içeriğinden dar olabilmeli; yoksa uzun ad satırı taşırır. */
+.reading-week li {
+  min-width: 0;
 }
 
 .history-clear {
@@ -3033,7 +3063,7 @@ footer > .container {
 }
 
 .shortcut-list dt {
-  flex: 0 0 4rem;
+  flex: 0 0 5rem;
 }
 
 .shortcut-list dd {
@@ -3042,11 +3072,17 @@ footer > .container {
 }
 
 .shortcut-list kbd {
+  white-space: nowrap;
   padding: 2px 8px;
   background: var(--soft);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 6px;
+}
+
+/* Yazım hatası formu: düğme, altında açılan forma, hata listesine ve onay metnine yapışmaz. */
+.typo-suggestion-form > button {
+  margin-bottom: 1rem;
 }
 
 .article-preview .preview-link:focus-visible {
