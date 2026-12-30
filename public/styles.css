@@ -1993,6 +1993,27 @@ footer > .container {
   min-width: 0;
 }
 
+.reading-goal {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.reading-goal form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.reading-goal label {
+  margin: 0;
+}
+
+.reading-goal input {
+  width: 6rem;
+}
+
 .history-clear {
   display: flex;
   flex-wrap: wrap;
@@ -3759,6 +3780,51 @@ footer > .container {
 
 .home-page .followed-tags a {
   overflow-wrap: anywhere;
+}
+
+.home-page .tag-authors {
+  margin-top: 0.75rem;
+}
+
+.home-page .tag-authors h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+}
+
+.home-page .tag-authors ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-page .tag-authors li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.home-page .tag-authors img {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.home-page .tag-authors a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-page .tag-authors-count {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
 }
 
 /* Manşette rengini kapaktan alır. */
