@@ -92,6 +92,17 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
             <img src={avatarSrc(profile)} className="user-img" alt="" />
             <h4>{profile.username}</h4>
             <p>{profile.bio}</p>
+            {profile.links && profile.links.length > 0 && (
+              <ul className="profile-links">
+                {profile.links.map((link, index) => (
+                  <li key={index}>
+                    <a href={link.url} rel="noopener noreferrer nofollow">
+                      {link.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
             <p className="followers-count">Takipçi: {profile.followersCount}</p>
             {common && common.count > 0 && (
               <p className="common-followers">
