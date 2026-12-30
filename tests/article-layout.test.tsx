@@ -936,8 +936,8 @@ function expectButtonRow(styles: Styles, buttons: Element[], width: number) {
 }
 
 test.each([
-  { who: 'a reader', user: anna, ready: 'Takip et: jake', count: 5 },
-  { who: 'the author', user: jake, ready: 'Diğer işlemler', count: 4 },
+  { who: 'a reader', user: anna, ready: 'Takip et: jake', count: 6 },
+  { who: 'the author', user: jake, ready: 'Diğer işlemler', count: 5 },
 ])(
   '[redesign-article-page#1.14] the toolbar buttons of $who are spaced pills',
   async ({ user, ready, count }) => {
