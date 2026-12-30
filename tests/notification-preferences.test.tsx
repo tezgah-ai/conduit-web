@@ -12,6 +12,7 @@ const LABELS = {
   mention: 'Yorumda benden bahsedilmesi',
   favorite: 'Makalelerimin favorilenmesi',
   article: 'Takip ettiklerimden yeni makale',
+  announcement: 'Takip ettiklerimden duyuru',
 } as const;
 
 type Type = keyof typeof LABELS;
@@ -25,6 +26,7 @@ const ALL_ON: Record<Type, boolean> = {
   mention: true,
   favorite: true,
   article: true,
+  announcement: true,
 };
 
 const jake = {
@@ -187,7 +189,7 @@ test('[add-notification-preferences#2.1] the Bildirimler section follows Profil 
   expect(follows(screen.getByRole('button', { name: 'Ayarları Kaydet' }), headings()[1])).toBe(true);
 });
 
-test('[add-notification-preferences#2.1] the section has six named checkboxes in order', async () => {
+test('[add-notification-preferences#2.1] the section has seven named checkboxes in order', async () => {
   await openSettings();
 
   const boxes = TYPES.map((type) => box(type));
@@ -206,6 +208,7 @@ test('[add-notification-preferences#2.1] the section has six named checkboxes in
 test.each([
   { follow: false, reply: false, favorite: false },
   { comment: false, mention: false, article: false },
+  { announcement: false },
 ])(
   '[add-notification-preferences#2.1] the checkboxes open with the account values %o',
   async (preferences) => {
