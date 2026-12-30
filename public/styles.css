@@ -1880,6 +1880,39 @@ footer > .container {
   font-weight: 700;
 }
 
+/* En sevilen yazılar: boşluksuz uzun başlık dar ekranda satır kırar. */
+.top-articles {
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.top-articles h2 {
+  margin-bottom: 0.5rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.top-articles ol {
+  list-style: none;
+}
+
+.top-articles li + li {
+  margin-top: 0.5rem;
+}
+
+.top-articles a {
+  margin-right: 0.5rem;
+  font-weight: 600;
+}
+
+.top-articles-count {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
 /* ============================================================================
  * PROFILE & READING LIST ROWS, NOTIFICATIONS
  * ============================================================================ */
