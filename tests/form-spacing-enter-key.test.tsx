@@ -297,7 +297,7 @@ test('[fix-form-spacing-and-enter-key#1.3] the open typo form has space between 
 });
 
 test('[fix-form-spacing-and-enter-key#1.3] the error list and the sent message are spaced from the report button', async () => {
-  const { opener, original, correction, form, send } = await openTypoForm();
+  const { opener, original, correction, send } = await openTypoForm();
 
   fireEvent.click(send);
   const errors = await waitFor(() => {
