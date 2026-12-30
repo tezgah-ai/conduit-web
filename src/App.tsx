@@ -8,7 +8,13 @@ import { KeyboardShortcuts } from './KeyboardShortcuts';
 import { Navbar } from './Navbar';
 import { NotFound } from './NotFound';
 import { PageErrorBoundary, PageLoading } from './PageBoundary';
-import { LISTS_PATH, NOTES_PATH, READING_LIST_PATH, STATS_PATH } from './paths';
+import {
+  LISTS_PATH,
+  NOTES_PATH,
+  READING_LIST_PATH,
+  SENTENCES_PATH,
+  STATS_PATH,
+} from './paths';
 import type { ProfileTab } from './ProfilePage';
 import { useReadingAttributes } from './readingPreferences';
 import { useSession, type Session } from './session';
@@ -32,6 +38,9 @@ const ResetPasswordPage = lazy(async () => ({
 const ProfilePage = lazy(async () => ({ default: (await import('./ProfilePage')).ProfilePage }));
 const ReadingListPage = lazy(async () => ({
   default: (await import('./ReadingListPage')).ReadingListPage,
+}));
+const SentencesPage = lazy(async () => ({
+  default: (await import('./SentencesPage')).SentencesPage,
 }));
 const SettingsPage = lazy(async () => ({ default: (await import('./SettingsPage')).SettingsPage }));
 const SharedListPage = lazy(async () => ({
@@ -244,6 +253,20 @@ export function App() {
               session.status === 'authenticated' ? (
                 <PageLoading key="notes">
                   <NotesPage />
+                </PageLoading>
+              ) : session.status === 'unauthenticated' ? (
+                <Navigate to="/login" replace />
+              ) : session.status === 'unavailable' ? (
+                <p>İstek tamamlanamadı</p>
+              ) : null
+            }
+          />
+          <Route
+            path={SENTENCES_PATH}
+            element={
+              session.status === 'authenticated' ? (
+                <PageLoading key="sentences">
+                  <SentencesPage />
                 </PageLoading>
               ) : session.status === 'unauthenticated' ? (
                 <Navigate to="/login" replace />

@@ -1836,12 +1836,13 @@ footer > .container {
 .stats-page h1,
 .notifications-page h1,
 .notes-page h1,
+.sentences-page h1,
 .settings-page h1 {
   font-size: clamp(2rem, 1.6rem + 1.8vw, 3rem);
   font-weight: 800;
 }
 
-/* Okuma Listesi'ndeki `Listelerim` ve `Notlarım` linkleri. */
+/* Okuma Listesi'ndeki `Listelerim`, `Notlarım` ve `Cümlelerim` linkleri. */
 .reading-list-links {
   display: flex;
   flex-wrap: wrap;
@@ -1877,6 +1878,34 @@ footer > .container {
 .my-note-text {
   margin: 0;
   white-space: pre-wrap;
+}
+
+/* Cümlelerim sayfası: cümlenin tamamı görünür, uzun kelime sarılır. */
+.sentences-page .list-column {
+  overflow-wrap: anywhere;
+}
+
+.my-sentences {
+  list-style: none;
+  padding: 0;
+}
+
+.my-sentences li {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.my-sentence-text {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--text);
+  font-size: 1.125rem;
+  white-space: pre-wrap;
+}
+
+.my-sentence-source {
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
 .list-column .article-preview {
