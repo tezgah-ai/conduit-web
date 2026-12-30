@@ -1862,3 +1862,37 @@ export async function fetchMyNotes(
     return { status: 'error', message: REQUEST_FAILED };
   }
 }
+
+// Oturum sahibinin bir yazıda sakladığı cümle.
+export type MySentence = {
+  text: string;
+  savedAt: string;
+  article: { slug: string; title: string; author: { username: string } };
+};
+
+export type MySentenceList =
+  | { status: 'ok'; sentences: MySentence[]; sentencesCount: number }
+  | { status: 'error'; message: string };
+
+// Sıra API'nindir: en son saklanan başta. `q` verilirse yalnızca eşleşen cümleler gelir.
+export async function fetchMySentences(
+  query: { limit: number; offset: number; q?: string },
+  token: string,
+): Promise<MySentenceList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  if (query.q !== undefined) params.set('q', query.q);
+  try {
+    const response = await fetch(`/api/user/sentences?${params}`, readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (!Array.isArray(body?.sentences) || typeof body.sentencesCount !== 'number') {
+      throw new Error('invalid body');
+    }
+    return { status: 'ok', sentences: body.sentences, sentencesCount: body.sentencesCount };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
