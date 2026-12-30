@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { fetchProfile, type Profile, type ProfileLookup, type User } from './api';
 import { avatarSrc } from './avatar';
@@ -62,8 +62,12 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
   const listPath = { authored: authoredPath, favorites: favoritesPath, drafts: draftsPath }[tab];
   const linkClass = (name: ProfileTab) => (tab === name ? 'nav-link active' : 'nav-link');
 
-  const updateProfile = ({ following, followersCount, blocking }: Profile) =>
-    setLookup({ status: 'ok', profile: { ...profile, following, followersCount, blocking } });
+  const updateProfile = ({ following, followersCount, blocking, commonFollowers }: Profile) =>
+    setLookup({
+      status: 'ok',
+      profile: { ...profile, following, followersCount, blocking, commonFollowers },
+    });
+  const common = user && !own ? profile.commonFollowers : undefined;
 
   const [background, channel, highlight, text] = paletteOf(profile.username);
   const colors = {
@@ -87,6 +91,17 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
             <h4>{profile.username}</h4>
             <p>{profile.bio}</p>
             <p className="followers-count">Takipçi: {profile.followersCount}</p>
+            {common && common.count > 0 && (
+              <p className="common-followers">
+                Takip ettiklerinizden {common.count} kişi takip ediyor:{' '}
+                {common.usernames.map((name, index) => (
+                  <Fragment key={name}>
+                    {index > 0 && ', '}
+                    <Link to={`/profile/${encodeURIComponent(name)}`}>{name}</Link>
+                  </Fragment>
+                ))}
+              </p>
+            )}
             {errors.length > 0 && (
               <ul className="error-messages">
                 {errors.map((error) => (
