@@ -42,6 +42,7 @@ import { ArticleSeriesSection } from './ArticleSeriesSection';
 import { ReadLaterButton } from './ReadLaterButton';
 import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
+import { RecommendArticle } from './RecommendArticle';
 import { ShareLinkSection } from './ShareLinkSection';
 import { SourceList } from './SourceList';
 import { readerId } from './readerId';
@@ -60,7 +61,7 @@ type Props = {
   sessionLoading: boolean;
 };
 
-type Popup = 'settings' | 'menu' | 'lists';
+type Popup = 'settings' | 'menu' | 'lists' | 'recommend';
 
 export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
   const navigate = useNavigate();
@@ -76,7 +77,7 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [locking, setLocking] = useState(false);
   const [pinning, setPinning] = useState(false);
-  // Okuma ayarları paneli, liste paneli ve yazar menüsünden en çok biri açıktır.
+  // Okuma ayarları, liste ve öneri panelleri ile yazar menüsünden en çok biri açıktır.
   const [popup, setPopup] = useState<Popup | null>(null);
   // Büyütülen gövde resmi.
   const [zoomed, setZoomed] = useState<HTMLImageElement | null>(null);
@@ -355,6 +356,13 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
                 slug={article.slug}
                 open={popup === 'lists'}
                 onOpenChange={(open) => togglePopup('lists', open)}
+              />
+            )}
+            {!article.draft && user && (
+              <RecommendArticle
+                slug={article.slug}
+                open={popup === 'recommend'}
+                onOpenChange={(open) => togglePopup('recommend', open)}
               />
             )}
             <ReadingSettings

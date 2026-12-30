@@ -158,6 +158,7 @@ const FIELD_NAMES = new Map([
   ['question', 'Soru'],
   ['options', 'Seçenekler'],
   ['text', 'Cümle'],
+  ['note', 'Metin'],
 ]);
 
 const FIELD_MESSAGES = new Map([
@@ -194,6 +195,9 @@ const SENTENCES = new Map([
   ['announcement daily limit reached', '24 saatte en fazla bir duyuru yazabilirsiniz'],
   ['announcement not found', 'Duyuru bulunamadı'],
   ['announcement forbidden', 'Bu duyuru için yetkiniz yok'],
+  ['recommendation already sent', 'Bu yazıyı bu kişiye zaten önerdiniz'],
+  ['recommendation daily limit reached', 'Günde en fazla on öneri gönderebilirsiniz'],
+  ['recipient not a follower', 'Bu kişi takipçiniz değil'],
   ['highlights limit reached', 'Bir yazıda en fazla 100 cümle saklayabilirsiniz'],
   ["sources can't have more than 10 items", 'En fazla 10 kaynak eklenebilir'],
 ]);
@@ -298,6 +302,44 @@ export type PasswordResetResult = { ok: true } | { ok: false; errors: string[] }
 export type ExportResult = { ok: true; file: Blob } | { ok: false; errors: string[] };
 
 const articlePath = (slug: string) => `/api/articles/${encodeURIComponent(slug)}`;
+
+// Yazının önerilebileceği kişi: oturum sahibinin takipçisi.
+export type Recipient = { username: string; image: string | null; recommended: boolean };
+
+export type RecipientsResult =
+  | { ok: true; followers: Recipient[] }
+  | { ok: false; errors: string[] };
+
+export async function fetchRecipients(token: string, slug: string): Promise<RecipientsResult> {
+  try {
+    const response = await fetch(`${articlePath(slug)}/recommendations`, readInit(token));
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (!Array.isArray(body?.followers)) throw new Error('invalid body');
+    return { ok: true, followers: body.followers };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export async function sendRecommendation(
+  token: string,
+  slug: string,
+  recipient: string,
+  note: string,
+): Promise<{ ok: true } | { ok: false; errors: string[] }> {
+  try {
+    const response = await fetch(`${articlePath(slug)}/recommendations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ recommendation: { recipient, note } }),
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
 
 // Sıradaki makale sayfanın zorunlu parçası değildir: yoksa ya da alınamazsa `null`.
 export async function fetchNextArticle(
@@ -1499,6 +1541,8 @@ export type Notification = {
   | { type: 'suggestion'; suggestion?: never }
   // Duyuru bildirimi duyurunun metnini taşır.
   | { type: 'announcement'; announcement: { body: string }; suggestion?: never }
+  // Yazı önerisi bildirimi gönderenin notunu taşır; notsuz öneride `null`.
+  | { type: 'recommendation'; recommendation: { note: string | null }; suggestion?: never }
   // Cevap bildirimleri önerinin hatalı cümlesini taşır.
   | { type: 'suggestion_fixed' | 'suggestion_declined'; suggestion: { original: string } }
 );
