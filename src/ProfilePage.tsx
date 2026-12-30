@@ -10,6 +10,7 @@ import { FollowButton } from './FollowButton';
 import { Feed, readPage } from './HomePage';
 import { STATS_PATH } from './paths';
 import { storedToken } from './session';
+import { TopArticles } from './TopArticles';
 import { readYear, YearFilter } from './YearFilter';
 
 export type ProfileTab = 'authored' | 'favorites' | 'drafts';
@@ -178,6 +179,9 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
             />
             {tab === 'authored' && (
               <YearFilter key={username} username={username} path={path} selected={year} />
+            )}
+            {tab === 'authored' && year === undefined && page === 1 && (
+              <TopArticles key={`top-${username}`} username={username} />
             )}
             {/* Taslaklar, profilin oturum sahibine ait olduğu belli olmadan istenmez. */}
             {(tab !== 'drafts' || own) && (
