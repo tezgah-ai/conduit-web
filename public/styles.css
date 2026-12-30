@@ -1722,6 +1722,34 @@ footer > .container {
   outline-offset: 2px;
 }
 
+.profile-page .profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  max-width: 100%;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-page .profile-links li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.profile-page .user-info .profile-links a,
+.profile-page .user-info .profile-links a:hover,
+.profile-page .user-info .profile-links a:focus {
+  color: var(--ct);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.profile-page .user-info .profile-links a:focus-visible {
+  outline: 2px solid var(--ct);
+  outline-offset: 2px;
+}
+
 .profile-page .profile-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2305,6 +2333,20 @@ footer > .container {
   .settings-section {
     grid-template-columns: 240px minmax(0, 1fr);
   }
+}
+
+.link-row {
+  margin-bottom: 1rem;
+}
+
+.link-row .form-control {
+  margin-bottom: 0.5rem;
+}
+
+.link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .muted-tag {
