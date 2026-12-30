@@ -14,6 +14,7 @@ const LABELS = {
   article: 'Takip ettiklerimden yeni makale',
   announcement: 'Takip ettiklerimden duyuru',
   recommendation: 'Takip ettiklerimden yazı önerisi',
+  goal: 'Haftalık okuma hedefine ulaşınca',
 } as const;
 
 type Type = keyof typeof LABELS;
@@ -29,6 +30,7 @@ const ALL_ON: Record<Type, boolean> = {
   article: true,
   announcement: true,
   recommendation: true,
+  goal: true,
 };
 
 const jake = {
@@ -191,7 +193,7 @@ test('[add-notification-preferences#2.1] the Bildirimler section follows Profil 
   expect(follows(screen.getByRole('button', { name: 'Ayarları Kaydet' }), headings()[1])).toBe(true);
 });
 
-test('[add-notification-preferences#2.1] the section has eight named checkboxes in order', async () => {
+test('[add-notification-preferences#2.1] the section has nine named checkboxes in order', async () => {
   await openSettings();
 
   const boxes = TYPES.map((type) => box(type));
@@ -211,6 +213,7 @@ test.each([
   { follow: false, reply: false, favorite: false },
   { comment: false, mention: false, article: false },
   { announcement: false },
+  { goal: false },
 ])(
   '[add-notification-preferences#2.1] the checkboxes open with the account values %o',
   async (preferences) => {
@@ -232,6 +235,22 @@ test('[add-article-recommendations#2.5] the recommendation checkbox follows the 
 
   expect(puts).toEqual([{ notificationPreferences: { recommendation: true } }]);
   expect(box('recommendation').checked).toBe(true);
+});
+
+test('[add-reading-goal-notification#2.3] the goal checkbox is the last one, follows the account and saves only its type', async () => {
+  await openSettings({ goal: false });
+  expectInNotifications(box('goal'));
+  expect(box('goal').getAttribute('name')).toBe('notify-goal');
+  expect(box('goal').checked).toBe(false);
+  const boxes = Array.from(document.querySelectorAll('.settings-page input[name^="notify-"]'));
+  expect(boxes).toHaveLength(9);
+  expect(boxes[8]).toBe(box('goal'));
+
+  fireEvent.click(box('goal'));
+  await settled('goal');
+
+  expect(puts).toEqual([{ notificationPreferences: { goal: true } }]);
+  expect(box('goal').checked).toBe(true);
 });
 
 // --- 2.2: anında kayıt ---
