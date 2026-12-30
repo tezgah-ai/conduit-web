@@ -13,6 +13,7 @@ const LABELS = {
   favorite: 'Makalelerimin favorilenmesi',
   article: 'Takip ettiklerimden yeni makale',
   announcement: 'Takip ettiklerimden duyuru',
+  recommendation: 'Takip ettiklerimden yazı önerisi',
 } as const;
 
 type Type = keyof typeof LABELS;
@@ -27,6 +28,7 @@ const ALL_ON: Record<Type, boolean> = {
   favorite: true,
   article: true,
   announcement: true,
+  recommendation: true,
 };
 
 const jake = {
@@ -189,7 +191,7 @@ test('[add-notification-preferences#2.1] the Bildirimler section follows Profil 
   expect(follows(screen.getByRole('button', { name: 'Ayarları Kaydet' }), headings()[1])).toBe(true);
 });
 
-test('[add-notification-preferences#2.1] the section has seven named checkboxes in order', async () => {
+test('[add-notification-preferences#2.1] the section has eight named checkboxes in order', async () => {
   await openSettings();
 
   const boxes = TYPES.map((type) => box(type));
@@ -217,6 +219,20 @@ test.each([
     expect(checked()).toEqual({ ...ALL_ON, ...preferences });
   },
 );
+
+test('[add-article-recommendations#2.5] the recommendation checkbox follows the account and saves only its type', async () => {
+  await openSettings({ recommendation: false });
+  expectInNotifications(box('recommendation'));
+  expect(box('recommendation').getAttribute('name')).toBe('notify-recommendation');
+  expect(box('recommendation').checked).toBe(false);
+  expect(follows(box('announcement'), box('recommendation'))).toBe(true);
+
+  fireEvent.click(box('recommendation'));
+  await settled('recommendation');
+
+  expect(puts).toEqual([{ notificationPreferences: { recommendation: true } }]);
+  expect(box('recommendation').checked).toBe(true);
+});
 
 // --- 2.2: anında kayıt ---
 
