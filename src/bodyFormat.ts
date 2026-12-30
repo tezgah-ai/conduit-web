@@ -10,7 +10,12 @@ const PREFIX = /^([ \t]*)(#{1,6}(?=\s|$)[ \t]*|[-*+](?=\s|$)[ \t]*)?/;
 // Kelime: harf ve rakamlar; kesme işareti yalnızca iki harfin arasındaysa kelimeye dahildir.
 const WORD = /[\p{L}\p{M}\p{N}_]+(?:['’][\p{L}\p{M}\p{N}_]+)*/gu;
 
-const LINK = /(!?)\[((?:\\.|[^\\\]\n])*)\]\((?:[^()\n]|\([^()\n]*\))*\)/g;
+// Link ve resim. Metin, bir düzey iç içe `[...]` ve resim içerebilir.
+const ADDRESS = String.raw`\((?:[^()\n]|\([^()\n]*\))*\)`;
+const BRACKETS = String.raw`\[(?:\\.|[^\\\[\]\n])*\]`;
+const IMAGE = `!${BRACKETS}${ADDRESS}`;
+const LABEL = String.raw`(?:${IMAGE}|\\.|${BRACKETS}|(?!${IMAGE})[^\\\[\]\n])*`;
+const LINK = new RegExp(String.raw`(!?)\[(${LABEL})\]${ADDRESS}`, 'g');
 
 function lines(text: string): Line[] {
   let from = 0;

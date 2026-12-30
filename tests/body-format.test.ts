@@ -203,6 +203,66 @@ test('[add-editor-format-toolbar#1.3] nothing happens inside an image', async ()
   }
 });
 
+test('[fix-link-button-and-section-scroll#1.1] a link whose text has square brackets is left as its text', async () => {
+  for (const [input, expected] of [
+    ['Bak [[1] kay|nak](https://a.com) burada', 'Bak «[1] kaynak» burada'],
+    ['Bak [[1|] kaynak](https://a.com) burada', 'Bak «[1] kaynak» burada'],
+    ['Bak [[1] kaynak](https://a|.com) burada', 'Bak «[1] kaynak» burada'],
+    ['Bak «[[1] kaynak](https://a.com)» burada', 'Bak «[1] kaynak» burada'],
+    ['[kaynak [1] ve [2] not|u](https://a.com)', '«kaynak [1] ve [2] notu»'],
+  ]) {
+    expect(show(await apply('toggleLink', input)), input).toBe(expected);
+  }
+});
+
+test('[fix-link-button-and-section-scroll#1.2] a linked image keeps the image with the cursor in the image, the address or all selected', async () => {
+  for (const input of [
+    '[![ke|di](r.png)](https://b.com)',
+    '[![kedi](r.p|ng)](https://b.com)',
+    '[![kedi](r.png)](https://b|.com)',
+    '«[![kedi](r.png)](https://b.com)»',
+  ]) {
+    expect(show(await apply('toggleLink', input)), input).toBe('«![kedi](r.png)»');
+  }
+  expect(
+    show(await apply('toggleLink', 'Bak [küçük ![ke|di](r.png) resmi](https://b.com) burada')),
+  ).toBe('Bak «küçük ![kedi](r.png) resmi» burada');
+});
+
+test('[fix-link-button-and-section-scroll#1.2] an image without a link is left as it is', async () => {
+  for (const input of [
+    'Bak ![ke|di](r.png) burada',
+    'Bak ![kedi](r|.png) burada',
+    'Bak «![kedi](r.png)» burada',
+    '[not](https://a.com) ![ke|di](r.png)',
+  ]) {
+    expect((await apply('toggleLink', input)).text, input).toBe(parse(input).text);
+  }
+});
+
+test('[fix-link-button-and-section-scroll#1.2] of two links on a line only the one with the cursor is removed', async () => {
+  for (const [input, expected] of [
+    ['[[1] a|a](https://a.com) ve [[2] bb](https://b.com)', '«[1] aa» ve [[2] bb](https://b.com)'],
+    ['[[1] aa](https://a.com) ve [[2] b|b](https://b.com)', '[[1] aa](https://a.com) ve «[2] bb»'],
+    [
+      '[![a](a.png)](https://a.com) [![b](b.png)](https://b|.com)',
+      '[![a](a.png)](https://a.com) «![b](b.png)»',
+    ],
+  ]) {
+    expect(show(await apply('toggleLink', input)), input).toBe(expected);
+  }
+});
+
+test('[fix-link-button-and-section-scroll#1.2] plain brackets before a link do not become part of it', async () => {
+  for (const [input, expected] of [
+    ['[1] [kay|nak](https://a.com)', '[1] «kaynak»'],
+    ['[1] ve [[2] kay|nak](https://a.com)', '[1] ve «[2] kaynak»'],
+    ['[1] [![ke|di](r.png)](https://b.com)', '[1] «![kedi](r.png)»'],
+  ]) {
+    expect(show(await apply('toggleLink', input)), input).toBe(expected);
+  }
+});
+
 test('[add-editor-format-toolbar#1.3] nothing happens for a selection over several lines', async () => {
   expect((await apply('toggleLink', '«bir\niki»')).text).toBe('bir\niki');
 });
