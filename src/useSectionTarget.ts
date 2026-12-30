@@ -31,10 +31,37 @@ export function useSectionTarget(
     if (!heading) return;
 
     // Üst boşluk başlığın `scroll-margin-top` değeridir.
-    const align = () => heading.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+    // Son görülen kaydırma konumu ve başlığın o anda görünümdeki yeri.
+    let lastY = 0;
+    let lastTop = 0;
+    const remember = () => {
+      lastY = window.scrollY;
+      lastTop = heading.getBoundingClientRect().top;
+    };
+    // Kaydırma çubuğu girdi olayı göndermez; okuyan yalnızca konumdan anlaşılır. Başlık görünümde
+    // yerinde kaldıysa (kendi hizalamamız, scroll anchoring) ya da kısalan sayfa konumu sonuna
+    // kırptıysa kaydıran okuyan değildir.
+    function readerScrolled() {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) <= 1) return false;
+      if (Math.abs(heading!.getBoundingClientRect().top - lastTop) <= 1) return false;
+      const { scrollHeight, clientHeight } = document.documentElement;
+      return !(y < lastY && y >= scrollHeight - clientHeight - 1);
+    }
+    const scrollToHeading = () => {
+      heading.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+      remember();
+    };
+    // Okuyanın kaydırmasının `scroll` olayı gelmeden içerik yüklenebilir: önce konuma bakılır.
+    const align = () => (readerScrolled() ? stop() : scrollToHeading());
+    const onScroll = () => (readerScrolled() ? stop() : remember());
+
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
-    align();
+    // Başlığı tarayıcının scroll anchoring'i değil, bu effect tutar.
+    const root = document.documentElement;
+    root.style.setProperty('overflow-anchor', 'none');
+    scrollToHeading();
 
     // Kapak, seri bölümü ve resimler sayfanın boyunu sonradan değiştirir.
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(align);
@@ -43,8 +70,12 @@ export function useSectionTarget(
     content.addEventListener('load', align, true);
     content.addEventListener('error', align, true);
 
+    window.addEventListener('scroll', onScroll, true);
+
     function stop() {
       observer?.disconnect();
+      root.style.removeProperty('overflow-anchor');
+      window.removeEventListener('scroll', onScroll, true);
       content!.removeEventListener('load', align, true);
       content!.removeEventListener('error', align, true);
       for (const name of READER_EVENTS) window.removeEventListener(name, stop, true);

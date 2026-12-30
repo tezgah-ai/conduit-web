@@ -56,12 +56,14 @@ let screenWidth = 1280;
 let scrollTop = 0;
 let imageHeight = 0;
 let imagesLoaded = true;
+// Başlıkların üstüne gelen içerik dışındaki sayfa boyu.
+let pageLength = 8000;
 let restores: (() => void)[] = [];
 let resizeListeners: (() => void)[] = [];
 
 const shift = () =>
   imageHeight + (document.querySelector('[aria-label="Seri"]') ? SERIES_HEIGHT : 0);
-const pageHeight = () => 8000 + shift();
+const pageHeight = () => pageLength + shift();
 const headingTop = (index: number) => 1000 + index * 2000 + shift();
 
 function override(target: object, name: string, descriptor: PropertyDescriptor) {
@@ -92,6 +94,9 @@ function box(element: Element): { top: number; height: number } {
     return { top: headingTop(all.indexOf(heading)), height: HEADING_HEIGHT };
   }
   if (element.closest('.article-content')) return { top: 600, height: 5000 + shift() };
+  if (element === document.body || element === document.documentElement) {
+    return { top: 0, height: pageHeight() };
+  }
   return { top: 0, height: 0 };
 }
 
@@ -239,6 +244,7 @@ beforeEach(() => {
   scrollTop = 0;
   imageHeight = 0;
   imagesLoaded = true;
+  pageLength = 8000;
   resizeListeners = [];
   localStorage.clear();
   installLayout();
@@ -564,6 +570,111 @@ test('[add-section-links#1.5] a reader who scrolled is not moved again when cont
   await loadImage();
 
   expect(scrollTop).toBe(3000);
+});
+
+// --- fix-link-button-and-section-scroll: girdi olayı olmadan kaydırma ---------------------------
+
+const notifyResize = () => act(async () => resizeListeners.forEach((notify) => notify()));
+
+test.each([
+  ['to the top of the page', 0],
+  ['a little further down', 1100],
+  ['far down', 6000],
+  ['to the end of the page', 8000 - VIEWPORT],
+])(
+  '[fix-link-button-and-section-scroll#1.3] a reader who only scrolls %s stays there when content loads',
+  async (_case, target) => {
+    article = { ...dragon, body: withImage };
+    imagesLoaded = false;
+    await openArticle(`/article/${dragon.slug}#kurulum`);
+    await expectAtTop('Kurulum');
+
+    // Kaydırma çubuğu: hiçbir girdi olayı gelmez, yalnızca `scroll`.
+    await act(async () => moveTo(target));
+    await settle();
+
+    await loadImage();
+
+    expect(scrollTop).toBe(target);
+  },
+);
+
+test('[fix-link-button-and-section-scroll#1.4] the scroll events of its own alignment do not stop the alignment', async () => {
+  article = { ...dragon, body: withImage };
+  imagesLoaded = false;
+  await openArticle(`/article/${dragon.slug}#kurulum`);
+  await expectAtTop('Kurulum');
+
+  await loadImage();
+  await expectAtTop('Kurulum');
+
+  imageHeight += 700;
+  await notifyResize();
+  await settle();
+
+  await expectAtTop('Kurulum');
+});
+
+test.each(['before', 'after'])(
+  '[fix-link-button-and-section-scroll#1.4] scroll anchoring, seen %s the size change, is not the reader scrolling',
+  async (order) => {
+    article = { ...dragon, body: withImage };
+    await openArticle(`/article/${dragon.slug}#kurulum`);
+    await expectAtTop('Kurulum');
+
+    // Tarayıcı üstteki içerik büyüyünce konumu kendisi kaydırır: başlık ekranda yerinde kalır.
+    imageHeight += 500;
+    scrollTop += 500;
+    const scrolled = () =>
+      act(async () => {
+        document.dispatchEvent(new Event('scroll', { bubbles: true }));
+      });
+    if (order === 'before') await scrolled();
+    await notifyResize();
+    if (order === 'after') await scrolled();
+    await settle();
+
+    // Sonraki büyümede tarayıcı kaydırmaz; başlığı uygulama hizalar.
+    imageHeight += 900;
+    await notifyResize();
+    await settle();
+
+    await expectAtTop('Kurulum');
+  },
+);
+
+test.each(['before', 'after'])(
+  '[fix-link-button-and-section-scroll#1.4] a position clipped by a shorter page, seen %s the size change, is not the reader scrolling',
+  async (order) => {
+    await openArticle(`/article/${dragon.slug}#ikinci-bolum`);
+    await expectAtTop('İkinci Bölüm');
+
+    // Sayfa kısalır; tarayıcı konumu sayfanın sonuna kırpar ve `scroll` gönderir.
+    pageLength = 3400;
+    await act(async () => moveTo(scrollTop));
+    if (order === 'before') await settle();
+    await notifyResize();
+    await settle();
+    expect(scrollTop).toBe(pageLength - VIEWPORT);
+
+    pageLength = 8000;
+    await notifyResize();
+    await settle();
+
+    await expectAtTop('İkinci Bölüm');
+  },
+);
+
+test('[fix-link-button-and-section-scroll#1.4] a heading that could not reach the top yet is aligned when the page grows', async () => {
+  pageLength = 3400;
+  await openArticle(`/article/${dragon.slug}#ikinci-bolum`);
+  expect(scrollTop).toBe(pageLength - VIEWPORT);
+
+  pageLength = 8000;
+  await notifyResize();
+  await settle();
+
+  await expectAtTop('İkinci Bölüm');
 });
 
 // --- 1.6: eski `slug` yönlendirmesi -------------------------------------------------------------

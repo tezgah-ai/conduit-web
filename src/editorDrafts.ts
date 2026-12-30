@@ -1,5 +1,5 @@
 // Editörde yazılanın tarayıcıdaki kopyası. Kopya hesaba (token'ın `sub` alanı) ve yazıya (yeni
-// makale ya da makalenin değişmeyen `createdAt` değeri) göre ayrılır. `localStorage` kapalı ya da
+// makale ya da makalenin değişmeyen `id` değeri) göre ayrılır. `localStorage` kapalı ya da
 // doluysa işlemler sessizce atlanır.
 export type EditorDraft = {
   title: string;
@@ -29,13 +29,29 @@ function accountPrefix(token: string): string | null {
   }
 }
 
-function draftKey(token: string, createdAt?: string): string | null {
+function draftKey(token: string, id?: number | string): string | null {
   const prefix = accountPrefix(token);
-  return prefix === null ? null : `${prefix}${createdAt ?? 'new'}`;
+  return prefix === null ? null : `${prefix}${id ?? 'new'}`;
 }
 
-export function readDraft(token: string, createdAt?: string): EditorDraft | null {
-  const key = draftKey(token, createdAt);
+// Eskiden `createdAt` ile saklanan kopyayı `id` anahtarına taşır; oradaki kopyanın üzerine yazmaz.
+// Yazılamazsa eski kopya yerinde kalır.
+export function moveLegacyDraft(token: string, createdAt: string, id: number) {
+  const from = draftKey(token, createdAt);
+  const to = draftKey(token, id);
+  if (from === null || to === null) return;
+  try {
+    const legacy = localStorage.getItem(from);
+    if (legacy === null || localStorage.getItem(to) !== null) return;
+    localStorage.setItem(to, legacy);
+    localStorage.removeItem(from);
+  } catch {
+    // Depo kapalı ya da dolu: taşıma sonraki açılışta yeniden denenir.
+  }
+}
+
+export function readDraft(token: string, id?: number): EditorDraft | null {
+  const key = draftKey(token, id);
   if (key === null) return null;
   try {
     const stored = JSON.parse(localStorage.getItem(key) ?? 'null');
@@ -57,8 +73,8 @@ export function readDraft(token: string, createdAt?: string): EditorDraft | null
   }
 }
 
-export function writeDraft(token: string, createdAt: string | undefined, draft: EditorDraft) {
-  const key = draftKey(token, createdAt);
+export function writeDraft(token: string, id: number | undefined, draft: EditorDraft) {
+  const key = draftKey(token, id);
   if (key === null) return;
   try {
     localStorage.setItem(key, JSON.stringify(draft));
@@ -67,8 +83,8 @@ export function writeDraft(token: string, createdAt: string | undefined, draft: 
   }
 }
 
-export function removeDraft(token: string, createdAt?: string) {
-  const key = draftKey(token, createdAt);
+export function removeDraft(token: string, id?: number) {
+  const key = draftKey(token, id);
   if (key === null) return;
   try {
     localStorage.removeItem(key);
