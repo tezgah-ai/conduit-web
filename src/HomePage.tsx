@@ -21,6 +21,7 @@ import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
 import { readSearchFilters, SEARCH_MAX_LENGTH, SearchBox } from './SearchBox';
 import { storedToken, type Session } from './session';
+import { TagAuthors } from './TagAuthors';
 import { TagFollow } from './TagFollow';
 import { UndoDelete } from './UndoDelete';
 
@@ -524,6 +525,13 @@ export function HomePage({ session }: { session: Session }) {
             key={JSON.stringify([tag, session.status === 'unauthenticated'])}
             tag={tag}
             signedOut={session.status === 'unauthenticated'}
+          />
+        )}
+        {tag !== undefined && (
+          // `key`: etiket ya da oturum değişince önceki liste taşınmaz.
+          <TagAuthors
+            key={JSON.stringify(['authors', tag, session.status === 'unauthenticated'])}
+            tag={tag}
           />
         )}
         {following && followedTags.length > 0 && (

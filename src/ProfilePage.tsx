@@ -10,6 +10,7 @@ import { FollowButton } from './FollowButton';
 import { Feed, readPage } from './HomePage';
 import { STATS_PATH } from './paths';
 import { storedToken } from './session';
+import { TopArticles } from './TopArticles';
 import { readYear, YearFilter } from './YearFilter';
 
 export type ProfileTab = 'authored' | 'favorites' | 'drafts';
@@ -91,6 +92,17 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
             <img src={avatarSrc(profile)} className="user-img" alt="" />
             <h4>{profile.username}</h4>
             <p>{profile.bio}</p>
+            {profile.links && profile.links.length > 0 && (
+              <ul className="profile-links">
+                {profile.links.map((link, index) => (
+                  <li key={index}>
+                    <a href={link.url} rel="noopener noreferrer nofollow">
+                      {link.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
             <p className="followers-count">Takipçi: {profile.followersCount}</p>
             {common && common.count > 0 && (
               <p className="common-followers">
@@ -178,6 +190,9 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
             />
             {tab === 'authored' && (
               <YearFilter key={username} username={username} path={path} selected={year} />
+            )}
+            {tab === 'authored' && year === undefined && page === 1 && (
+              <TopArticles key={`top-${username}`} username={username} />
             )}
             {/* Taslaklar, profilin oturum sahibine ait olduğu belli olmadan istenmez. */}
             {(tab !== 'drafts' || own) && (

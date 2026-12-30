@@ -1722,6 +1722,34 @@ footer > .container {
   outline-offset: 2px;
 }
 
+.profile-page .profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  max-width: 100%;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-page .profile-links li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.profile-page .user-info .profile-links a,
+.profile-page .user-info .profile-links a:hover,
+.profile-page .user-info .profile-links a:focus {
+  color: var(--ct);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.profile-page .user-info .profile-links a:focus-visible {
+  outline: 2px solid var(--ct);
+  outline-offset: 2px;
+}
+
 .profile-page .profile-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1852,6 +1880,39 @@ footer > .container {
   font-weight: 700;
 }
 
+/* En sevilen yazılar: boşluksuz uzun başlık dar ekranda satır kırar. */
+.top-articles {
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.top-articles h2 {
+  margin-bottom: 0.5rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.top-articles ol {
+  list-style: none;
+}
+
+.top-articles li + li {
+  margin-top: 0.5rem;
+}
+
+.top-articles a {
+  margin-right: 0.5rem;
+  font-weight: 600;
+}
+
+.top-articles-count {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
 /* ============================================================================
  * PROFILE & READING LIST ROWS, NOTIFICATIONS
  * ============================================================================ */
@@ -1963,6 +2024,27 @@ footer > .container {
 /* Esnek öğe içeriğinden dar olabilmeli; yoksa uzun ad satırı taşırır. */
 .reading-week li {
   min-width: 0;
+}
+
+.reading-goal {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.reading-goal form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.reading-goal label {
+  margin: 0;
+}
+
+.reading-goal input {
+  width: 6rem;
 }
 
 .history-clear {
@@ -2305,6 +2387,20 @@ footer > .container {
   .settings-section {
     grid-template-columns: 240px minmax(0, 1fr);
   }
+}
+
+.link-row {
+  margin-bottom: 1rem;
+}
+
+.link-row .form-control {
+  margin-bottom: 0.5rem;
+}
+
+.link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .muted-tag {
@@ -3751,6 +3847,51 @@ footer > .container {
   overflow-wrap: anywhere;
 }
 
+.home-page .tag-authors {
+  margin-top: 0.75rem;
+}
+
+.home-page .tag-authors h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+}
+
+.home-page .tag-authors ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-page .tag-authors li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.home-page .tag-authors img {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.home-page .tag-authors a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-page .tag-authors-count {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
 /* Manşette rengini kapaktan alır. */
 .article-preview .feed-reason {
   margin-bottom: 0.5rem;
@@ -4367,6 +4508,35 @@ footer > .container {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.5rem;
+}
+
+/* ============================================================================
+ * Tepkiler: metnin altındaki düğmeler. Yazdırmada `.article-main` kuralı gizler.
+ * ============================================================================ */
+
+.article-page .article-reactions {
+  margin: 1.5rem 0;
+}
+
+.article-page .reaction-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+:root .article-page .article-reactions .btn.btn-outline-secondary {
+  min-height: 44px;
+  color: var(--text);
+}
+
+:root .article-page .article-reactions .btn.btn-outline-secondary[aria-pressed='true'] {
+  font-weight: 700;
+  color: var(--on-accent, #fff);
+  background-color: var(--brand-active);
+  border-color: var(--brand-active);
 }
 
 /* ============================================================================
