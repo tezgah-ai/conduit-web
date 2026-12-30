@@ -2996,7 +2996,7 @@ footer > .container {
 }
 
 .shortcut-list dt {
-  flex: 0 0 4rem;
+  flex: 0 0 5rem;
 }
 
 .shortcut-list dd {
@@ -3005,11 +3005,17 @@ footer > .container {
 }
 
 .shortcut-list kbd {
+  white-space: nowrap;
   padding: 2px 8px;
   background: var(--soft);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 6px;
+}
+
+/* Yazım hatası formu: düğme, altında açılan forma, hata listesine ve onay metnine yapışmaz. */
+.typo-suggestion-form > button {
+  margin-bottom: 1rem;
 }
 
 .article-preview .preview-link:focus-visible {

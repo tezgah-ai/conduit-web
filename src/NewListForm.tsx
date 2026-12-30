@@ -19,15 +19,17 @@ export function NewListForm({ onCreate }: Props) {
   }
 
   return (
-    <form onSubmit={submit}>
-      <label htmlFor={id}>Yeni liste adı</label>
-      <input
-        id={id}
-        className="form-control"
-        type="text"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-      />
+    <form className="form-group" onSubmit={submit}>
+      <div className="form-group">
+        <label htmlFor={id}>Yeni liste adı</label>
+        <input
+          id={id}
+          className="form-control"
+          type="text"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </div>
       <button className="btn btn-sm btn-primary" type="submit" disabled={pending}>
         Oluştur
       </button>
