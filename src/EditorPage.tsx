@@ -7,6 +7,7 @@ import {
   updateArticle,
   type ArticleInput,
   type ArticleLookup,
+  type ArticleSource,
   type User,
 } from './api';
 import { Cover } from './Cover';
@@ -14,6 +15,8 @@ import { readDraft, removeDraft, writeDraft, type EditorDraft } from './editorDr
 import { EditorPreview } from './EditorPreview';
 import { fromLocalInput, toLocalInput } from './format';
 import { SeriesField } from './SeriesField';
+import { filledSources } from './sources';
+import { SourcesField } from './SourcesField';
 import { storedToken } from './session';
 
 type Props = {
@@ -22,7 +25,10 @@ type Props = {
 };
 
 // `draft` formda düzenlenmez; hangi düğmeye basıldığı belirler. `publishAt` ayrı tutulur.
-type FormValues = Omit<ArticleInput, 'draft' | 'publishAt' | 'series'> & { series: string };
+type FormValues = Omit<ArticleInput, 'draft' | 'publishAt' | 'series' | 'sources'> & {
+  series: string;
+  sources: ArticleSource[];
+};
 
 type Action = 'publish' | 'draft' | 'schedule';
 
@@ -36,7 +42,23 @@ type FormProps = Props & {
   createdAt?: string;
 };
 
-const emptyArticle: FormValues = { title: '', description: '', body: '', tagList: [], series: '' };
+const emptyArticle: FormValues = {
+  title: '',
+  description: '',
+  body: '',
+  tagList: [],
+  series: '',
+  sources: [],
+};
+
+// Eski kopyada kaynak yoktur; geri getirilince kayıtlı kaynaklar kaldığı için fark sayılmaz.
+const sameSources = (first: EditorDraft['sources'], second: EditorDraft['sources']) =>
+  first === undefined ||
+  second === undefined ||
+  (first.length === second.length &&
+    first.every(
+      (source, index) => source.name === second[index].name && source.url === second[index].url,
+    ));
 
 const formats = [
   ['Kalın', toggleBold],
@@ -75,7 +97,8 @@ const sameDraft = (first: EditorDraft, second: EditorDraft) =>
   first.series === second.series &&
   first.publishAt === second.publishAt &&
   first.tagList.length === second.tagList.length &&
-  first.tagList.every((tag, index) => tag === second.tagList[index]);
+  first.tagList.every((tag, index) => tag === second.tagList[index]) &&
+  sameSources(first.sources, second.sources);
 
 // `/editor/:slug`: form yalnızca makale okunduktan sonra ve yalnızca yazara açılır.
 export function EditorPage({ user, slug }: Props) {
@@ -118,7 +141,14 @@ export function EditorPage({ user, slug }: Props) {
     <EditorForm
       user={user}
       slug={slug}
-      initial={{ title, description, body, tagList, series: series ?? '' }}
+      initial={{
+        title,
+        description,
+        body,
+        tagList,
+        series: series ?? '',
+        sources: article.sources ?? [],
+      }}
       initialPublishAt={publishAt ? toLocalInput(publishAt) : ''}
       canSaveDraft={draft}
       createdAt={article.createdAt}
@@ -199,8 +229,8 @@ function EditorForm(props: FormProps) {
 
   function restore() {
     if (!pending) return;
-    const { publishAt: storedPublishAt, ...stored } = pending;
-    setValues(stored);
+    const { publishAt: storedPublishAt, sources = initial.sources, ...stored } = pending;
+    setValues({ ...stored, sources });
     setPublishAt(storedPublishAt);
     setPending(null);
   }
@@ -242,7 +272,11 @@ function EditorForm(props: FormProps) {
 
   // Dokunulmayan alan gönderilmez: kayıtlı zaman (saniyesiyle) korunur.
   function articleInput(action: Action): ArticleInput {
-    const input: ArticleInput = { ...values, draft: action !== 'publish' };
+    const { sources, ...fields } = values;
+    const input: ArticleInput = { ...fields, draft: action !== 'publish' };
+    // Kaynağı olmayan ve satır eklenmeyen makalede alan gönderilmez.
+    const filled = filledSources(sources);
+    if (filled.length > 0 || initial.sources.length > 0) input.sources = filled;
     // Yeni makalede boş seri adı gönderilmez; düzenlemede boş ad seriden çıkarır.
     if (slug === undefined && !input.series) delete input.series;
     const untouched = publishAt === initialPublishAt;
@@ -380,6 +414,11 @@ function EditorForm(props: FormProps) {
                 token={storedToken() ?? user.token}
                 onChange={(series) => setValues((current) => ({ ...current, series }))}
               />
+              <SourcesField
+                sources={values.sources}
+                disabled={locked}
+                onChange={(sources) => setValues((current) => ({ ...current, sources }))}
+              />
               {canSaveDraft && (
                 <fieldset className="form-group">
                   <input
@@ -444,6 +483,7 @@ function EditorForm(props: FormProps) {
           description={values.description}
           body={values.body}
           tagList={values.tagList}
+          sources={values.sources.filter((source) => source.name.trim() && source.url.trim())}
           author={user}
           onBack={() => setPreviewing(false)}
         />

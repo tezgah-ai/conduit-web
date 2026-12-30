@@ -143,6 +143,9 @@ const FIELD_NAMES = new Map([
   ['password', 'Şifre'],
   ['publishAt', 'Yayın zamanı'],
   ['tagList', 'Etiketler'],
+  ['sources', 'Kaynaklar'],
+  ['sourceName', 'Kaynak adı'],
+  ['sourceUrl', 'Kaynak adresi'],
   ['series', 'Seri'],
   ['image', 'Profil resmi'],
   ['bio', 'Biyografi'],
@@ -153,6 +156,7 @@ const FIELD_NAMES = new Map([
   ['correction', 'Doğrusu'],
   ['question', 'Soru'],
   ['options', 'Seçenekler'],
+  ['text', 'Cümle'],
 ]);
 
 const FIELD_MESSAGES = new Map([
@@ -186,6 +190,8 @@ const SENTENCES = new Map([
   ['correction is the same as original', 'Doğrusu, hatalı cümleyle aynı olamaz'],
   ['poll already voted', 'Bu ankette zaten oy kullandınız'],
   ['poll has votes', 'Oy verildiği için anket değiştirilemez'],
+  ['highlights limit reached', 'Bir yazıda en fazla 100 cümle saklayabilirsiniz'],
+  ["sources can't have more than 10 items", 'En fazla 10 kaynak eklenebilir'],
 ]);
 
 function translateError(field: string, message: string): string {
@@ -238,8 +244,12 @@ export type Article = {
   readingProgress: number;
   // Serisiz makalede `null`.
   series: string | null;
+  // Tek makale cevaplarında bulunur; yazarın verdiği sırayla.
+  sources: ArticleSource[];
   author: Author;
 };
+
+export type ArticleSource = { name: string; url: string };
 
 // Makale ve yorumlardaki `author` nesnesi.
 export type Author = {
@@ -254,6 +264,8 @@ export type ArticleInput = Pick<Article, 'title' | 'description' | 'body' | 'tag
   publishAt?: string | null;
   // `series` gönderilmezse seri değişmez; boş ad makaleyi seriden çıkarır.
   series?: string;
+  // `sources` gönderilmezse kaynaklar değişmez; boş liste hepsini kaldırır.
+  sources?: ArticleSource[];
 };
 
 export type ArticleSeries = {
@@ -553,6 +565,71 @@ export async function deleteNote(token: string, slug: string): Promise<DeleteRes
   }
 }
 
+// Oturum sahibinin yazıdan sakladığı cümleler.
+export type Highlight = { id: number; text: string; occurrence: number };
+
+export type HighlightListResult =
+  | { ok: true; highlights: Highlight[] }
+  | { ok: false; errors: string[] };
+
+export type HighlightResult =
+  | { ok: true; highlight: Highlight }
+  | { ok: false; errors: string[] };
+
+const highlightsPath = (slug: string) => `${articlePath(slug)}/highlights`;
+
+export async function fetchHighlights(slug: string, token: string): Promise<HighlightListResult> {
+  try {
+    const response = await fetch(highlightsPath(slug), readInit(token));
+    // 404: cümle saklanabilecek bir makale yoktur.
+    if (response.status === 404) return { ok: true, highlights: [] };
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    const body = await response.json();
+    if (!Array.isArray(body?.highlights)) throw new Error('invalid body');
+    return { ok: true, highlights: body.highlights };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export async function saveHighlight(
+  token: string,
+  slug: string,
+  highlight: Omit<Highlight, 'id'>,
+): Promise<HighlightResult> {
+  try {
+    const response = await fetch(highlightsPath(slug), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ highlight }),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (typeof body?.highlight?.text !== 'string') throw new Error('invalid body');
+    return { ok: true, highlight: body.highlight };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Başarı cevabı gövdesizdir (204).
+export async function deleteHighlight(
+  token: string,
+  slug: string,
+  id: number,
+): Promise<DeleteResult> {
+  try {
+    const response = await fetch(`${highlightsPath(slug)}/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 // Okuma ilerlemesini bildirir. Hata yok sayılır; `keepalive` sekme kapanırken isteği sürdürür.
 export async function saveProgress(slug: string, token: string, progress: number): Promise<void> {
   try {
@@ -664,7 +741,15 @@ export async function fetchSharedList(
 // Paylaşım linkiyle okunan makale.
 export type SharedArticle = Pick<
   Article,
-  'slug' | 'title' | 'description' | 'body' | 'tagList' | 'draft' | 'createdAt' | 'updatedAt'
+  | 'slug'
+  | 'title'
+  | 'description'
+  | 'body'
+  | 'tagList'
+  | 'draft'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'sources'
 > & { author: Pick<Author, 'username' | 'image'> };
 
 export type SharedArticleLookup =
