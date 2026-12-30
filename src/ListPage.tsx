@@ -212,15 +212,17 @@ function ListActions({ list, onRenamed, onDeleted, onErrors }: ActionsProps) {
         </div>
       ) : (
         <form onSubmit={rename}>
-          <label htmlFor="list-name">Liste adı</label>
-          <input
-            id="list-name"
-            className="form-control"
-            type="text"
-            autoFocus
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
+          <div className="form-group">
+            <label htmlFor="list-name">Liste adı</label>
+            <input
+              id="list-name"
+              className="form-control"
+              type="text"
+              autoFocus
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </div>
           <div className="list-actions">
             <button className="btn btn-sm btn-primary" type="submit" disabled={saving}>
               Kaydet
