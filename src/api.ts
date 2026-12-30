@@ -226,6 +226,8 @@ function readErrors(body: any, tokenError?: string): string[] {
 }
 
 export type Article = {
+  // Tek makale cevaplarında bulunur; yayımlama ve başlık değişikliğiyle değişmez.
+  id: number;
   slug: string;
   title: string;
   description: string;
