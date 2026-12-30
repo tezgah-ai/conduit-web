@@ -8,7 +8,11 @@ export type User = {
   hideCovers: boolean;
   // Bildirim türü başına açık/kapalı; kapalı türde yeni bildirim oluşmaz.
   notificationPreferences: NotificationPreferences;
+  // Profildeki adresler, kullanıcının verdiği sırayla.
+  links?: ProfileLink[];
 };
+
+export type ProfileLink = { name: string; url: string };
 
 // Yazım önerisi bildirimleri ayarlardan kapatılamaz.
 export type NotificationPreferences = Record<
@@ -17,7 +21,10 @@ export type NotificationPreferences = Record<
 >;
 
 // `PUT /api/user` yalnızca gönderilen alanları ve bildirim türlerini değiştirir.
-type UserChanges = Record<string, string | boolean | Partial<NotificationPreferences>>;
+type UserChanges = Record<
+  string,
+  string | boolean | Partial<NotificationPreferences> | ProfileLink[]
+>;
 
 export type CurrentUserResult =
   | { status: 'authenticated'; user: User }
@@ -146,6 +153,9 @@ const FIELD_NAMES = new Map([
   ['sources', 'Kaynaklar'],
   ['sourceName', 'Kaynak adı'],
   ['sourceUrl', 'Kaynak adresi'],
+  ['links', 'Adresler'],
+  ['linkName', 'Adres adı'],
+  ['linkUrl', 'Web adresi'],
   ['series', 'Seri'],
   ['contentWarning', 'İçerik uyarısı'],
   ['image', 'Profil resmi'],
@@ -192,6 +202,7 @@ const SENTENCES = new Map([
   ['correction is the same as original', 'Doğrusu, hatalı cümleyle aynı olamaz'],
   ['poll already voted', 'Bu ankette zaten oy kullandınız'],
   ['poll has votes', 'Oy verildiği için anket değiştirilemez'],
+  ['reaction blocked', 'Engellediğiniz yazarın yazısına tepki veremezsiniz'],
   ['announcement daily limit reached', '24 saatte en fazla bir duyuru yazabilirsiniz'],
   ['announcement not found', 'Duyuru bulunamadı'],
   ['announcement forbidden', 'Bu duyuru için yetkiniz yok'],
@@ -200,6 +211,7 @@ const SENTENCES = new Map([
   ['recipient not a follower', 'Bu kişi takipçiniz değil'],
   ['highlights limit reached', 'Bir yazıda en fazla 100 cümle saklayabilirsiniz'],
   ["sources can't have more than 10 items", 'En fazla 10 kaynak eklenebilir'],
+  ["links can't have more than 5 items", 'En fazla 5 adres eklenebilir'],
 ]);
 
 function translateError(field: string, message: string): string {
@@ -933,6 +945,7 @@ export type Profile = Author & {
   blocking: boolean;
   // Oturum sahibinin takip ettiklerinden bu profili takip edenler: toplam sayı ve en çok üç ad.
   commonFollowers?: { count: number; usernames: string[] };
+  links?: ProfileLink[];
 };
 
 export type ProfileLookup =
@@ -1155,6 +1168,20 @@ export async function fetchTags(): Promise<PopularTag[]> {
       const count = counts.get(name);
       return { name, count: typeof count === 'number' ? count : undefined };
     });
+  } catch {
+    return [];
+  }
+}
+
+export type TagAuthor = { username: string; image: string | null; articlesCount: number };
+
+// Etiket sayfasının yardımcı içeriğidir: alınamazsa boş kalır.
+export async function fetchTagAuthors(tag: string, token: string | null): Promise<TagAuthor[]> {
+  try {
+    const response = await fetch(`/api/tags/${encodeURIComponent(tag)}/authors`, readInit(token));
+    if (!response.ok) return [];
+    const body = await response.json();
+    return Array.isArray(body?.authors) ? body.authors : [];
   } catch {
     return [];
   }
@@ -2029,6 +2056,70 @@ export async function fetchReadingSummary(token: string): Promise<ReadingSummary
   }
 }
 
+// `goal` hedef yoksa `null`'dır; `articlesCount` içinde bulunulan haftada okunan yazı sayısıdır.
+export type ReadingGoal = { goal: number | null; articlesCount: number; enabled: boolean };
+
+export type ReadingGoalResult =
+  | ({ status: 'ok' } & ReadingGoal)
+  | { status: 'error'; message: string };
+
+const GOAL_API = '/api/user/reading-goal';
+export const INVALID_GOAL = 'Hedef 1 ile 100 arasında bir tam sayı olmalı';
+
+function readGoal(body: any): ReadingGoal {
+  const { goal, articlesCount, enabled } = body ?? {};
+  if (
+    (goal !== null && typeof goal !== 'number') ||
+    typeof articlesCount !== 'number' ||
+    typeof enabled !== 'boolean'
+  ) {
+    throw new Error('invalid body');
+  }
+  return { goal, articlesCount, enabled };
+}
+
+export async function fetchReadingGoal(token: string): Promise<ReadingGoalResult> {
+  try {
+    const response = await fetch(GOAL_API, readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    return { status: 'ok', ...readGoal(await response.json()) };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export async function saveReadingGoal(
+  token: string,
+  goal: number,
+): Promise<({ ok: true } & ReadingGoal) | { ok: false; errors: string[] }> {
+  try {
+    const response = await fetch(GOAL_API, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ goal }),
+    });
+    if (response.status === 422) return { ok: false, errors: [INVALID_GOAL] };
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, ...readGoal(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Başarı cevabı gövdesizdir (204).
+export async function deleteReadingGoal(token: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(GOAL_API, {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: [REQUEST_FAILED] };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 // Oturum sahibinin bir yazıda sakladığı cümle.
 export type MySentence = {
   text: string;
@@ -2060,5 +2151,62 @@ export async function fetchMySentences(
     return { status: 'ok', sentences: body.sentences, sentencesCount: body.sentencesCount };
   } catch {
     return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export type ReactionType = 'funny' | 'thought' | 'surprised' | 'moved';
+
+export type Reactions = { counts: Record<ReactionType, number>; mine: ReactionType | null };
+
+export type ReactionResult = { ok: true; reactions: Reactions } | { ok: false; errors: string[] };
+
+const reactionsPath = (slug: string) => `${articlePath(slug)}/reactions`;
+
+function readReactions(body: any): Reactions {
+  if (!body?.reactions?.counts) throw new Error('invalid body');
+  return body.reactions;
+}
+
+// Tepkiler okunamazsa `undefined` döner.
+export async function fetchReactions(
+  slug: string,
+  token: string | null,
+): Promise<Reactions | undefined> {
+  try {
+    const response = await fetch(reactionsPath(slug), readInit(token));
+    if (!response.ok) return undefined;
+    return readReactions(await response.json());
+  } catch {
+    return undefined;
+  }
+}
+
+// `type` `null` ise tepki kaldırılır.
+export async function sendReaction(
+  token: string,
+  slug: string,
+  type: ReactionType | null,
+): Promise<ReactionResult> {
+  const authorization = { Authorization: `Token ${token}` };
+  try {
+    const response = await fetch(
+      reactionsPath(slug),
+      type === null
+        ? { method: 'DELETE', headers: authorization }
+        : {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', ...authorization },
+            body: JSON.stringify({ reaction: { type } }),
+          },
+    );
+    const body = await response.json();
+    // Engel dışındaki her red genel cümleyle gösterilir.
+    if (!response.ok) {
+      const blocked = body?.errors?.reaction?.includes('blocked');
+      return { ok: false, errors: blocked ? readErrors(body) : [REQUEST_FAILED] };
+    }
+    return { ok: true, reactions: readReactions(body) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
   }
 }
