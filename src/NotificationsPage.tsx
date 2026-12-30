@@ -22,6 +22,10 @@ function NotificationItem({ notification }: { notification: Notification }) {
     suggestion: `, ${article?.title} makalesi için yazım önerisi gönderdi`,
     suggestion_fixed: `, ${article?.title} makalesindeki "${notification.suggestion?.original}" öneriniz için "Düzelttim" dedi`,
     suggestion_declined: `, ${article?.title} makalesindeki "${notification.suggestion?.original}" öneriniz için "Gerek yok" dedi`,
+    announcement:
+      notification.type === 'announcement'
+        ? ` bir duyuru yayımladı: ${notification.announcement.body}`
+        : undefined,
   }[type];
 
   return (

@@ -1779,6 +1779,42 @@ footer > .container {
   }
 }
 
+/* Son duyuru: düz metindir; satır sonları korunur, uzun sözcük sayfayı yana kaydırmaz. */
+.profile-page .announcement,
+.profile-page .announcement-form {
+  margin-top: 1.5rem;
+}
+
+.profile-page .announcement {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--soft);
+  color: var(--text);
+}
+
+.profile-page .announcement-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.profile-page .announcement time {
+  display: block;
+  margin: 0.5rem 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.profile-page .announcement-form textarea {
+  margin-bottom: 0.5rem;
+}
+
+.profile-page .announcement-form p {
+  margin-bottom: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
 /* Yıl seçimi: dar ekranda linkler alt satıra geçer. */
 .year-filter {
   display: flex;

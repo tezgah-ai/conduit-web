@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
+import { AnnouncementSection } from './AnnouncementSection';
 import { fetchProfile, type Profile, type ProfileLookup, type User } from './api';
 import { avatarSrc } from './avatar';
 import { BlockButton } from './BlockButton';
@@ -133,6 +134,11 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
       <div className="container">
         <div className="row">
           <div className="col-xs-12 col-md-10 offset-md-1 list-column">
+            <AnnouncementSection
+              username={profile.username}
+              viewer={user?.username}
+              ownToken={own ? user?.token : undefined}
+            />
             <div className="articles-toggle">
               <ul className="nav nav-pills outline-active">
                 <li className="nav-item">
