@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { fetchReadingSummary, type ReadingSummaryResult, type ReadingWeek } from './api';
+import { ReadingGoalSection } from './ReadingGoalSection';
 import { storedToken } from './session';
 
 // API takvim tarihi verir; UTC'de okunup UTC'de yazılınca tarayıcının saat dilimi günü kaydırmaz.
@@ -80,6 +81,7 @@ export function ReadingSummaryPage() {
         <div className="row">
           <div className="col-xs-12 col-md-10 offset-md-1 list-column">
             <h1>Okuma Özeti</h1>
+            <ReadingGoalSection />
             <Summary />
           </div>
         </div>
