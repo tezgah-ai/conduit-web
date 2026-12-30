@@ -239,6 +239,51 @@ const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve
 
 // --- 1.2: buton ve indirme ---
 
+// `display` bildirilmemişse tarayıcının blok gösterdiği öğeler.
+const BLOCK_TAGS =
+  'address, article, aside, blockquote, details, dialog, div, dl, dd, dt, fieldset, figure, footer, form, h1, h2, h3, h4, h5, h6, header, hr, main, nav, ol, p, pre, section, table, ul, li';
+const BLOCK_DISPLAYS = ['block', 'flex', 'grid', 'flow-root', 'list-item', 'table'];
+
+function isBlock(styles: Styles, element: Element): boolean {
+  const display = styles.value(element, 'display');
+  return display === undefined ? element.matches(BLOCK_TAGS) : BLOCK_DISPLAYS.includes(display);
+}
+
+// jsdom yerleşim yapmaz: DOM'da `first`'ten sonra gelen `second`'ın alt satıra geçtiği,
+// cascade'i kazanan `display` ve `flex-direction` değerlerinden çıkarılır.
+function startsOnNewLine(styles: Styles, first: Element, second: Element): boolean {
+  let common = first.parentElement!;
+  while (!common.contains(second)) common = common.parentElement!;
+
+  const display = styles.value(common, 'display');
+  if (display === 'flex' || display === 'inline-flex') {
+    const direction =
+      styles.value(common, 'flex-direction') ?? styles.value(common, 'flex-flow') ?? 'row';
+    return /(^|\s)column($|\s)/.test(direction);
+  }
+  if (display === 'grid' || display === 'inline-grid') {
+    // Sütun tanımlanmamış grid, çocuklarını alt alta dizer.
+    return (
+      styles.value(common, 'grid-template-columns') === undefined &&
+      !styles.value(common, 'grid-auto-flow')?.includes('column')
+    );
+  }
+
+  for (const end of [first, second]) {
+    for (let node = end; node !== common; node = node.parentElement!) {
+      if (isBlock(styles, node)) return true;
+    }
+  }
+  return Array.from(common.querySelectorAll('*')).some(
+    (element) =>
+      // `first`'ten sonra, `second`'dan önce; ikisinin atası ya da torunu olmayan öğe.
+      first.compareDocumentPosition(element) === Node.DOCUMENT_POSITION_FOLLOWING &&
+      element.compareDocumentPosition(second) === Node.DOCUMENT_POSITION_FOLLOWING &&
+      shown(styles, element) &&
+      (element.matches('br') || isBlock(styles, element)),
+  );
+}
+
 test('[add-article-download#1.2] the button with the text İndir is below the tag list', async () => {
   await openArticle();
 
@@ -247,6 +292,9 @@ test('[add-article-download#1.2] the button with the text İndir is below the ta
   expect(button.textContent!.trim()).toBe('İndir');
   const tags = document.querySelector('.article-page ul.tag-list')!;
   expect(tags.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  for (const width of [390, 1280]) {
+    expect(startsOnNewLine(computedStyles(width), tags, button), `${width}`).toBe(true);
+  }
 });
 
 test('[add-article-download#1.2] a visitor downloads <slug>.md without a new request', async () => {
