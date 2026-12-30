@@ -3,12 +3,14 @@
 //
 //   type EditorDraft = { title, description, body: string; tagList: string[];
 //                        series: string; publishAt: string }   // publishAt: alanın yerel değeri
-//   readDraft(token, createdAt?): EditorDraft | null           // createdAt yoksa yeni makale
-//   writeDraft(token, createdAt | undefined, draft): void
-//   removeDraft(token, createdAt?): void
+//   readDraft(token, id?: number): EditorDraft | null          // id (`article.id`) yoksa yeni makale
+//   writeDraft(token, id: number | undefined, draft): void
+//   removeDraft(token, id?: number): void
 //   removeAccountDrafts(token): void                           // hesabın bütün kopyaları
 //
-// Kopyanın localStorage'daki anahtarı ve biçimi modüle aittir; testler bunlara bakmaz.
+// Kopyanın localStorage'daki anahtarı ve biçimi modüle aittir; testler bunlara bakmaz. Tek istisna
+// keep-draft-copy-after-publish testleridir: kullanıcıların tarayıcısında bugün duran kopyayı
+// (`editorDraft:<sub>:<createdAt | new>`, JSON) hazır koyarlar.
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { computedStyles, contrast } from './css-cascade';
@@ -45,8 +47,11 @@ type TestUser = typeof jake;
 
 const CREATED = '2026-12-25T10:00:00.000Z';
 const OTHER_CREATED = '2026-12-26T10:00:00.000Z';
+const ID = 7;
+const OTHER_ID = 8;
 
 const dragon = {
+  id: ID,
   slug: 'ejderha',
   title: 'Ejderha nasıl eğitilir',
   description: 'Hiç merak ettiniz mi?',
@@ -280,37 +285,37 @@ test('[add-editor-autosave#1.1] drafts are separate per article and per account 
   const { readDraft, writeDraft, removeDraft } = await drafts();
 
   writeDraft(jake.token, undefined, typed);
-  writeDraft(jake.token, CREATED, { ...typed, title: 'Birinci makale' });
+  writeDraft(jake.token, ID, { ...typed, title: 'Birinci makale' });
 
   expect(readDraft(jake.token)).toEqual(typed);
-  expect(readDraft(jake.token, CREATED)?.title).toBe('Birinci makale');
-  expect(readDraft(jake.token, OTHER_CREATED)).toBeNull();
+  expect(readDraft(jake.token, ID)?.title).toBe('Birinci makale');
+  expect(readDraft(jake.token, OTHER_ID)).toBeNull();
   expect(readDraft(anna.token)).toBeNull();
-  expect(readDraft(anna.token, CREATED)).toBeNull();
+  expect(readDraft(anna.token, ID)).toBeNull();
   // Aynı hesabın yeni oturum token'ı aynı kopyayı bulur.
-  expect(readDraft(makeToken('1', 'yeni-oturum'), CREATED)?.title).toBe('Birinci makale');
+  expect(readDraft(makeToken('1', 'yeni-oturum'), ID)?.title).toBe('Birinci makale');
 
-  removeDraft(jake.token, CREATED);
-  expect(readDraft(jake.token, CREATED)).toBeNull();
+  removeDraft(jake.token, ID);
+  expect(readDraft(jake.token, ID)).toBeNull();
   expect(readDraft(jake.token)).toEqual(typed);
 });
 
 test('[add-editor-autosave#1.1] removeAccountDrafts removes only that account’s drafts', async () => {
   const { readDraft, writeDraft, removeAccountDrafts } = await drafts();
   writeDraft(jake.token, undefined, typed);
-  writeDraft(jake.token, CREATED, typed);
-  writeDraft(jake.token, OTHER_CREATED, typed);
+  writeDraft(jake.token, ID, typed);
+  writeDraft(jake.token, OTHER_ID, typed);
   writeDraft(anna.token, undefined, typed);
-  writeDraft(anna.token, CREATED, typed);
+  writeDraft(anna.token, ID, typed);
   localStorage.setItem('baska-ayar', 'kalır');
 
   removeAccountDrafts(jake.token);
 
   expect(readDraft(jake.token)).toBeNull();
-  expect(readDraft(jake.token, CREATED)).toBeNull();
-  expect(readDraft(jake.token, OTHER_CREATED)).toBeNull();
+  expect(readDraft(jake.token, ID)).toBeNull();
+  expect(readDraft(jake.token, OTHER_ID)).toBeNull();
   expect(readDraft(anna.token)).toEqual(typed);
-  expect(readDraft(anna.token, CREATED)).toEqual(typed);
+  expect(readDraft(anna.token, ID)).toEqual(typed);
   expect(localStorage.getItem('baska-ayar')).toBe('kalır');
 });
 
@@ -410,7 +415,7 @@ test('[add-editor-autosave#1.1] the draft is still found after the username chan
   expect(valueOf('body')).toBe(typed.body);
 });
 
-test('[add-editor-autosave#1.1] an article draft follows createdAt, not the slug', async () => {
+test('[add-editor-autosave#1.1] an article draft follows the article id, not the slug', async () => {
   serveArticle();
   await openArticle();
   fill('body', typed.body);
@@ -418,7 +423,7 @@ test('[add-editor-autosave#1.1] an article draft follows createdAt, not the slug
   cleanup();
 
   // Aynı adrese sahip başka bir makale bu kopyayı görmez.
-  serveArticle({ createdAt: OTHER_CREATED, updatedAt: OTHER_CREATED });
+  serveArticle({ id: OTHER_ID, createdAt: OTHER_CREATED, updatedAt: OTHER_CREATED });
   await openArticle();
   expect(warning()).toBeNull();
 
@@ -479,12 +484,12 @@ test('[add-editor-autosave#1.2] the draft is removed when every value is back to
   const { readDraft } = await drafts();
   serveArticle();
   await openArticle();
-  expect(readDraft(jake.token, CREATED)).toBeNull();
+  expect(readDraft(jake.token, ID)).toBeNull();
 
   fill('body', typed.body);
   addTag('ikinci');
   await waitFor(() =>
-    expect(withoutNoSources(readDraft(jake.token, CREATED))).toEqual({
+    expect(withoutNoSources(readDraft(jake.token, ID))).toEqual({
       ...dragonValues,
       body: typed.body,
       tagList: [...dragon.tagList, 'ikinci'],
@@ -494,9 +499,9 @@ test('[add-editor-autosave#1.2] the draft is removed when every value is back to
   expect(readDraft(jake.token)).toBeNull();
 
   fill('body', dragon.body);
-  await waitFor(() => expect(readDraft(jake.token, CREATED)?.body).toBe(dragon.body));
+  await waitFor(() => expect(readDraft(jake.token, ID)?.body).toBe(dragon.body));
   removeTag('ikinci');
-  await waitFor(() => expect(readDraft(jake.token, CREATED)).toBeNull());
+  await waitFor(() => expect(readDraft(jake.token, ID)).toBeNull());
 });
 
 test('[add-editor-autosave#1.2] text waiting in the tag field is not stored', async () => {
@@ -537,7 +542,7 @@ test('[add-editor-autosave#1.3] a stored draft shows the warning and locks the f
 test('[add-editor-autosave#1.3] existing tags cannot be removed before a choice', async () => {
   const { writeDraft, readDraft } = await drafts();
   const draft = { ...dragonValues, body: typed.body };
-  writeDraft(jake.token, CREATED, draft);
+  writeDraft(jake.token, ID, draft);
   serveArticle();
 
   await openArticle();
@@ -546,7 +551,7 @@ test('[add-editor-autosave#1.3] existing tags cannot be removed before a choice'
 
   expect(shownTags()).toEqual(dragon.tagList);
   expect(valueOf('body')).toBe(dragon.body);
-  expect(readDraft(jake.token, CREATED)).toEqual(draft);
+  expect(readDraft(jake.token, ID)).toEqual(draft);
 });
 
 test('[add-editor-autosave#1.3] "Geri getir" fills every field and unlocks the form', async () => {
@@ -571,7 +576,7 @@ test('[add-editor-autosave#1.3] "Geri getir" fills every field and unlocks the f
 
 test('[add-editor-autosave#1.3] "At" deletes the draft and leaves the opening values', async () => {
   const { writeDraft, readDraft } = await drafts();
-  writeDraft(jake.token, CREATED, { ...dragonValues, body: typed.body });
+  writeDraft(jake.token, ID, { ...dragonValues, body: typed.body });
   serveArticle();
   await openArticle();
   await findWarning();
@@ -583,17 +588,17 @@ test('[add-editor-autosave#1.3] "At" deletes the draft and leaves the opening va
   expect(shownTags()).toEqual(dragon.tagList);
   expect(isDisabled(field(FIELDS.body))).toBe(false);
   expect(isDisabled(button('Makaleyi Yayımla'))).toBe(false);
-  expect(readDraft(jake.token, CREATED)).toBeNull();
+  expect(readDraft(jake.token, ID)).toBeNull();
 });
 
 test('[add-editor-autosave#1.3] a draft equal to the form values is removed without a warning', async () => {
   const { writeDraft, readDraft } = await drafts();
-  writeDraft(jake.token, CREATED, dragonValues);
+  writeDraft(jake.token, ID, dragonValues);
   serveArticle();
 
   await openArticle();
 
-  await waitFor(() => expect(readDraft(jake.token, CREATED)).toBeNull());
+  await waitFor(() => expect(readDraft(jake.token, ID)).toBeNull());
   expect(warning()).toBeNull();
   expect(isDisabled(field(FIELDS.body))).toBe(false);
 });
@@ -667,12 +672,12 @@ test('[add-editor-autosave#1.4] saving an article removes only its own draft, ev
   routes[`PUT /api/articles/${dragon.slug}`] = saved(200, 'yeni-adres');
   await openArticle();
   fill('title', typed.title);
-  await waitFor(() => expect(readDraft(jake.token, CREATED)?.title).toBe(typed.title));
+  await waitFor(() => expect(readDraft(jake.token, ID)?.title).toBe(typed.title));
 
   click('Makaleyi Yayımla');
 
   await waitFor(() => expect(address()).toBe('/article/yeni-adres'));
-  await waitFor(() => expect(readDraft(jake.token, CREATED)).toBeNull());
+  await waitFor(() => expect(readDraft(jake.token, ID)).toBeNull());
   expect(readDraft(jake.token)).toEqual(typed);
 });
 
@@ -716,7 +721,7 @@ test.each<[string, Handler]>([
 async function openSettingsWithDrafts() {
   const module = await drafts();
   module.writeDraft(jake.token, undefined, typed);
-  module.writeDraft(jake.token, CREATED, typed);
+  module.writeDraft(jake.token, ID, typed);
   module.writeDraft(anna.token, undefined, typed);
   routes['DELETE /api/user'] = (body) =>
     body.user.password === 'jakejake'
@@ -739,7 +744,7 @@ test('[add-editor-autosave#1.5] deleting the account removes all of its drafts i
 
   await waitFor(() => expect(address()).toBe('/'));
   await waitFor(() => expect(readDraft(jake.token)).toBeNull());
-  expect(readDraft(jake.token, CREATED)).toBeNull();
+  expect(readDraft(jake.token, ID)).toBeNull();
   expect(readDraft(anna.token)).toEqual(typed);
 });
 
@@ -750,7 +755,7 @@ test('[add-editor-autosave#1.5] a failed account deletion keeps the drafts', asy
 
   await waitFor(() => expect(document.querySelector('.error-messages li')).not.toBeNull());
   expect(readDraft(jake.token)).toEqual(typed);
-  expect(readDraft(jake.token, CREATED)).toEqual(typed);
+  expect(readDraft(jake.token, ID)).toEqual(typed);
 });
 
 test('[add-editor-autosave#1.5] signing out keeps the drafts', async () => {
@@ -760,5 +765,226 @@ test('[add-editor-autosave#1.5] signing out keeps the drafts', async () => {
 
   await waitFor(() => expect(localStorage.getItem('jwtToken')).toBeNull());
   expect(readDraft(jake.token)).toEqual(typed);
-  expect(readDraft(jake.token, CREATED)).toEqual(typed);
+  expect(readDraft(jake.token, ID)).toEqual(typed);
+});
+
+// ---------------------------------------------------------------------------------------------
+// keep-draft-copy-after-publish: kopya makalenin `id` değerine bağlıdır
+// ---------------------------------------------------------------------------------------------
+
+// Bu işten önceki sürümün tarayıcıda bıraktığı kopyanın anahtarı (jake'in `sub` değeri "1").
+const LEGACY_KEY = `editorDraft:1:${CREATED}`;
+const PUBLISHED_AT = '2026-12-28T12:00:00.000Z';
+const SCHEDULED_AT = '2027-02-01T08:00:00.000Z';
+
+const unsaved = { ...dragonValues, body: typed.body };
+
+// Yayımlanınca `createdAt` yayım anı olur, `id` aynı kalır.
+const servePublished = () =>
+  serveArticle({ createdAt: PUBLISHED_AT, updatedAt: PUBLISHED_AT, draft: false, publishAt: null });
+
+async function expectEditable() {
+  await waitFor(() => expect(isDisabled(field(FIELDS.body))).toBe(false));
+  expect(warning()).toBeNull();
+}
+
+test('[keep-draft-copy-after-publish#2.1] the copy of an article is written under its id', async () => {
+  const { readDraft } = await drafts();
+  serveArticle({ draft: true });
+  await openArticle();
+
+  fill('body', typed.body);
+
+  await waitFor(() => expect(readDraft(jake.token, ID)?.body).toBe(typed.body));
+  expect(readDraft(jake.token)).toBeNull();
+});
+
+test('[keep-draft-copy-after-publish#2.1] saving the restored text of a published article removes the copy', async () => {
+  const { readDraft, writeDraft } = await drafts();
+  writeDraft(jake.token, ID, unsaved);
+  servePublished();
+  await openArticle();
+  await findWarning();
+  click('Geri getir');
+
+  click('Makaleyi Yayımla');
+
+  await waitFor(() => expect(address()).toBe(`/article/${dragon.slug}`));
+  expect(sent[0].article.body).toBe(typed.body);
+  await waitFor(() => expect(readDraft(jake.token, ID)).toBeNull());
+});
+
+test('[keep-draft-copy-after-publish#2.1] the copy of a new article stays where it was', async () => {
+  localStorage.setItem('editorDraft:1:new', JSON.stringify(typed));
+
+  await openEditor();
+
+  expect(await findWarning()).not.toBeNull();
+  click('Geri getir');
+  expect(valueOf('body')).toBe(typed.body);
+});
+
+test('[keep-draft-copy-after-publish#2.2] a copy stored under createdAt is moved to the id', async () => {
+  const { readDraft } = await drafts();
+  localStorage.setItem(LEGACY_KEY, JSON.stringify(unsaved));
+  serveArticle({ draft: true });
+
+  await openArticle();
+
+  expect(await findWarning()).not.toBeNull();
+  expect(withoutNoSources(readDraft(jake.token, ID))).toEqual(unsaved);
+  expect(localStorage.getItem(LEGACY_KEY)).toBeNull();
+
+  // Taşınan kopya yazı yayımlandıktan sonra da bulunur.
+  servePublished();
+  await openArticle();
+  expect(await findWarning()).not.toBeNull();
+  click('Geri getir');
+  expect(valueOf('body')).toBe(typed.body);
+});
+
+test('[keep-draft-copy-after-publish#2.2] an old copy does not overwrite the copy stored under the id', async () => {
+  const { readDraft, writeDraft } = await drafts();
+  localStorage.setItem(LEGACY_KEY, JSON.stringify({ ...dragonValues, body: 'Eski gövde' }));
+  writeDraft(jake.token, ID, unsaved);
+  serveArticle({ draft: true });
+
+  await openArticle();
+  await findWarning();
+
+  expect(withoutNoSources(readDraft(jake.token, ID))).toEqual(unsaved);
+  click('Geri getir');
+  expect(valueOf('body')).toBe(typed.body);
+});
+
+test('[keep-draft-copy-after-publish#2.2] the old copy survives when the storage is full', async () => {
+  const { readDraft } = await drafts();
+  const legacy = JSON.stringify(unsaved);
+  localStorage.setItem(LEGACY_KEY, legacy);
+  serveArticle({ draft: true });
+  const original = Storage.prototype.setItem;
+  const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+    this: Storage,
+    key: string,
+    value: string,
+  ) {
+    if (key.startsWith('editorDraft:')) throw new DOMException('dolu', 'QuotaExceededError');
+    original.call(this, key, value);
+  });
+
+  await openArticle();
+
+  expect(valueOf('body')).toBe(dragon.body);
+  expect(localStorage.getItem(LEGACY_KEY)).toBe(legacy);
+
+  // Yer açılınca kopya kaybolmamıştır ve taşınır.
+  set.mockRestore();
+  await openArticle();
+  expect(await findWarning()).not.toBeNull();
+  expect(withoutNoSources(readDraft(jake.token, ID))).toEqual(unsaved);
+  click('Geri getir');
+  expect(valueOf('body')).toBe(typed.body);
+});
+
+test('[keep-draft-copy-after-publish#2.2] the editor opens when the stored copies cannot be accessed', async () => {
+  const legacy = JSON.stringify(unsaved);
+  localStorage.setItem(LEGACY_KEY, legacy);
+  serveArticle({ draft: true });
+  const originals = {
+    getItem: Storage.prototype.getItem,
+    setItem: Storage.prototype.setItem,
+    removeItem: Storage.prototype.removeItem,
+  };
+  // Oturum okunabilsin diye yalnızca kopya anahtarları kapalıdır.
+  const spies = (['getItem', 'setItem', 'removeItem'] as const).map((method) =>
+    vi.spyOn(Storage.prototype, method).mockImplementation(function (
+      this: Storage,
+      ...args: any[]
+    ): any {
+      if (String(args[0]).startsWith('editorDraft:')) {
+        throw new DOMException('kapalı', 'SecurityError');
+      }
+      return (originals[method] as (...values: any[]) => any).apply(this, args);
+    }),
+  );
+
+  await openArticle();
+
+  expect(valueOf('body')).toBe(dragon.body);
+  await expectEditable();
+  fill('body', 'Depo kapalıyken yazılan');
+  expect(valueOf('body')).toBe('Depo kapalıyken yazılan');
+  spies.forEach((spy) => spy.mockRestore());
+  expect(localStorage.getItem(LEGACY_KEY)).toBe(legacy);
+});
+
+test('[keep-draft-copy-after-publish#2.3] a publish time difference alone removes the copy of a published article', async () => {
+  const { readDraft, writeDraft } = await drafts();
+  writeDraft(jake.token, ID, { ...dragonValues, publishAt: typed.publishAt });
+  servePublished();
+
+  await openArticle();
+
+  await waitFor(() => expect(readDraft(jake.token, ID)).toBeNull());
+  await expectEditable();
+});
+
+test('[keep-draft-copy-after-publish#2.3] restoring on a published article ignores the stored publish time', async () => {
+  const { readDraft, writeDraft } = await drafts();
+  writeDraft(jake.token, ID, { ...unsaved, publishAt: typed.publishAt });
+  servePublished();
+  await openArticle();
+  await findWarning();
+
+  click('Geri getir');
+
+  expect(valueOf('body')).toBe(typed.body);
+  expect(document.querySelector(FIELDS.publishAt)).toBeNull();
+  // Gövde yayımlanana dönünce form açılış hâlindedir; saklanacak bir şey kalmaz.
+  fill('body', dragon.body);
+  await waitFor(() => expect(readDraft(jake.token, ID)).toBeNull());
+});
+
+test('[keep-draft-copy-after-publish#2.3] a publish time difference still counts before publishing', async () => {
+  const { writeDraft } = await drafts();
+  writeDraft(jake.token, ID, { ...dragonValues, publishAt: typed.publishAt });
+  serveArticle({ draft: true, publishAt: SCHEDULED_AT });
+  await openArticle();
+
+  expect(await findWarning()).not.toBeNull();
+  click('Geri getir');
+  expect(valueOf('publishAt')).toBe(typed.publishAt);
+});
+
+test('[keep-draft-copy-after-publish#2.4] publishing changes createdAt and the warning still appears', async () => {
+  serveArticle({ draft: true });
+  await openArticle();
+  fill('body', typed.body);
+  await persisted(typed.body);
+  cleanup();
+  servePublished();
+
+  await openArticle();
+
+  expect(await findWarning()).not.toBeNull();
+  expect(valueOf('body')).toBe(dragon.body);
+  click('Geri getir');
+  expect(valueOf('body')).toBe(typed.body);
+});
+
+test('[keep-draft-copy-after-publish#2.4] deleting the account removes the copy the editor stored under the id', async () => {
+  const { readDraft } = await drafts();
+  serveArticle({ draft: true });
+  await openArticle();
+  fill('body', typed.body);
+  await waitFor(() => expect(readDraft(jake.token, ID)?.body).toBe(typed.body));
+  routes['DELETE /api/user'] = () => new Response(null, { status: 204 });
+  await openApp('/settings', jake);
+  await waitFor(() => expect(field('input[name="username"]').value).toBe(jake.username));
+
+  fireEvent.change(field('input[name="currentPassword"]'), { target: { value: 'jakejake' } });
+  click('Hesabı Sil');
+
+  await waitFor(() => expect(address()).toBe('/'));
+  await waitFor(() => expect(storedText()).not.toContain(typed.body));
 });

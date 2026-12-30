@@ -11,7 +11,13 @@ import {
   type User,
 } from './api';
 import { Cover } from './Cover';
-import { readDraft, removeDraft, writeDraft, type EditorDraft } from './editorDrafts';
+import {
+  moveLegacyDraft,
+  readDraft,
+  removeDraft,
+  writeDraft,
+  type EditorDraft,
+} from './editorDrafts';
 import { EditorPreview } from './EditorPreview';
 import { fromLocalInput, toLocalInput } from './format';
 import { SeriesField } from './SeriesField';
@@ -39,6 +45,8 @@ type FormProps = Props & {
   // Yayımlanmış makale taslağa çevrilemez ve zamanlanamaz.
   canSaveDraft: boolean;
   // Düzenlenen makalenin değişmeyen kimliği; yeni makalede yoktur.
+  id?: number;
+  // Eski biçimde saklanmış kopyayı bulmak için; yeni makalede yoktur.
   createdAt?: string;
 };
 
@@ -151,13 +159,14 @@ export function EditorPage({ user, slug }: Props) {
       }}
       initialPublishAt={publishAt ? toLocalInput(publishAt) : ''}
       canSaveDraft={draft}
+      id={article.id}
       createdAt={article.createdAt}
     />
   );
 }
 
 function EditorForm(props: FormProps) {
-  const { user, slug, initial, initialPublishAt = '', canSaveDraft, createdAt } = props;
+  const { user, slug, initial, initialPublishAt = '', canSaveDraft, id, createdAt } = props;
   const navigate = useNavigate();
   const [values, setValues] = useState(initial);
   const [publishAt, setPublishAt] = useState(initialPublishAt);
@@ -168,9 +177,12 @@ function EditorForm(props: FormProps) {
   // Seçim bekleyen kopya; varken form kilitlidir. Kopya sayfanın açıldığı hesaba yazılır: başka
   // sekmede oturum değişse de öteki hesaba geçmez.
   const [pending, setPending] = useState(() => {
-    const stored = readDraft(user.token, createdAt);
+    if (id !== undefined && createdAt !== undefined) moveLegacyDraft(user.token, createdAt, id);
+    let stored = readDraft(user.token, id);
+    // Yayımlanmış makalede yayın zamanı alanı yoktur; kopyadaki değer yok sayılır.
+    if (stored && !canSaveDraft) stored = { ...stored, publishAt: initialPublishAt };
     if (stored && sameDraft(stored, opening)) {
-      removeDraft(user.token, createdAt);
+      removeDraft(user.token, id);
       return null;
     }
     return stored;
@@ -183,8 +195,8 @@ function EditorForm(props: FormProps) {
     const current: EditorDraft = { ...values, publishAt };
     if (sameDraft(current, lastSeen.current)) return;
     lastSeen.current = current;
-    if (sameDraft(current, opening)) removeDraft(user.token, createdAt);
-    else writeDraft(user.token, createdAt, current);
+    if (sameDraft(current, opening)) removeDraft(user.token, id);
+    else writeDraft(user.token, id, current);
   }, [values, publishAt]);
 
   const bodyArea = useRef<HTMLTextAreaElement>(null);
@@ -236,7 +248,7 @@ function EditorForm(props: FormProps) {
   }
 
   function discard() {
-    removeDraft(user.token, createdAt);
+    removeDraft(user.token, id);
     setPending(null);
   }
 
@@ -300,7 +312,7 @@ function EditorForm(props: FormProps) {
         : await updateArticle(token, slug, articleInput(action));
     if (result.ok) {
       // Cevap gelmeden sayfadan ayrılınmış olsa da kopya silinir.
-      removeDraft(user.token, createdAt);
+      removeDraft(user.token, id);
       navigate(`/article/${encodeURIComponent(result.article.slug)}`);
     } else {
       setErrors(result.errors);
