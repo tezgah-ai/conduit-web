@@ -48,6 +48,7 @@ const READ = 'Yine de oku';
 const author = { username: 'jake', bio: null, image: null, following: false };
 
 const article = {
+  id: 1,
   slug: 'zor-bir-yil',
   title: 'Zor bir yıl',
   description: DESCRIPTION,
@@ -73,6 +74,7 @@ type Article = typeof article;
 
 const plain: Article = {
   ...article,
+  id: 2,
   slug: 'sakin-bir-gun',
   title: 'Sakin bir gün',
   createdAt: '2026-12-26T10:00:00.000Z',
@@ -92,7 +94,8 @@ const comment = {
   author: { username: 'carol', bio: null, image: null, following: false },
 };
 
-const preview = ({ body: _body, ...rest }: Article) => rest;
+// `id` yalnızca tek makale cevabında vardır.
+const preview = ({ id: _id, body: _body, ...rest }: Article) => rest;
 
 const json = (status: number, payload: unknown) =>
   new Response(JSON.stringify(payload), {
@@ -353,7 +356,7 @@ test('[add-content-warnings#2.1] an old copy without the warning opens in the ne
 
 test('[add-content-warnings#2.1] restoring an old copy keeps the saved warning of the article', async () => {
   const { writeDraft } = await import('../src/editorDrafts');
-  writeDraft(jake.token, article.createdAt, oldCopy);
+  writeDraft(jake.token, article.id, oldCopy);
   await openEdit();
   expect(await screen.findByText('Kaydedilmemiş yazın var')).toBeTruthy();
 
@@ -596,6 +599,7 @@ test('[add-content-warnings#2.5] a changed warning is asked again', async () => 
 test('[add-content-warnings#2.5] accepting one article does not accept another with the same warning', async () => {
   const other = {
     ...article,
+    id: 3,
     slug: 'baska-yazi',
     title: 'Başka yazı',
     createdAt: '2026-12-27T10:00:00.000Z',
@@ -663,9 +667,9 @@ test('[add-content-warnings#2.9] the warning line is hidden in print', async () 
 const TOKEN = 'paylasim-token';
 
 async function openShared() {
-  on(`GET /api/draft-links/${TOKEN}`, () =>
-    json(200, { article: { ...article, draft: true } }),
-  );
+  // Paylaşılan taslak cevabında `id` yoktur.
+  const { id: _id, ...shared } = article;
+  on(`GET /api/draft-links/${TOKEN}`, () => json(200, { article: { ...shared, draft: true } }));
   await open(`/draft/${TOKEN}`);
 }
 
