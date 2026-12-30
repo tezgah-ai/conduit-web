@@ -1886,6 +1886,7 @@ footer > .container {
 .notifications-page h1,
 .notes-page h1,
 .sentences-page h1,
+.history-page h1,
 .settings-page h1 {
   font-size: clamp(2rem, 1.6rem + 1.8vw, 3rem);
   font-weight: 800;
@@ -1927,6 +1928,42 @@ footer > .container {
 .my-note-text {
   margin: 0;
   white-space: pre-wrap;
+}
+
+/* Okuma Geçmişi sayfası: uzun başlık sarılır. */
+.history-page .list-column {
+  overflow-wrap: anywhere;
+}
+
+.history-clear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.history-entries {
+  list-style: none;
+  padding: 0;
+}
+
+.history-entries li {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.history-entries h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
 /* Cümlelerim sayfası: cümlenin tamamı görünür, uzun kelime sarılır. */
