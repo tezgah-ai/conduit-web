@@ -16,6 +16,7 @@ import {
 } from './api';
 import { AuthorMenu } from './AuthorMenu';
 import { avatarSrc } from './avatar';
+import { BackToTop } from './BackToTop';
 import { Comments } from './Comments';
 import {
   ContentWarningGate,
@@ -82,6 +83,7 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
   // Büyütülen gövde resmi.
   const [zoomed, setZoomed] = useState<HTMLImageElement | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const errorList = useRef<HTMLUListElement>(null);
   // Menü, favori ya da okuma listesi işlemi başarısız olduysa hata listesi görünüm alanına getirilir.
   const revealErrors = useRef(false);
@@ -276,7 +278,7 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
               Kaldığın yerden devam et
             </button>
           )}
-          <h1>{article.title}</h1>
+          <h1 ref={titleRef}>{article.title}</h1>
           <p className="article-description">{article.description}</p>
           {article.draft && <span className="tag-default tag-pill">Taslak</span>}
           {article.publishAt && <p>{formatSchedule(article.publishAt)}</p>}
@@ -387,6 +389,8 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
                 onDelete={() => remove(storedToken() ?? user.token)}
               />
             )}
+            {/* Dar ekranda çubuğun sağ ucundadır: son öğe kalmalıdır. */}
+            <BackToTop titleRef={titleRef} />
           </div>
         </div>
         <div className="article-main">

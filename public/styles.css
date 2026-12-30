@@ -2866,6 +2866,16 @@ footer > .container {
   position: absolute;
 }
 
+/* Yalnızca sayfa bir görünümden fazla aşağıdayken görünür; gizliyken odak almaz. */
+.article-toolbar .back-to-top {
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.article-toolbar .back-to-top.shown {
+  visibility: visible;
+}
+
 .toolbar-count::after {
   content: attr(data-count);
 }
@@ -3221,6 +3231,14 @@ footer > .container {
     position: relative;
     flex-direction: column;
   }
+
+  /* Sağ altta durur; panellerin katmanının altındadır. */
+  .article-page .article-toolbar .back-to-top {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    background-color: var(--surface-bg);
+  }
 }
 
 /* Dar ekran: İçindekiler metnin üstünde, işlemler altta sabit. */
@@ -3237,9 +3255,21 @@ footer > .container {
     left: 0;
     right: 0;
     bottom: 0;
+    flex-wrap: wrap;
     justify-content: space-around;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--border);
+  }
+
+  /* Satırının sağ ucunda durur. */
+  .article-toolbar .back-to-top {
+    margin-left: auto;
+  }
+
+  /* Bildirim ve bölüm linki alanı iki satırlı çubuğun üstünde kalır. */
+  .article-toast,
+  .article-page .form-control.section-link-field {
+    bottom: calc(117px + env(safe-area-inset-bottom, 0px));
   }
 
   .article-toolbar-link {
@@ -3257,6 +3287,8 @@ footer > .container {
     top: auto;
     right: 12px;
     bottom: calc(100% + 8px);
+    max-height: calc(100vh - 132px - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
   }
 
   .list-picker {
@@ -3268,12 +3300,12 @@ footer > .container {
     right: 12px;
     bottom: calc(100% + 8px);
     width: min(340px, calc(100vw - 24px));
-    max-height: calc(100vh - 80px);
+    max-height: calc(100vh - 132px - env(safe-area-inset-bottom, 0px));
   }
 
-  /* Alt çubuk sayfa sonunu örtmez: yüksekliği 57 px'tir. */
+  /* Alt çubuk sayfa sonunu örtmez: iki satırken yüksekliği 109 px'tir. */
   .article-page ~ footer {
-    margin-bottom: calc(57px + env(safe-area-inset-bottom, 0px));
+    margin-bottom: calc(109px + env(safe-area-inset-bottom, 0px));
   }
 
   /* Paylaşılan taslakta işlem çubuğu yoktur; menünün alt çubuğuna yeri `footer` dolgusu ayırır. */
@@ -3521,7 +3553,7 @@ footer > .container {
     right: 12px;
     bottom: calc(100% + 8px);
     width: min(340px, calc(100vw - 24px));
-    max-height: calc(100vh - 80px);
+    max-height: calc(100vh - 132px - env(safe-area-inset-bottom, 0px));
   }
 }
 
