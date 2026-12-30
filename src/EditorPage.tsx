@@ -31,8 +31,12 @@ type Props = {
 };
 
 // `draft` formda düzenlenmez; hangi düğmeye basıldığı belirler. `publishAt` ayrı tutulur.
-type FormValues = Omit<ArticleInput, 'draft' | 'publishAt' | 'series' | 'sources'> & {
+type FormValues = Omit<
+  ArticleInput,
+  'draft' | 'publishAt' | 'series' | 'sources' | 'contentWarning'
+> & {
   series: string;
+  contentWarning: string;
   sources: ArticleSource[];
 };
 
@@ -56,6 +60,7 @@ const emptyArticle: FormValues = {
   body: '',
   tagList: [],
   series: '',
+  contentWarning: '',
   sources: [],
 };
 
@@ -104,6 +109,10 @@ const sameDraft = (first: EditorDraft, second: EditorDraft) =>
   first.body === second.body &&
   first.series === second.series &&
   first.publishAt === second.publishAt &&
+  // Eski kopyada uyarı yoktur; geri getirilince kayıtlı uyarı kaldığı için fark sayılmaz.
+  (first.contentWarning === undefined ||
+    second.contentWarning === undefined ||
+    first.contentWarning === second.contentWarning) &&
   first.tagList.length === second.tagList.length &&
   first.tagList.every((tag, index) => tag === second.tagList[index]) &&
   sameSources(first.sources, second.sources);
@@ -155,6 +164,7 @@ export function EditorPage({ user, slug }: Props) {
         body,
         tagList,
         series: series ?? '',
+        contentWarning: article.contentWarning ?? '',
         sources: article.sources ?? [],
       }}
       initialPublishAt={publishAt ? toLocalInput(publishAt) : ''}
@@ -241,8 +251,13 @@ function EditorForm(props: FormProps) {
 
   function restore() {
     if (!pending) return;
-    const { publishAt: storedPublishAt, sources = initial.sources, ...stored } = pending;
-    setValues({ ...stored, sources });
+    const {
+      publishAt: storedPublishAt,
+      contentWarning = initial.contentWarning,
+      sources = initial.sources,
+      ...stored
+    } = pending;
+    setValues({ ...stored, contentWarning, sources });
     setPublishAt(storedPublishAt);
     setPending(null);
   }
@@ -253,7 +268,7 @@ function EditorForm(props: FormProps) {
   }
 
   const change =
-    (field: 'title' | 'description' | 'body') => (event: { target: { value: string } }) => {
+    (field: 'title' | 'description' | 'body' | 'contentWarning') => (event: { target: { value: string } }) => {
       const { value } = event.target;
       setValues((current) => ({ ...current, [field]: value }));
     };
@@ -284,11 +299,13 @@ function EditorForm(props: FormProps) {
 
   // Dokunulmayan alan gönderilmez: kayıtlı zaman (saniyesiyle) korunur.
   function articleInput(action: Action): ArticleInput {
-    const { sources, ...fields } = values;
+    const { sources, contentWarning, ...fields } = values;
     const input: ArticleInput = { ...fields, draft: action !== 'publish' };
     // Kaynağı olmayan ve satır eklenmeyen makalede alan gönderilmez.
     const filled = filledSources(sources);
     if (filled.length > 0 || initial.sources.length > 0) input.sources = filled;
+    // Uyarısı olmayan ve uyarı yazılmayan makalede alan gönderilmez.
+    if (contentWarning || initial.contentWarning) input.contentWarning = contentWarning;
     // Yeni makalede boş seri adı gönderilmez; düzenlemede boş ad seriden çıkarır.
     if (slug === undefined && !input.series) delete input.series;
     const untouched = publishAt === initialPublishAt;
@@ -368,6 +385,17 @@ function EditorForm(props: FormProps) {
                   placeholder="Makale ne hakkında?"
                   value={values.description}
                   onChange={change('description')}
+                  disabled={locked}
+                />
+              </fieldset>
+              <fieldset className="form-group">
+                <input
+                  className="form-control"
+                  name="contentWarning"
+                  type="text"
+                  placeholder="İçerik uyarısı (isteğe bağlı)"
+                  value={values.contentWarning}
+                  onChange={change('contentWarning')}
                   disabled={locked}
                 />
               </fieldset>

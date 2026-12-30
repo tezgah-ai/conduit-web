@@ -17,6 +17,12 @@ import {
 import { AuthorMenu } from './AuthorMenu';
 import { avatarSrc } from './avatar';
 import { Comments } from './Comments';
+import {
+  ContentWarningGate,
+  ContentWarningLabel,
+  ContentWarningNote,
+  useContentWarning,
+} from './ContentWarning';
 import { CopyLinkButton } from './CopyLinkButton';
 import { Cover } from './Cover';
 import { CoversHidden } from './coversHidden';
@@ -50,11 +56,13 @@ type Props = {
   slug: string;
   user: User | null;
   signedOut: boolean;
+  // Oturum henüz bilinmiyorsa true: yazar olup olmadığı belli değildir.
+  sessionLoading: boolean;
 };
 
 type Popup = 'settings' | 'menu' | 'lists';
 
-export function ArticlePage({ slug, user, signedOut }: Props) {
+export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
   const navigate = useNavigate();
   const navigationType = useNavigationType();
   const hideCovers = useContext(CoversHidden);
@@ -93,9 +101,14 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     };
   }, [slug]);
 
-  // Okuması bildirilecek makale: yayımlanmış ve güncel adresiyle açılmış olan.
+  const opened = lookup.status === 'ok' ? lookup.article : null;
+  const warning = useContentWarning(opened);
+  // Yazara sorulmaz; ötekiler onaylayana kadar yazı açılmış sayılmaz.
+  const gated = warning.needsConfirmation && user?.username !== opened?.author.username;
+
+  // Okuması bildirilecek makale: yayımlanmış, güncel adresiyle ve (uyarılıysa) onayla açılmış olan.
   const published =
-    lookup.status === 'ok' && !lookup.article.draft && lookup.article.slug === slug
+    lookup.status === 'ok' && !gated && !lookup.article.draft && lookup.article.slug === slug
       ? lookup.article
       : null;
   const readSlug = published?.slug ?? null;
@@ -170,6 +183,18 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
     );
   }
   const { author } = article;
+  if (gated) {
+    // Oturum yüklenirken yazara uyarı ekranı bir an bile gösterilmez.
+    if (sessionLoading) return null;
+    return (
+      <ContentWarningGate
+        title={article.title}
+        author={author.username}
+        warning={article.contentWarning!}
+        onAccept={warning.accept}
+      />
+    );
+  }
   const profilePath = `/profile/${encodeURIComponent(author.username)}`;
   const isOwner = user?.username === author.username;
   // Takip, favori ve okuma listesi ziyaretçiye ve yazar olmayan kullanıcıya gösterilir.
@@ -382,6 +407,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
               onErrors={setErrors}
             />
           )}
+          <ContentWarningNote warning={article.contentWarning} />
           <div className="row article-content" ref={contentRef}>
             <div className="col-md-12">
               <Markdown
@@ -441,6 +467,7 @@ export function ArticlePage({ slug, user, signedOut }: Props) {
                   {next.title}
                 </Link>
               </h3>
+              <ContentWarningLabel warning={next.contentWarning} />
               <p>{next.description}</p>
               <Link to={`/profile/${encodeURIComponent(next.author.username)}`}>
                 {next.author.username}

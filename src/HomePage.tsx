@@ -13,6 +13,7 @@ import {
 } from './api';
 import { prefetchArticlePage } from './articlePageLoader';
 import { avatarSrc } from './avatar';
+import { ContentWarningLabel } from './ContentWarning';
 import { Cover } from './Cover';
 import { CoversHidden } from './coversHidden';
 import { coverStyle } from './coverStyle';
@@ -111,6 +112,7 @@ export function ArticleCard(props: CardProps) {
         )}
         {reasonTag !== undefined && <div className="feed-reason">{`${reasonTag} etiketinden`}</div>}
         {showPinned && article.pinned && <span className="tag-default tag-pill">Sabitlendi</span>}
+        <ContentWarningLabel warning={article.contentWarning} />
         <Link to={`/article/${encodeURIComponent(article.slug)}`} className="preview-link">
           <h1 aria-level={subheading ? 2 : undefined}>{article.title}</h1>
           <p>{article.description}</p>

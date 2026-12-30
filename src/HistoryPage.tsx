@@ -7,6 +7,7 @@ import {
   type ReadingHistory,
   type ReadingHistoryResult,
 } from './api';
+import { ContentWarningLabel } from './ContentWarning';
 import { ErrorMessages } from './ErrorMessages';
 import { formatDate } from './format';
 import { PAGE_SIZE, Pagination, readPage } from './HomePage';
@@ -144,6 +145,7 @@ function HistoryFeed({ page }: { page: number }) {
             <h2>
               <Link to={`/article/${encodeURIComponent(article.slug)}`}>{article.title}</Link>
             </h2>
+            <ContentWarningLabel warning={article.contentWarning} />
             <div className="history-meta">
               <span>{article.author.username}</span>
               <time dateTime={readAt}>{formatDate(readAt)}</time>

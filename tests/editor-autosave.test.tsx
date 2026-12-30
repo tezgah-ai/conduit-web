@@ -94,10 +94,13 @@ const dragonValues = {
 const drafts = () => import('../src/editorDrafts');
 
 // Kaynak yokken editörün yazdığı kopyada `sources` boş dizi de olabilir, hiç olmayabilir de.
+// Aynısı boş içerik uyarısı için de geçerlidir.
 function withoutNoSources(draft: object | null) {
   if (!draft) return draft;
-  const { sources, ...rest } = draft as { sources?: unknown[] };
-  return sources?.length === 0 ? rest : draft;
+  const result = { ...draft } as { sources?: unknown[]; contentWarning?: string };
+  if (result.sources?.length === 0) delete result.sources;
+  if (result.contentWarning === '') delete result.contentWarning;
+  return result;
 }
 
 const json = (status: number, body: unknown) =>

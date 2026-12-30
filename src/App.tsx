@@ -80,7 +80,13 @@ function ArticleRoute({ session }: { session: Session }) {
   const signedOut = session.status === 'unauthenticated';
   return (
     <PageLoading key="article">
-      <LoadableArticlePage key={slug} slug={slug} user={user} signedOut={signedOut} />
+      <LoadableArticlePage
+        key={slug}
+        slug={slug}
+        user={user}
+        signedOut={signedOut}
+        sessionLoading={session.status === 'loading'}
+      />
     </PageLoading>
   );
 }
@@ -109,11 +115,17 @@ function ListRoute({ session }: { session: Session }) {
   );
 }
 
-function DraftRoute() {
+function DraftRoute({ session }: { session: Session }) {
   const token = useParams().token!;
+  const user = session.status === 'authenticated' ? session.user : null;
   return (
     <PageLoading key="draft">
-      <DraftPage key={token} token={token} />
+      <DraftPage
+        key={token}
+        token={token}
+        user={user}
+        sessionLoading={session.status === 'loading'}
+      />
     </PageLoading>
   );
 }
@@ -342,7 +354,7 @@ export function App() {
           <Route path="/editor/:slug" element={<EditorRoute session={session} />} />
           <Route path="/article/:slug" element={<ArticleRoute session={session} />} />
           <Route path="/article/:slug/versions" element={<VersionsRoute session={session} />} />
-          <Route path="/draft/:token" element={<DraftRoute />} />
+          <Route path="/draft/:token" element={<DraftRoute session={session} />} />
           <Route path="/shared-list/:token" element={<SharedListRoute />} />
           <Route
             path="/profile/:username"
