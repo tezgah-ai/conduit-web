@@ -12,6 +12,7 @@ const LABELS: [Type, string][] = [
   ['favorite', 'Makalelerimin favorilenmesi'],
   ['article', 'Takip ettiklerimden yeni makale'],
   ['announcement', 'Takip ettiklerimden duyuru'],
+  ['recommendation', 'Takip ettiklerimden yazı önerisi'],
 ];
 
 type Props = {

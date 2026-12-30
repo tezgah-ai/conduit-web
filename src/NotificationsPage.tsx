@@ -26,6 +26,7 @@ function NotificationItem({ notification }: { notification: Notification }) {
       notification.type === 'announcement'
         ? ` bir duyuru yayımladı: ${notification.announcement.body}`
         : undefined,
+    recommendation: `, ${article?.title} makalesini size önerdi`,
   }[type];
 
   return (
@@ -35,6 +36,9 @@ function NotificationItem({ notification }: { notification: Notification }) {
         <span className="notification-text">
           <strong>{actor.username}</strong>
           {rest}
+          {notification.type === 'recommendation' && notification.recommendation.note && (
+            <span className="recommendation-note">{notification.recommendation.note}</span>
+          )}
         </span>
         {!read && <span className="unread-mark" role="img" aria-label="Okunmadı" />}
       </Link>

@@ -2968,6 +2968,25 @@ footer > .container {
   flex-shrink: 0;
 }
 
+/* Öneri paneli liste panelinin yerinde açılır; alanlar, düğme ve mesajlar yapışmaz. */
+.recommend-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.recommend-panel p,
+.recommend-panel .error-messages {
+  margin-bottom: 0;
+}
+
+.notification-item .recommendation-note {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 /* Listelerim ve liste sayfaları: uzun adlar satır kırar. */
 .lists-page .list-column,
 .list-page .list-column {
