@@ -190,6 +190,9 @@ const SENTENCES = new Map([
   ['correction is the same as original', 'Doğrusu, hatalı cümleyle aynı olamaz'],
   ['poll already voted', 'Bu ankette zaten oy kullandınız'],
   ['poll has votes', 'Oy verildiği için anket değiştirilemez'],
+  ['announcement daily limit reached', '24 saatte en fazla bir duyuru yazabilirsiniz'],
+  ['announcement not found', 'Duyuru bulunamadı'],
+  ['announcement forbidden', 'Bu duyuru için yetkiniz yok'],
   ['highlights limit reached', 'Bir yazıda en fazla 100 cümle saklayabilirsiniz'],
   ["sources can't have more than 10 items", 'En fazla 10 kaynak eklenebilir'],
 ]);
@@ -910,6 +913,59 @@ export async function fetchProfile(
   }
 }
 
+export type Announcement = { id: number; body: string; createdAt: string };
+
+export type AnnouncementResult =
+  | { ok: true; announcement: Announcement }
+  | { ok: false; errors: string[] };
+
+// Yazarın son duyurusu. Yoksa ya da alınamazsa `null`: duyuru bölümü gösterilmez. Token
+// gönderilirse yazarın engellediği okur da `null` alır.
+export async function fetchLatestAnnouncement(
+  author: string,
+  token: string | null,
+): Promise<Announcement | null> {
+  try {
+    const query = new URLSearchParams({ author });
+    const response = await fetch(`/api/announcements/latest?${query}`, readInit(token));
+    if (!response.ok) return null;
+    const announcement = (await response.json())?.announcement;
+    return typeof announcement?.body === 'string' ? announcement : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function createAnnouncement(token: string, text: string): Promise<AnnouncementResult> {
+  try {
+    const response = await fetch('/api/announcements', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ announcement: { body: text } }),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (typeof body?.announcement?.body !== 'string') throw new Error('invalid body');
+    return { ok: true, announcement: body.announcement };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Duyuru zaten yoksa (404) da başarılı sayılır.
+export async function deleteAnnouncement(token: string, id: number): Promise<DeleteResult> {
+  try {
+    const response = await fetch(`/api/announcements/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok || response.status === 404) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 export type ArticleYear = { year: number; count: number };
 
 // Yazarın yazı yılları, en yeni önce. Alınamazsa boş liste: yıl seçimi gösterilmez.
@@ -1423,7 +1479,7 @@ export async function dismissCommentReports(
 export type Notification = {
   id: number;
   actor: { username: string; image: string | null };
-  // Takip bildiriminde `null`.
+  // Takip ve duyuru bildirimlerinde `null`.
   article: { slug: string; title: string } | null;
   createdAt: string;
   read: boolean;
@@ -1433,6 +1489,8 @@ export type Notification = {
       suggestion?: never;
     }
   | { type: 'suggestion'; suggestion?: never }
+  // Duyuru bildirimi duyurunun metnini taşır.
+  | { type: 'announcement'; announcement: { body: string }; suggestion?: never }
   // Cevap bildirimleri önerinin hatalı cümlesini taşır.
   | { type: 'suggestion_fixed' | 'suggestion_declined'; suggestion: { original: string } }
 );

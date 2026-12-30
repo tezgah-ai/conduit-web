@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
+import { AnnouncementSection } from './AnnouncementSection';
 import { fetchProfile, type Profile, type ProfileLookup, type User } from './api';
 import { avatarSrc } from './avatar';
 import { BlockButton } from './BlockButton';
@@ -169,6 +170,12 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
                 )}
               </ul>
             </div>
+            {/* Sekmelerin altındadır: form, sekmeleri telefonda ilk ekrandan itmez. */}
+            <AnnouncementSection
+              username={profile.username}
+              viewer={user?.username}
+              ownToken={own ? user?.token : undefined}
+            />
             {tab === 'authored' && (
               <YearFilter key={username} username={username} path={path} selected={year} />
             )}
