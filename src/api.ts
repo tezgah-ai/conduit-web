@@ -8,7 +8,11 @@ export type User = {
   hideCovers: boolean;
   // Bildirim türü başına açık/kapalı; kapalı türde yeni bildirim oluşmaz.
   notificationPreferences: NotificationPreferences;
+  // Profildeki adresler, kullanıcının verdiği sırayla.
+  links?: ProfileLink[];
 };
+
+export type ProfileLink = { name: string; url: string };
 
 // Yazım önerisi bildirimleri ayarlardan kapatılamaz.
 export type NotificationPreferences = Record<
@@ -17,7 +21,10 @@ export type NotificationPreferences = Record<
 >;
 
 // `PUT /api/user` yalnızca gönderilen alanları ve bildirim türlerini değiştirir.
-type UserChanges = Record<string, string | boolean | Partial<NotificationPreferences>>;
+type UserChanges = Record<
+  string,
+  string | boolean | Partial<NotificationPreferences> | ProfileLink[]
+>;
 
 export type CurrentUserResult =
   | { status: 'authenticated'; user: User }
@@ -146,6 +153,9 @@ const FIELD_NAMES = new Map([
   ['sources', 'Kaynaklar'],
   ['sourceName', 'Kaynak adı'],
   ['sourceUrl', 'Kaynak adresi'],
+  ['links', 'Adresler'],
+  ['linkName', 'Adres adı'],
+  ['linkUrl', 'Web adresi'],
   ['series', 'Seri'],
   ['contentWarning', 'İçerik uyarısı'],
   ['image', 'Profil resmi'],
@@ -200,6 +210,7 @@ const SENTENCES = new Map([
   ['recipient not a follower', 'Bu kişi takipçiniz değil'],
   ['highlights limit reached', 'Bir yazıda en fazla 100 cümle saklayabilirsiniz'],
   ["sources can't have more than 10 items", 'En fazla 10 kaynak eklenebilir'],
+  ["links can't have more than 5 items", 'En fazla 5 adres eklenebilir'],
 ]);
 
 function translateError(field: string, message: string): string {
@@ -933,6 +944,7 @@ export type Profile = Author & {
   blocking: boolean;
   // Oturum sahibinin takip ettiklerinden bu profili takip edenler: toplam sayı ve en çok üç ad.
   commonFollowers?: { count: number; usernames: string[] };
+  links?: ProfileLink[];
 };
 
 export type ProfileLookup =

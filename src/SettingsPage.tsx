@@ -9,6 +9,7 @@ import {
 } from './api';
 import { DeletedArticles } from './DeletedArticles';
 import { removeAccountDrafts } from './editorDrafts';
+import { filledLinks, LinksField } from './LinksField';
 import { MutedTags } from './MutedTags';
 import { NotificationSettings } from './NotificationSettings';
 import { storedToken } from './session';
@@ -27,6 +28,9 @@ const formValues = (user: User) => ({
   email: user.email,
   password: '',
   hideCovers: Boolean(user.hideCovers),
+  links: user.links ?? [],
+  // Formun açıldığı andaki liste; kullanıcının listeyi değiştirip değiştirmediğine bununla bakılır.
+  savedLinks: user.links ?? [],
 });
 
 // Başlık ve açıklaması geniş ekranda içeriğin solunda, dar ekranda üstünde durur.
@@ -70,13 +74,15 @@ export function SettingsPage({ user, onUpdate, onPreferencesSaved, onSignOut }: 
     event.preventDefault();
     setErrors([]);
     const token = storedToken() ?? user.token;
-    const { password, hideCovers, ...fields } = values;
-    // Boş şifre "değiştirme" demektir; API'ye gönderilmez. Kapak tercihi yalnızca
+    const { password, hideCovers, links, savedLinks, ...fields } = values;
+    const filled = filledLinks(links);
+    // Boş şifre "değiştirme" demektir; API'ye gönderilmez. Kapak tercihi ve adresler yalnızca
     // değiştirildiyse gönderilir: eski açılmış form başka cihazdaki seçimi ezmez.
     const result = await putUser(token, {
       ...fields,
       ...(password ? { password } : {}),
       ...(hideCovers !== Boolean(user.hideCovers) ? { hideCovers } : {}),
+      ...(JSON.stringify(filled) !== JSON.stringify(savedLinks) ? { links: filled } : {}),
     });
     if (result.ok) {
       onUpdate(result.user, token);
@@ -199,6 +205,10 @@ export function SettingsPage({ user, onUpdate, onPreferencesSaved, onSignOut }: 
                     Kapakları gizle
                   </label>
                 </fieldset>
+                <LinksField
+                  links={values.links}
+                  onChange={(links) => setValues((current) => ({ ...current, links }))}
+                />
                 <button className="btn btn-lg btn-primary" type="submit">
                   Ayarları Kaydet
                 </button>
