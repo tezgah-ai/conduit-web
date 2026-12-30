@@ -2,6 +2,8 @@
 // yorumlanmaz, düz metin olarak görünür; link ve resim adreslerinde yalnızca güvenli scheme'ler kabul edilir.
 import MarkdownIt from 'markdown-it';
 import { useMemo, type KeyboardEvent, type SyntheticEvent } from 'react';
+import { LINK_PATH } from './Icons';
+import { sectionNames } from './sectionNames';
 
 const SAFE_SCHEMES = ['http', 'https', 'mailto'];
 
@@ -128,6 +130,43 @@ markdown.core.ruler.push('zoomable_images', (state) => {
   }
 });
 
+// `##` başlıklarına bölüm linki düğmesi eklenir. Düğme başlığın dışındadır: başlığın metni ve adı
+// değişmez.
+markdown.core.ruler.push('section_links', (state) => {
+  if (!state.env.sections) return;
+  const headings = state.tokens.flatMap((token, index) => {
+    if (token.type !== 'heading_open' || token.tag !== 'h2') return [];
+    // Ekrandaki `textContent` ile aynı metin: resimlerin yazısı yoktur.
+    const title = (state.tokens[index + 1].children ?? [])
+      .map((child) => {
+        if (child.type === 'softbreak' || child.type === 'hardbreak') return '\n';
+        return child.type === 'image' ? '' : child.content;
+      })
+      .join('');
+    return [{ open: token, close: state.tokens[index + 2], title }];
+  });
+  const names = sectionNames(headings.map((heading) => heading.title));
+  headings.forEach(({ open, close, title }, index) => {
+    open.meta = { section: true };
+    close.meta = { name: names[index], label: `${title} bölümünün linkini kopyala` };
+  });
+});
+
+const LINK_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${LINK_PATH}"/></svg>`;
+
+markdown.renderer.rules.heading_open = (tokens, index, options, _env, self) => {
+  const heading = self.renderToken(tokens, index, options);
+  return tokens[index].meta?.section ? `<div class="section-heading">${heading}` : heading;
+};
+
+markdown.renderer.rules.heading_close = (tokens, index, options, _env, self) => {
+  const heading = self.renderToken(tokens, index, options);
+  const section: { name: string; label: string } | null = tokens[index].meta;
+  if (!section) return heading;
+  const label = markdown.utils.escapeHtml(section.label);
+  return `${heading}<button type="button" class="section-link" data-section="${section.name}" aria-label="${label}" title="Bölümün linkini kopyala">${LINK_ICON}</button></div>\n`;
+};
+
 markdown.renderer.rules.link_open = (tokens, index, options, env, self) => {
   if (env.newTab) {
     tokens[index].attrSet('target', '_blank');
@@ -158,20 +197,29 @@ type Props = {
   onZoom?: (image: HTMLImageElement) => void;
   // Linkler yeni sekmede açılır.
   newTab?: boolean;
+  // Verilirse `##` başlıklarının yanında düğme olur ve seçilen bölümün adı bildirilir.
+  onSection?: (name: string) => void;
 };
 
-export function Markdown({ source, onZoom, newTab = false }: Props) {
+export function Markdown({ source, onZoom, newTab = false, onSection }: Props) {
   const zoomable = onZoom !== undefined;
+  const sections = onSection !== undefined;
   // Nesne de saklanır: her çizimde yenisi verilirse React gövdeyi baştan yazabilir ve
   // pencere kapanınca odağın döneceği resim kaybolur.
   const html = useMemo(
-    () => ({ __html: markdown.render(source, { zoomable, newTab }) }),
-    [source, zoomable, newTab],
+    () => ({ __html: markdown.render(source, { zoomable, newTab, sections }) }),
+    [source, zoomable, newTab, sections],
   );
 
   function zoom(event: SyntheticEvent) {
     const image = (event.target as Element).closest('.zoomable-image')?.querySelector('img');
     if (image) onZoom?.(image);
+  }
+
+  function click(event: SyntheticEvent) {
+    const button = (event.target as Element).closest<HTMLElement>('.section-link');
+    if (button) onSection?.(button.dataset.section!);
+    else zoom(event);
   }
 
   // Yerel düğme gibi: `Enter` basınca, boşluk bırakınca açar; boşluk sayfayı kaydırmaz.
@@ -188,7 +236,7 @@ export function Markdown({ source, onZoom, newTab = false }: Props) {
 
   return (
     <div
-      onClick={zoomable ? zoom : undefined}
+      onClick={zoomable || sections ? click : undefined}
       onKeyDown={zoomable ? keyDown : undefined}
       onKeyUp={zoomable ? keyUp : undefined}
       dangerouslySetInnerHTML={html}
