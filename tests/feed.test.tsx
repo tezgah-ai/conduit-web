@@ -125,6 +125,8 @@ beforeEach(() => {
   on('GET /api/version', () => json(200, { version: '0.1.0' }));
   on('GET /api/tags', () => json(200, { tags: [] }));
   on('GET /api/user', () => json(200, { user: jake }));
+  // add-saved-searches: oturumlu `/` sayfası kayıtlı aramaları da ister.
+  on('GET /api/user/saved-searches', () => json(200, { savedSearches: [] }));
   withArticles([stranger, followed]);
   withFeed([followed]);
   localStorage.clear();

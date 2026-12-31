@@ -10,6 +10,7 @@ import {
 import { DeletedArticles } from './DeletedArticles';
 import { removeAccountDrafts } from './editorDrafts';
 import { filledLinks, LinksField } from './LinksField';
+import { MutedAuthors } from './MutedAuthors';
 import { MutedTags } from './MutedTags';
 import { NotificationSettings } from './NotificationSettings';
 import { OpmlDownload } from './OpmlDownload';
@@ -223,6 +224,12 @@ export function SettingsPage({ user, onUpdate, onPreferencesSaved, onSignOut }: 
               description="Bu etiketli yazılar ana sayfada ve akışınızda görünmez."
             >
               <MutedTags token={user.token} />
+            </Section>
+            <Section
+              title="Sessize alınan yazarlar"
+              description="Bu yazarların yazıları ana sayfada ve akışınızda görünmez."
+            >
+              <MutedAuthors token={user.token} />
             </Section>
             <Section
               title="Verileriniz"
