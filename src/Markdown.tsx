@@ -188,6 +188,17 @@ markdown.renderer.rules.image = (tokens, index, options, env, self) => {
 markdown.renderer.rules.table_open = () => '<div class="table-scroll">\n<table>\n';
 markdown.renderer.rules.table_close = () => '</table>\n</div>\n';
 
+// Boş olmayan kod bloğuna `Kopyala` düğmesi eklenir. Düğme `pre` dışındadır: kodla birlikte kaymaz.
+// Yazısı saklanan cümlelere girmez.
+for (const type of ['fence', 'code_block']) {
+  const rule = markdown.renderer.rules[type]!;
+  markdown.renderer.rules[type] = (tokens, index, options, env, self) => {
+    const block = rule(tokens, index, options, env, self);
+    if (!env.copyCode || !tokens[index].content.trim()) return block;
+    return `<div class="code-block"><button type="button" class="code-copy" data-no-highlight>Kopyala</button>${block}</div>\n`;
+  };
+}
+
 markdown.renderer.rules.s_open =() => '<del>';
 markdown.renderer.rules.s_close = () => '</del>';
 
@@ -199,16 +210,19 @@ type Props = {
   newTab?: boolean;
   // Verilirse `##` başlıklarının yanında düğme olur ve seçilen bölümün adı bildirilir.
   onSection?: (name: string) => void;
+  // Verilirse kod bloklarında `Kopyala` düğmesi olur ve basılan düğme bildirilir.
+  onCopyCode?: (button: HTMLElement) => void;
 };
 
-export function Markdown({ source, onZoom, newTab = false, onSection }: Props) {
+export function Markdown({ source, onZoom, newTab = false, onSection, onCopyCode }: Props) {
   const zoomable = onZoom !== undefined;
   const sections = onSection !== undefined;
+  const copyCode = onCopyCode !== undefined;
   // Nesne de saklanır: her çizimde yenisi verilirse React gövdeyi baştan yazabilir ve
   // pencere kapanınca odağın döneceği resim kaybolur.
   const html = useMemo(
-    () => ({ __html: markdown.render(source, { zoomable, newTab, sections }) }),
-    [source, zoomable, newTab, sections],
+    () => ({ __html: markdown.render(source, { zoomable, newTab, sections, copyCode }) }),
+    [source, zoomable, newTab, sections, copyCode],
   );
 
   function zoom(event: SyntheticEvent) {
@@ -217,9 +231,10 @@ export function Markdown({ source, onZoom, newTab = false, onSection }: Props) {
   }
 
   function click(event: SyntheticEvent) {
-    const button = (event.target as Element).closest<HTMLElement>('.section-link');
-    if (button) onSection?.(button.dataset.section!);
-    else zoom(event);
+    const button = (event.target as Element).closest<HTMLElement>('.section-link, .code-copy');
+    if (!button) zoom(event);
+    else if (button.matches('.code-copy')) onCopyCode?.(button);
+    else onSection?.(button.dataset.section!);
   }
 
   // Yerel düğme gibi: `Enter` basınca, boşluk bırakınca açar; boşluk sayfayı kaydırmaz.
@@ -236,7 +251,7 @@ export function Markdown({ source, onZoom, newTab = false, onSection }: Props) {
 
   return (
     <div
-      onClick={zoomable || sections ? click : undefined}
+      onClick={zoomable || sections || copyCode ? click : undefined}
       onKeyDown={zoomable ? keyDown : undefined}
       onKeyUp={zoomable ? keyUp : undefined}
       dangerouslySetInnerHTML={html}
