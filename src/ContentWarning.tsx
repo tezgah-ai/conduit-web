@@ -1,5 +1,5 @@
 // İçerik uyarısı: etiket, yazıdan önceki uyarı ekranı ve onayın tarayıcıda saklanması.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const PREFIX = 'contentWarningAccepted:';
 
@@ -17,14 +17,23 @@ export function ContentWarningNote({ warning }: { warning: string | null | undef
   return <p className="content-warning-note">{warningText(warning)}</p>;
 }
 
-type Warned = { createdAt: string; contentWarning?: string | null };
+type Warned = { id: number; createdAt: string; contentWarning?: string | null };
 
-// Onay yazının değişmeyen `createdAt` değerine ve uyarı metnine bağlıdır: `slug` başlıkla değişir.
-function storedWarning(createdAt: string): string | null {
+// Onay yazının değişmeyen `id` değerine ve uyarı metnine bağlıdır: `slug` başlıkla, `createdAt`
+// yayımla değişir. Eski onaylar `createdAt` anahtarındadır.
+function storedWarning(key: number | string): string | null {
   try {
-    return localStorage.getItem(`${PREFIX}${createdAt}`);
+    return localStorage.getItem(`${PREFIX}${key}`);
   } catch {
     return null;
+  }
+}
+
+function storeWarning(id: number, warning: string) {
+  try {
+    localStorage.setItem(`${PREFIX}${id}`, warning);
+  } catch {
+    // Onay saklanamazsa yazı sonraki açılışta yeniden sorulabilir.
   }
 }
 
@@ -33,16 +42,22 @@ export function useContentWarning(article: Warned | null) {
   // Depo kullanılamasa da buton yazıyı açar.
   const [accepted, setAccepted] = useState<string | null>(null);
   const warning = article?.contentWarning;
+  const id = article?.id;
+  const current = article ? storedWarning(article.id) : null;
+  // Eski kayda yalnızca `id` anahtarında kayıt yoksa bakılır.
+  const legacy =
+    !!article && !!warning && current === null && storedWarning(article.createdAt) === warning;
   const needsConfirmation =
-    !!article && !!warning && accepted !== warning && storedWarning(article.createdAt) !== warning;
+    !!article && !!warning && accepted !== warning && current !== warning && !legacy;
+
+  // Eski onay `id` anahtarına da yazılır; böylece yayımdan sonra da geçerli kalır.
+  useEffect(() => {
+    if (legacy && id !== undefined && warning) storeWarning(id, warning);
+  }, [legacy, id, warning]);
 
   function accept() {
     if (!article || !warning) return;
-    try {
-      localStorage.setItem(`${PREFIX}${article.createdAt}`, warning);
-    } catch {
-      // Onay saklanamazsa yazı sonraki açılışta yeniden sorulur.
-    }
+    storeWarning(article.id, warning);
     setAccepted(warning);
   }
 

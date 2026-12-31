@@ -805,6 +805,7 @@ export async function fetchSharedList(
 // Paylaşım linkiyle okunan makale.
 export type SharedArticle = Pick<
   Article,
+  | 'id'
   | 'slug'
   | 'title'
   | 'description'

@@ -5,6 +5,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { computedStyles } from './css-cascade';
+import type { SharedArticle } from '../src/api';
 import { sectionNames } from '../src/sectionNames';
 
 const base64url = (value: unknown) =>
@@ -666,10 +667,12 @@ test('[add-content-warnings#2.9] the warning line is hidden in print', async () 
 
 const TOKEN = 'paylasim-token';
 
+function serveShared(item: Article) {
+  on(`GET /api/draft-links/${TOKEN}`, () => json(200, { article: item }));
+}
+
 async function openShared() {
-  // Paylaşılan taslak cevabında `id` yoktur.
-  const { id: _id, ...shared } = article;
-  on(`GET /api/draft-links/${TOKEN}`, () => json(200, { article: { ...shared, draft: true } }));
+  serveShared({ ...article, draft: true });
   await open(`/draft/${TOKEN}`);
 }
 
@@ -699,6 +702,140 @@ test('[add-content-warnings#2.7] the author is not asked on the own shared draft
   await shownBody();
   expect(gateSeen()).toBe(false);
   expect(note()?.textContent).toContain(LABEL);
+});
+
+// --- keep-warning-acceptance-after-publish ------------------------------------------------------
+
+// Yayım `createdAt` değerini yeniler; `id` değişmez. Başlık ve `slug` da burada değişir.
+const published: Article = {
+  ...article,
+  slug: 'yayimlanan-yazi',
+  title: 'Yayımlanan yazı',
+  createdAt: '2026-12-30T10:00:00.000Z',
+  updatedAt: '2026-12-30T10:00:00.000Z',
+};
+
+function publish(item: Article = published) {
+  serve(item);
+  serveShared(item);
+}
+
+// Bu işten önce verilmiş onayın tarayıcıdaki kaydı.
+const acceptBefore = (createdAt: string, warning: string) =>
+  localStorage.setItem(`contentWarningAccepted:${createdAt}`, warning);
+
+async function shownWithoutGate() {
+  await shownBody();
+  expect(gate()).toBeNull();
+}
+
+test('[keep-warning-acceptance-after-publish#2.1] the id of the shared draft carries the acceptance to the published article', async () => {
+  // `tsc --noEmit` paylaşılan taslak tipinde `id` alanını arar.
+  const id: SharedArticle['id'] = article.id;
+  serveShared({ ...article, id, draft: true });
+  await open(`/draft/${TOKEN}`);
+  await accept();
+
+  publish();
+  await openArticle(published);
+
+  await shownWithoutGate();
+});
+
+test('[keep-warning-acceptance-after-publish#2.2] the draft link of the published article is not asked again either', async () => {
+  await openShared();
+  await accept();
+
+  publish();
+  await open(`/draft/${TOKEN}`);
+
+  await shownWithoutGate();
+  expect(address()).toBe(`/article/${published.slug}`);
+});
+
+test('[keep-warning-acceptance-after-publish#2.2] an acceptance on the article page survives a new createdAt', async () => {
+  await openArticle();
+  await accept();
+
+  publish();
+  await openArticle(published);
+
+  await shownWithoutGate();
+});
+
+test('[keep-warning-acceptance-after-publish#2.2] an article with another id is asked even with the same createdAt', async () => {
+  const other = { ...article, id: 3, slug: 'baska-yazi', title: 'Başka yazı' };
+  serve(other);
+  await openArticle();
+  await accept();
+
+  await openArticle(other);
+
+  await shownGate();
+  expect(pageText()).not.toContain(BODY_TEXT);
+});
+
+test('[keep-warning-acceptance-after-publish#2.2] a warning changed at publication is asked again', async () => {
+  const changed = 'Şiddet anlatılıyor';
+  await openShared();
+  await accept();
+
+  publish({ ...published, contentWarning: changed });
+  await openArticle(published);
+
+  expect((await shownGate()).textContent).toContain(changed);
+  expect(pageText()).not.toContain(BODY_TEXT);
+});
+
+test('[keep-warning-acceptance-after-publish#2.3] an old acceptance on the article page is kept and survives a new createdAt', async () => {
+  acceptBefore(article.createdAt, WARNING);
+  await openArticle();
+  await shownWithoutGate();
+  await settle();
+
+  publish();
+  await openArticle(published);
+
+  await shownWithoutGate();
+});
+
+test('[keep-warning-acceptance-after-publish#2.3] an old acceptance of a shared draft is kept after publication', async () => {
+  acceptBefore(article.createdAt, WARNING);
+  await openShared();
+  await shownWithoutGate();
+  await settle();
+
+  publish();
+  await openArticle(published);
+
+  await shownWithoutGate();
+});
+
+test('[keep-warning-acceptance-after-publish#2.3] an old acceptance of another warning text does not count', async () => {
+  acceptBefore(article.createdAt, 'Eski uyarı');
+  await openShared();
+  await shownGate();
+  expect(pageText()).not.toContain(BODY_TEXT);
+
+  publish();
+  await openArticle(published);
+
+  await shownGate();
+  expect(pageText()).not.toContain(BODY_TEXT);
+});
+
+test('[keep-warning-acceptance-after-publish#2.3] the old record is ignored once the article has a newer acceptance', async () => {
+  const changed = 'Şiddet anlatılıyor';
+  acceptBefore(article.createdAt, WARNING);
+  serve({ ...article, contentWarning: changed });
+  await openArticle();
+  await accept();
+
+  serve(article);
+  await openArticle();
+
+  expect((await shownGate()).textContent).toContain(WARNING);
+  expect(pageText()).not.toContain(BODY_TEXT);
 });
 
 // --- 2.8: okuma geçmişi -------------------------------------------------------------------------
