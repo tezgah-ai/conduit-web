@@ -18,6 +18,7 @@ import { articleMarkdown } from './articleMarkdown';
 import { AuthorMenu } from './AuthorMenu';
 import { avatarSrc } from './avatar';
 import { BackToTop } from './BackToTop';
+import { useToolbarLayout } from './toolbarLayout';
 import { Comments } from './Comments';
 import {
   ContentWarningGate,
@@ -87,6 +88,8 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
   const [zoomed, setZoomed] = useState<HTMLImageElement | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
+  useToolbarLayout(toolbar);
   const errorList = useRef<HTMLUListElement>(null);
   // Menü, favori ya da okuma listesi işlemi başarısız olduysa hata listesi görünüm alanına getirilir.
   const revealErrors = useRef(false);
@@ -340,7 +343,7 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
       <div className="container page article-layout">
         <TableOfContents content={contentRef} body={article.body} />
         <div className="article-toolbar-column">
-          <div className="article-toolbar" role="toolbar" aria-label="İşlemler">
+          <div ref={setToolbar} className="article-toolbar" role="toolbar" aria-label="İşlemler">
             {!article.draft && isReader && (
               <>
                 <FavoriteButton

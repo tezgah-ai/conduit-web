@@ -3366,10 +3366,18 @@ footer > .container {
     margin-left: auto;
   }
 
-  /* Bildirim ve bölüm linki alanı iki satırlı çubuğun üstünde kalır. */
+  /* Tek satırda boş alan bir yana toplanmaz; düğmeler eşit aralıklarla yayılır. */
+  .article-toolbar.single-row .back-to-top {
+    margin-left: 0;
+  }
+
+  /*
+   * Bildirim ve bölüm linki alanı çubuğun üstünde kalır. `--toolbar-height` yalnızca çubuk tek
+   * satırken tanımlıdır; yedek değer iki satırlı çubuğun yüksekliğidir.
+   */
   .article-toast,
   .article-page .form-control.section-link-field {
-    bottom: calc(117px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--toolbar-height, calc(109px + env(safe-area-inset-bottom, 0px))) + 8px);
   }
 
   .article-toolbar-link {
@@ -3403,9 +3411,9 @@ footer > .container {
     max-height: calc(100vh - 132px - env(safe-area-inset-bottom, 0px));
   }
 
-  /* Alt çubuk sayfa sonunu örtmez: iki satırken yüksekliği 109 px'tir. */
+  /* Alt çubuk sayfa sonunu örtmez: iki satırken yüksekliği 109 px'tir, tek satırken ölçülür. */
   .article-page ~ footer {
-    margin-bottom: calc(109px + env(safe-area-inset-bottom, 0px));
+    margin-bottom: var(--toolbar-height, calc(109px + env(safe-area-inset-bottom, 0px)));
   }
 
   /* Paylaşılan taslakta işlem çubuğu yoktur; menünün alt çubuğuna yeri `footer` dolgusu ayırır. */
