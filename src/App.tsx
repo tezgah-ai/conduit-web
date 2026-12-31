@@ -246,7 +246,10 @@ export function App() {
             element={
               session.status === 'authenticated' ? (
                 <PageLoading key="notifications">
-                  <NotificationsPage onListSettled={markAllRead} />
+                  <NotificationsPage
+                    username={session.user.username}
+                    onListSettled={markAllRead}
+                  />
                 </PageLoading>
               ) : session.status === 'unauthenticated' ? (
                 <Navigate to="/login" replace />

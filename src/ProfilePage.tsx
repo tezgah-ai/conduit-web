@@ -9,6 +9,7 @@ import { ChannelCover } from './ChannelCover';
 import { FollowButton } from './FollowButton';
 import { Feed, readPage } from './HomePage';
 import { MuteButton } from './MuteButton';
+import { AskQuestion, ProfileQuestions } from './ProfileQuestions';
 import { STATS_PATH } from './paths';
 import { storedToken } from './session';
 import { TopArticles } from './TopArticles';
@@ -194,11 +195,20 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
                 )}
               </ul>
             </div>
+            {user && !own && !profile.blocking && profile.acceptsQuestions && (
+              <AskQuestion key={`ask-${username}`} author={profile.username} token={user.token} />
+            )}
             {/* Sekmelerin altındadır: form, sekmeleri telefonda ilk ekrandan itmez. */}
             <AnnouncementSection
               username={profile.username}
               viewer={user?.username}
               ownToken={own ? user?.token : undefined}
+            />
+            <ProfileQuestions
+              key={`questions-${username}`}
+              author={profile.username}
+              ownToken={own ? user?.token : undefined}
+              showAnswered={tab === 'authored'}
             />
             {tab === 'authored' && (
               <YearFilter key={username} username={username} path={path} selected={year} />

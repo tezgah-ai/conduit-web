@@ -31,6 +31,9 @@ const formValues = (user: User) => ({
   email: user.email,
   password: '',
   hideCovers: Boolean(user.hideCovers),
+  acceptsQuestions: user.acceptsQuestions !== false,
+  // Formun açıldığı andaki seçim.
+  savedAcceptsQuestions: user.acceptsQuestions !== false,
   links: user.links ?? [],
   // Formun açıldığı andaki liste; kullanıcının listeyi değiştirip değiştirmediğine bununla bakılır.
   savedLinks: user.links ?? [],
@@ -76,14 +79,23 @@ export function SettingsPage({ user, onUpdate, onPreferencesSaved, onSignOut }: 
     event.preventDefault();
     setErrors([]);
     const token = storedToken() ?? user.token;
-    const { password, hideCovers, links, savedLinks, ...fields } = values;
+    const {
+      password,
+      hideCovers,
+      acceptsQuestions,
+      savedAcceptsQuestions,
+      links,
+      savedLinks,
+      ...fields
+    } = values;
     const filled = filledLinks(links);
-    // Boş şifre "değiştirme" demektir; API'ye gönderilmez. Kapak tercihi ve adresler yalnızca
-    // değiştirildiyse gönderilir: eski açılmış form başka cihazdaki seçimi ezmez.
+    // Boş şifre "değiştirme" demektir; API'ye gönderilmez. Kapak ve soru tercihleri ile adresler
+    // yalnızca değiştirildiyse gönderilir: eski açılmış form başka cihazdaki seçimi ezmez.
     const result = await putUser(token, {
       ...fields,
       ...(password ? { password } : {}),
       ...(hideCovers !== Boolean(user.hideCovers) ? { hideCovers } : {}),
+      ...(acceptsQuestions !== savedAcceptsQuestions ? { acceptsQuestions } : {}),
       ...(JSON.stringify(filled) !== JSON.stringify(savedLinks) ? { links: filled } : {}),
     });
     if (result.ok) {
@@ -205,6 +217,20 @@ export function SettingsPage({ user, onUpdate, onPreferencesSaved, onSignOut }: 
                       }}
                     />
                     Kapakları gizle
+                  </label>
+                </fieldset>
+                <fieldset className="form-group">
+                  <label className="settings-check">
+                    <input
+                      name="acceptsQuestions"
+                      type="checkbox"
+                      checked={values.acceptsQuestions}
+                      onChange={(event) => {
+                        const { checked } = event.target;
+                        setValues((current) => ({ ...current, acceptsQuestions: checked }));
+                      }}
+                    />
+                    Okurlardan soru al
                   </label>
                 </fieldset>
                 <LinksField
