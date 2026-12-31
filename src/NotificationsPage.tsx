@@ -11,12 +11,14 @@ function NotificationItem({ notification }: { notification: Notification }) {
   const { type, actor, article, read } = notification;
   // Hedef bildirimi okuyucunun kendisindendir: username yazılmaz, okuma özetine gider.
   const goal = type === 'goal';
+  // Hatırlatma da okuyucunun kendisindendir: username yazılmaz, yazıya gider.
+  const own = goal || type === 'reminder';
   const to = goal
     ? READING_SUMMARY_PATH
     : article
       ? `/article/${encodeURIComponent(article.slug)}`
       : `/profile/${encodeURIComponent(actor.username)}`;
-  // Cümlenin kalın yazılan username'den sonraki kısmı; hedef bildiriminde cümlenin tamamı.
+  // Cümlenin kalın yazılan username'den sonraki kısmı; hedef ve hatırlatma bildiriminde cümlenin tamamı.
   const rest = {
     follow: ' sizi takip etmeye başladı',
     comment: `, ${article?.title} makalesine yorum yaptı`,
@@ -35,6 +37,7 @@ function NotificationItem({ notification }: { notification: Notification }) {
     recommendation: `, ${article?.title} makalesini size önerdi`,
     pick: `, ${article?.title} makalesinde yorumunuzu öne çıkardı`,
     goal: 'Haftalık okuma hedefinize ulaştınız',
+    reminder: `Hatırlatma: ${article?.title}`,
   }[type];
 
   return (
@@ -42,7 +45,7 @@ function NotificationItem({ notification }: { notification: Notification }) {
       <Link to={to}>
         <img src={avatarSrc(actor)} alt="" />
         <span className="notification-text">
-          {!goal && <strong>{actor.username}</strong>}
+          {!own && <strong>{actor.username}</strong>}
           {rest}
           {notification.type === 'recommendation' && notification.recommendation.note && (
             <span className="recommendation-note">{notification.recommendation.note}</span>

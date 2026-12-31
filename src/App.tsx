@@ -15,6 +15,7 @@ import {
   NOTES_PATH,
   READING_LIST_PATH,
   READING_SUMMARY_PATH,
+  REMINDERS_PATH,
   SENTENCES_PATH,
   STATS_PATH,
 } from './paths';
@@ -48,6 +49,9 @@ const ReadingListPage = lazy(async () => ({
 }));
 const ReadingSummaryPage = lazy(async () => ({
   default: (await import('./ReadingSummaryPage')).ReadingSummaryPage,
+}));
+const RemindersPage = lazy(async () => ({
+  default: (await import('./RemindersPage')).RemindersPage,
 }));
 const SentencesPage = lazy(async () => ({
   default: (await import('./SentencesPage')).SentencesPage,
@@ -331,6 +335,20 @@ export function App() {
               session.status === 'authenticated' ? (
                 <PageLoading key="reading-summary">
                   <ReadingSummaryPage />
+                </PageLoading>
+              ) : session.status === 'unauthenticated' ? (
+                <Navigate to="/login" replace />
+              ) : session.status === 'unavailable' ? (
+                <p>İstek tamamlanamadı</p>
+              ) : null
+            }
+          />
+          <Route
+            path={REMINDERS_PATH}
+            element={
+              session.status === 'authenticated' ? (
+                <PageLoading key="reminders">
+                  <RemindersPage />
                 </PageLoading>
               ) : session.status === 'unauthenticated' ? (
                 <Navigate to="/login" replace />

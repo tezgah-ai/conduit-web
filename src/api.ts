@@ -19,7 +19,7 @@ export type ProfileLink = { name: string; url: string };
 export type NotificationPreferences = Record<
   Exclude<
     Notification['type'],
-    'suggestion' | 'suggestion_fixed' | 'suggestion_declined' | 'search' | 'pick'
+    'suggestion' | 'suggestion_fixed' | 'suggestion_declined' | 'search' | 'pick' | 'reminder'
   >,
   boolean
 >;
@@ -1663,6 +1663,8 @@ export type Notification = {
   | { type: 'pick'; suggestion?: never }
   // Haftalık okuma hedefi bildiriminde `actor` okuyucunun kendisidir.
   | { type: 'goal'; suggestion?: never }
+  // Hatırlatma bildiriminde de `actor` okuyucunun kendisidir.
+  | { type: 'reminder'; suggestion?: never }
   // Duyuru bildirimi duyurunun metnini taşır.
   | { type: 'announcement'; announcement: { body: string }; suggestion?: never }
   // Yazı önerisi bildirimi gönderenin notunu taşır; notsuz öneride `null`.
@@ -2438,5 +2440,79 @@ export async function sendReaction(
     return { ok: true, reactions: readReactions(body) };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Okuyucunun bir yazıya kurduğu, zamanı henüz gelmemiş hatırlatma.
+export type Reminder = { remindAt: string; article: { slug: string; title: string } };
+
+export type ReminderResult =
+  | { ok: true; reminder: Reminder | null }
+  | { ok: false; errors: string[] };
+
+const reminderPath = (slug: string) => `${articlePath(slug)}/reminder`;
+
+async function readReminder(path: string, init: RequestInit): Promise<ReminderResult> {
+  try {
+    const response = await fetch(path, init);
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    const { reminder } = await response.json();
+    if (reminder !== null && typeof reminder?.remindAt !== 'string') {
+      throw new Error('invalid body');
+    }
+    return { ok: true, reminder };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export const fetchReminder = (slug: string, token: string) =>
+  readReminder(reminderPath(slug), readInit(token));
+
+// `remindAt` saat dilimli ISO 8601 andır; eski hatırlatmanın yerine geçer.
+export const saveReminder = (token: string, slug: string, remindAt: string) =>
+  readReminder(reminderPath(slug), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+    body: JSON.stringify({ reminder: { remindAt } }),
+  });
+
+// Başarı cevabı gövdesizdir (204).
+export async function deleteReminder(token: string, slug: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(reminderPath(slug), {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: [REQUEST_FAILED] };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export type ReminderList =
+  | { status: 'ok'; reminders: Reminder[]; remindersCount: number }
+  | { status: 'error'; message: string };
+
+export async function fetchReminders(
+  query: { limit: number; offset: number },
+  token: string,
+): Promise<ReminderList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  try {
+    const response = await fetch(`/api/user/reminders?${params}`, readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (!Array.isArray(body?.reminders) || typeof body.remindersCount !== 'number') {
+      throw new Error('invalid body');
+    }
+    const { reminders, remindersCount } = body;
+    return { status: 'ok', reminders, remindersCount };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
   }
 }

@@ -48,6 +48,7 @@ import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
 import { saveFile } from './saveFile';
 import { RecommendArticle } from './RecommendArticle';
+import { RemindArticle } from './RemindArticle';
 import { ShareLinkSection } from './ShareLinkSection';
 import { SourceList } from './SourceList';
 import { readerId } from './readerId';
@@ -67,7 +68,7 @@ type Props = {
   sessionLoading: boolean;
 };
 
-type Popup = 'settings' | 'menu' | 'lists' | 'recommend';
+type Popup = 'settings' | 'menu' | 'lists' | 'recommend' | 'remind';
 
 export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
   const navigate = useNavigate();
@@ -83,7 +84,7 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [locking, setLocking] = useState(false);
   const [pinning, setPinning] = useState(false);
-  // Okuma ayarları, liste ve öneri panelleri ile yazar menüsünden en çok biri açıktır.
+  // Okuma ayarları, liste, öneri ve hatırlatma panelleri ile yazar menüsünden en çok biri açıktır.
   const [popup, setPopup] = useState<Popup | null>(null);
   // Büyütülen gövde resmi.
   const [zoomed, setZoomed] = useState<HTMLImageElement | null>(null);
@@ -379,6 +380,13 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
                 slug={article.slug}
                 open={popup === 'recommend'}
                 onOpenChange={(open) => togglePopup('recommend', open)}
+              />
+            )}
+            {!article.draft && user && (
+              <RemindArticle
+                slug={article.slug}
+                open={popup === 'remind'}
+                onOpenChange={(open) => togglePopup('remind', open)}
               />
             )}
             <ReadingSettings

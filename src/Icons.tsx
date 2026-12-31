@@ -40,3 +40,7 @@ export const AddToListIcon = () => <Icon path="M4 6h13M4 12h9M4 18h9M18 14v6M15 
 export const RecommendIcon = () => <Icon path="M21 3 10 14M21 3l-7 18-4-7-7-4z" />;
 
 export const MoreIcon = () => <Icon path="M5 12h.01M12 12h.01M19 12h.01" />;
+
+export const ReminderIcon = () => (
+  <Icon path="M12 8v5l3 2M12 4a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5 3L2 6M19 3l3 3" />
+);

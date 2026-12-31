@@ -1961,6 +1961,7 @@ footer > .container {
 .my-comments-page h1,
 .sentences-page h1,
 .history-page h1,
+.reminders-page h1,
 .reading-summary-page h1,
 .settings-page h1 {
   font-size: clamp(2rem, 1.6rem + 1.8vw, 3rem);
@@ -2042,6 +2043,32 @@ footer > .container {
 /* Okuma Geçmişi sayfası: uzun başlık sarılır. */
 .history-page .list-column {
   overflow-wrap: anywhere;
+}
+
+/* Hatırlatmalarım sayfası: uzun başlık sarılır. */
+.reminders-page .list-column {
+  overflow-wrap: anywhere;
+}
+
+.reminder-entries {
+  list-style: none;
+  padding: 0;
+}
+
+.reminder-item {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.reminder-item h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.reminder-meta {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
 /* Okuma Özeti sayfası: uzun etiket ve yazar adı sarılır. */
@@ -3143,6 +3170,19 @@ footer > .container {
 
 .recommend-panel p,
 .recommend-panel .error-messages {
+  margin-bottom: 0;
+}
+
+/* Hatırlatma paneli: düğmeler, gün alanı ve mesajlar yapışmaz. */
+.remind-panel,
+.remind-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.remind-panel p,
+.remind-panel .error-messages {
   margin-bottom: 0;
 }
 
