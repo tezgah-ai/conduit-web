@@ -15,15 +15,12 @@ export type User = {
 export type ProfileLink = { name: string; url: string };
 
 // Yazım önerisi bildirimleri ayarlardan kapatılamaz; arama bildirimi her kayıtlı aramada ayrıdır.
+// Öne çıkarma (`pick`) bildiriminin de ayarı yoktur.
 export type NotificationPreferences = Record<
-<<<<<<< HEAD
   Exclude<
     Notification['type'],
-    'suggestion' | 'suggestion_fixed' | 'suggestion_declined' | 'search'
+    'suggestion' | 'suggestion_fixed' | 'suggestion_declined' | 'search' | 'pick'
   >,
-=======
-  Exclude<Notification['type'], 'suggestion' | 'suggestion_fixed' | 'suggestion_declined' | 'pick'>,
->>>>>>> origin/main
   boolean
 >;
 
