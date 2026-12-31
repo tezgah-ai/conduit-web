@@ -89,6 +89,19 @@ export async function fetchExport(token: string): Promise<ExportResult> {
   }
 }
 
+// Takip edilen yazarların RSS adresleri (OPML); cevap gövdesi olduğu gibi dosyaya yazılır.
+export async function fetchFollowingOpml(token: string): Promise<ExportResult> {
+  try {
+    const response = await fetch('/api/user/following/opml', {
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, file: await response.blob() };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 // Şifre yenileme cevapları başarıda gövdesizdir (204).
 export function requestPasswordReset(email: string): Promise<PasswordResetResult> {
   return sendPasswordReset('POST', { email });

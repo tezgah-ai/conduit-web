@@ -2394,6 +2394,15 @@ footer > .container {
   }
 }
 
+/* `Verilerimi İndir` altındaki OPML butonu ve açıklaması. */
+.opml-download {
+  margin-top: 16px;
+}
+
+.opml-download p {
+  margin: 8px 0 0;
+}
+
 .link-row {
   margin-bottom: 1rem;
 }
