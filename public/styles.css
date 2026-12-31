@@ -1546,6 +1546,13 @@ footer > .container {
   outline-offset: 2px;
 }
 
+/* Adresin gösterdiği yorum (`#yorum_<id>`). */
+.article-page .card.comment-target {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px var(--brand);
+  scroll-margin-top: 1rem;
+}
+
 /* Cevaplar ve cevap formu üst yorumun altında girintilidir. */
 .article-page .card.comment-reply,
 .article-page .reply-form {
@@ -1951,6 +1958,7 @@ footer > .container {
 .stats-page h1,
 .notifications-page h1,
 .notes-page h1,
+.my-comments-page h1,
 .sentences-page h1,
 .history-page h1,
 .reading-summary-page h1,
@@ -1959,7 +1967,7 @@ footer > .container {
   font-weight: 800;
 }
 
-/* Okuma Listesi'ndeki `Listelerim`, `Notlarım` ve `Cümlelerim` linkleri. */
+/* Okuma Listesi'ndeki `Listelerim`, `Notlarım`, `Cümlelerim` ve `Yorumlarım` linkleri. */
 .reading-list-links {
   display: flex;
   flex-wrap: wrap;
@@ -1994,6 +2002,40 @@ footer > .container {
 
 .my-note-text {
   margin: 0;
+  white-space: pre-wrap;
+}
+
+/* Yorumlarım sayfası: yorumun satır sonları korunur, uzun kelime sarılır. */
+.my-comments-page .list-column {
+  overflow-wrap: anywhere;
+}
+
+.my-comments {
+  list-style: none;
+  padding: 0;
+}
+
+.my-comments li {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.my-comments h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.my-comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.my-comments .card-text {
+  margin-bottom: 0.5rem;
   white-space: pre-wrap;
 }
 
