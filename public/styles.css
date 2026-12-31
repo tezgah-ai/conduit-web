@@ -4160,6 +4160,41 @@ footer > .container {
   flex-shrink: 0;
 }
 
+/* Bu Hafta Konuşulanlar: boşluksuz uzun başlık dar ekranda satır kırar. */
+.discussed-articles {
+  margin-top: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.discussed-articles h2 {
+  margin-bottom: 0.5rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.discussed-articles ol {
+  list-style: none;
+}
+
+.discussed-articles li + li {
+  margin-top: 0.75rem;
+}
+
+.discussed-articles a {
+  display: block;
+  font-weight: 600;
+}
+
+.discussed-articles .content-warning-label {
+  margin-bottom: 0;
+}
+
+.discussed-articles-count {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
 .home-page .sidebar .all-tags {
   display: inline-block;
   margin-top: 0.5rem;

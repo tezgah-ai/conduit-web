@@ -2,6 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNod
 import { Link, useParams, useSearchParams } from 'react-router';
 import {
   fetchArticles,
+  fetchDiscussedArticles,
   fetchDrafts,
   fetchFeed,
   fetchFollowedTags,
@@ -9,6 +10,7 @@ import {
   fetchTags,
   type ArticleList,
   type ArticlePreview,
+  type DiscussedArticle,
   type PopularTag,
 } from './api';
 import { prefetchArticlePage } from './articlePageLoader';
@@ -17,6 +19,7 @@ import { ContentWarningLabel } from './ContentWarning';
 import { Cover } from './Cover';
 import { CoversHidden } from './coversHidden';
 import { coverStyle } from './coverStyle';
+import { DiscussedArticles } from './DiscussedArticles';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
 import { GROUPS_PATH } from './paths';
@@ -410,6 +413,23 @@ export function HomePage({ session }: { session: Session }) {
     };
   }, [following]);
 
+  // Kenar çubuğu sekme değişince yeniden kurulduğu için liste burada tutulur. Etiket sayfasında
+  // istenmez; çıkış yapılınca ziyaretçinin listesi yeniden alınır.
+  const [discussed, setDiscussed] = useState<DiscussedArticle[]>([]);
+  const showDiscussed = tag === undefined;
+  const signedOut = session.status === 'unauthenticated';
+  useEffect(() => {
+    if (!showDiscussed) return;
+    let active = true;
+    fetchDiscussedArticles(storedToken()).then((result) => {
+      if (active) setDiscussed(result);
+    });
+    return () => {
+      active = false;
+      setDiscussed([]);
+    };
+  }, [showDiscussed, signedOut]);
+
   // Dar ekranda sekme satırı kayar: seçili sekme, sayfa kaydırılmadan satırın içine getirilir.
   const tabs = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
@@ -444,6 +464,7 @@ export function HomePage({ session }: { session: Session }) {
       <Link className="all-tags" to="/tags">
         Tüm etiketler
       </Link>
+      {showDiscussed && <DiscussedArticles articles={discussed} />}
     </div>
   );
 
