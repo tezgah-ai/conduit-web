@@ -12,6 +12,7 @@ import { removeAccountDrafts } from './editorDrafts';
 import { filledLinks, LinksField } from './LinksField';
 import { MutedTags } from './MutedTags';
 import { NotificationSettings } from './NotificationSettings';
+import { OpmlDownload } from './OpmlDownload';
 import { saveFile } from './saveFile';
 import { storedToken } from './session';
 
@@ -242,6 +243,7 @@ export function SettingsPage({ user, onUpdate, onPreferencesSaved, onSignOut }: 
               >
                 Verilerimi İndir
               </button>
+              <OpmlDownload token={user.token} />
             </Section>
             <Section title="Silinen yazılar" description="Silinenler 30 gün saklanır.">
               <DeletedArticles token={user.token} />
