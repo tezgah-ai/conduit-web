@@ -425,13 +425,21 @@ test('[add-article-preview#1.3] body links in the preview open in a new tab', as
   }
 });
 
-test('[add-article-preview#1.3] body links on the article page are unchanged', async () => {
+// Dış linkler add-external-link-marks ile yeni sekmede açılır; burada sitenin kendi linkleri sınanır.
+test('[add-article-preview#1.3] site links on the article page are unchanged', async () => {
+  const body = `[göreli](/profile/jake) ve [tam](${window.location.origin}/login)`;
+  routes[`GET /api/articles/${dragon.slug}`] = () =>
+    json(200, { article: { ...dragon, body } });
   await openApp(`/article/${dragon.slug}`);
 
   await waitFor(() => expect(document.querySelector('.article-content a')).not.toBeNull());
 
-  expect(find('.article-content a').getAttribute('target')).toBeNull();
-  expect(find('.article-content a').getAttribute('rel')).toBeNull();
+  const links = Array.from(document.querySelectorAll('.article-content a'));
+  expect(links).toHaveLength(2);
+  for (const link of links) {
+    expect(link.getAttribute('target'), link.textContent!).toBeNull();
+    expect(link.getAttribute('rel'), link.textContent!).toBeNull();
+  }
 });
 
 // ---------------------------------------------------------------------------------------------

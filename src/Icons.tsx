@@ -1,3 +1,5 @@
+import { EXTERNAL_PATH, NEW_TAB_LABEL } from './externalLink';
+
 // İşlem çubuğunun simgeleri. Süstür: ekran okuyucuya söylenmez, düğmenin adını metni verir.
 function Icon({ path, filled = false }: { path: string; filled?: boolean }) {
   return (
@@ -40,3 +42,24 @@ export const AddToListIcon = () => <Icon path="M4 6h13M4 12h9M4 18h9M18 14v6M15 
 export const RecommendIcon = () => <Icon path="M21 3 10 14M21 3l-7 18-4-7-7-4z" />;
 
 export const MoreIcon = () => <Icon path="M5 12h.01M12 12h.01M19 12h.01" />;
+
+// Dış link işareti: linkin erişilebilir adına eklenir, metnine yazı eklemez. Gövdenin HTML'indeki
+// işaret de aynı yapıdadır.
+export const ExternalLinkMark = () => (
+  <span className="external-link-mark" role="img" aria-label={NEW_TAB_LABEL}>
+    <svg
+      viewBox="0 0 24 24"
+      width="10"
+      height="10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={EXTERNAL_PATH} />
+    </svg>
+  </span>
+);

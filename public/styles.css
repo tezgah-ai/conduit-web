@@ -4855,6 +4855,27 @@ footer > .container {
   min-height: 44px;
 }
 
+/* Dış link işareti link rengini izler. Simge akışın dışındadır: yeri boşlukla ayrılır, böylece son
+   sözcükten kopup tek başına alt satıra düşmez. */
+.external-link-mark {
+  position: relative;
+  padding-left: 0.9em;
+}
+
+.external-link-mark svg {
+  position: absolute;
+  top: 0.15em;
+  left: 0.2em;
+  width: 0.65em;
+  height: 0.65em;
+}
+
+@media print {
+  .external-link-mark {
+    display: none;
+  }
+}
+
 /* Sesli okuma düğmeleri: gövdeyle aynı hizadadır; dar ekranda alt satıra sarılır. */
 .article-page .speech-controls {
   display: flex;
