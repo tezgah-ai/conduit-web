@@ -13,6 +13,7 @@ const LABELS: [Type, string][] = [
   ['article', 'Takip ettiklerimden yeni makale'],
   ['announcement', 'Takip ettiklerimden duyuru'],
   ['recommendation', 'Takip ettiklerimden yazı önerisi'],
+  ['goal', 'Haftalık okuma hedefine ulaşınca'],
 ];
 
 type Props = {
