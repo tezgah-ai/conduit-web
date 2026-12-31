@@ -4160,7 +4160,6 @@ footer > .container {
   flex-shrink: 0;
 }
 
-<<<<<<< HEAD
 /* Bu Hafta Konuşulanlar: boşluksuz uzun başlık dar ekranda satır kırar. */
 .discussed-articles {
   margin-top: 1.5rem;
@@ -4196,7 +4195,6 @@ footer > .container {
   font-size: 0.875rem;
 }
 
-=======
 .home-page .sidebar .all-tags {
   display: inline-block;
   margin-top: 0.5rem;
@@ -4222,7 +4220,6 @@ footer > .container {
   overflow-wrap: anywhere;
 }
 
->>>>>>> origin/main
 @media (min-width: 900px) {
   .article-preview {
     flex-direction: row;

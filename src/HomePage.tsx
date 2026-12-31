@@ -461,13 +461,10 @@ export function HomePage({ session }: { session: Session }) {
           </Link>
         ))}
       </div>
-<<<<<<< HEAD
-      {showDiscussed && <DiscussedArticles articles={discussed} />}
-=======
       <Link className="all-tags" to="/tags">
         Tüm etiketler
       </Link>
->>>>>>> origin/main
+      {showDiscussed && <DiscussedArticles articles={discussed} />}
     </div>
   );
 

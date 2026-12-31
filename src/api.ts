@@ -1244,7 +1244,6 @@ export async function fetchTagDirectory(): Promise<PopularTag[] | null> {
   }
 }
 
-<<<<<<< HEAD
 export type DiscussedArticle = ArticlePreview & { commentsCount: number };
 
 // Kenar çubuğunun yardımcı içeriğidir: alınamazsa boş kalır.
@@ -1257,11 +1256,11 @@ export async function fetchDiscussedArticles(token: string | null): Promise<Disc
   } catch {
     return [];
   }
-=======
+}
+
 // Etiket kenar çubuğu yardımcı içeriktir: alınamazsa boş kalır.
 export async function fetchTags(): Promise<PopularTag[]> {
   return (await fetchTagDirectory()) ?? [];
->>>>>>> origin/main
 }
 
 export type TagAuthor = { username: string; image: string | null; articlesCount: number };
