@@ -22,6 +22,7 @@ import { coverStyle } from './coverStyle';
 import { DiscussedArticles } from './DiscussedArticles';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
+import { GROUPS_PATH } from './paths';
 import { RandomArticleButton } from './RandomArticleButton';
 import { SavedSearches } from './SavedSearches';
 import { readSearchFilters, SEARCH_MAX_LENGTH, SearchBox } from './SearchBox';
@@ -460,7 +461,13 @@ export function HomePage({ session }: { session: Session }) {
           </Link>
         ))}
       </div>
+<<<<<<< HEAD
       {showDiscussed && <DiscussedArticles articles={discussed} />}
+=======
+      <Link className="all-tags" to="/tags">
+        Tüm etiketler
+      </Link>
+>>>>>>> origin/main
     </div>
   );
 
@@ -565,6 +572,11 @@ export function HomePage({ session }: { session: Session }) {
             key={JSON.stringify(['authors', tag, session.status === 'unauthenticated'])}
             tag={tag}
           />
+        )}
+        {following && signedIn && (
+          <Link className="groups-link" to={GROUPS_PATH}>
+            Gruplarım
+          </Link>
         )}
         {following && followedTags.length > 0 && (
           <ul className="followed-tags">

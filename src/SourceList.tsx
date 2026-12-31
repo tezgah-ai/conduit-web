@@ -1,8 +1,10 @@
 import type { ArticleSource } from './api';
+import { isExternalLink } from './externalLink';
+import { ExternalLinkMark } from './Icons';
 
 type Props = {
   sources?: ArticleSource[];
-  // Önizlemede link yeni sekmede açılır: yazılanlar kaybolmaz.
+  // Önizlemede sitenin linki de yeni sekmede açılır: yazılanlar kaybolmaz.
   newTab?: boolean;
 };
 
@@ -15,16 +17,19 @@ export function SourceList({ sources = [], newTab = false }: Props) {
       <ol>
         {sources.map((source, index) => {
           const url = source.url.trim();
+          // Önizlemedeki adres henüz doğrulanmamıştır: yalnızca web adresi link olur.
+          const href = /^https?:\/\//i.test(url) ? url : undefined;
+          const external = href !== undefined && isExternalLink(href, window.location.href);
           return (
             <li key={index}>
               {source.name.trim()}
-              {/* Önizlemedeki adres henüz doğrulanmamıştır: yalnızca web adresi link olur. */}
               <a
-                href={/^https?:\/\//i.test(url) ? url : undefined}
-                target={newTab ? '_blank' : undefined}
+                href={href}
+                target={newTab || external ? '_blank' : undefined}
                 rel="noopener noreferrer nofollow"
               >
                 {url}
+                {external && <ExternalLinkMark />}
               </a>
             </li>
           );

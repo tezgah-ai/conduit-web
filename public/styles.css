@@ -1955,6 +1955,8 @@ footer > .container {
 .reading-list-page h1,
 .lists-page h1,
 .list-page h1,
+.groups-page h1,
+.group-page h1,
 .stats-page h1,
 .notifications-page h1,
 .notes-page h1,
@@ -3154,7 +3156,9 @@ footer > .container {
 
 /* Listelerim ve liste sayfaları: uzun adlar satır kırar. */
 .lists-page .list-column,
-.list-page .list-column {
+.list-page .list-column,
+.groups-page .list-column,
+.group-page .list-column {
   overflow-wrap: anywhere;
 }
 
@@ -3173,6 +3177,75 @@ footer > .container {
 
 .reading-lists a span:last-child {
   flex-shrink: 0;
+}
+
+/* Akışım'daki `Gruplarım` linki. */
+.groups-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Grup sayfasındaki üyeler. */
+.group-authors {
+  list-style: none;
+  padding: 0;
+}
+
+.group-author {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.group-author a {
+  min-width: 0;
+}
+
+.group-author .btn {
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+}
+
+/* Profildeki grup paneli düğmelerin altında kendi satırında açılır. */
+.group-picker {
+  display: contents;
+}
+
+.group-picker-panel {
+  order: 1;
+  flex-basis: 100%;
+  max-width: 340px;
+  padding: 1rem;
+  background: var(--surface-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+
+.profile-page .user-info .group-picker-panel .error-messages {
+  color: var(--text);
+}
+
+/* Dar ekranda panel, sayfa kaydırılmadan görünsün diye alt çubuğun üstünde durur. */
+@media (max-width: 899.98px) {
+  .group-picker-panel {
+    position: fixed;
+    z-index: 8;
+    right: 12px;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    max-width: none;
+    max-height: calc(100vh - 180px - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+  }
 }
 
 /* Liste sayfasındaki paylaşım bölümü. */
@@ -4087,6 +4160,7 @@ footer > .container {
   flex-shrink: 0;
 }
 
+<<<<<<< HEAD
 /* Bu Hafta Konuşulanlar: boşluksuz uzun başlık dar ekranda satır kırar. */
 .discussed-articles {
   margin-top: 1.5rem;
@@ -4122,6 +4196,33 @@ footer > .container {
   font-size: 0.875rem;
 }
 
+=======
+.home-page .sidebar .all-tags {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+
+/* Bütün etiketler sayfası: boşluksuz uzun ad satır içinde kırılır. */
+.tag-directory input {
+  margin-bottom: 1rem;
+}
+
+.tag-directory ul {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tag-directory li {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.tag-directory a {
+  overflow-wrap: anywhere;
+}
+
+>>>>>>> origin/main
 @media (min-width: 900px) {
   .article-preview {
     flex-direction: row;
@@ -4789,5 +4890,40 @@ footer > .container {
 }
 
 .article-page .content-warning-gate .btn {
+  min-height: 44px;
+}
+
+/* Dış link işareti link rengini izler. Simge akışın dışındadır: yeri boşlukla ayrılır, böylece son
+   sözcükten kopup tek başına alt satıra düşmez. */
+.external-link-mark {
+  position: relative;
+  padding-left: 0.9em;
+}
+
+.external-link-mark svg {
+  position: absolute;
+  top: 0.15em;
+  left: 0.2em;
+  width: 0.65em;
+  height: 0.65em;
+}
+
+@media print {
+  .external-link-mark {
+    display: none;
+  }
+}
+
+/* Sesli okuma düğmeleri: gövdeyle aynı hizadadır; dar ekranda alt satıra sarılır. */
+.article-page .speech-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: var(--reading-width);
+  margin: 0 auto 1rem;
+}
+
+.article-page .speech-controls .btn {
   min-height: 44px;
 }
