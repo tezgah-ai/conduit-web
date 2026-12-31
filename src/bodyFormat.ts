@@ -72,12 +72,13 @@ function spaced(text: string, stars: Set<number>, position: number): boolean {
 // Bir açılış ve kapanış eşi: `open` ve `close` işaretlerin başladığı yer, `size` yıldız sayısı.
 type Pair = { open: number; close: number; size: number };
 
-// `from`-`to` arasındaki eşleşen yıldızlar. `loose`: yalnızca açabilen ya da yalnızca
-// kapatabilen bir dizi eşsiz kaldı; eşi aralığın dışında olabilir.
+// `from`-`to` arasındaki eşleşen yıldızlar. `split`: hem yalnızca kapatabilen hem yalnızca
+// açabilen bir dizi eşsiz kaldı; ikisinin de eşi aralığın dışında (`a** ve **b`). Tek yönde
+// eşsiz kalan dizi düz yıldızdır (`kedi* uyur`).
 function pairUp(text: string, stars: Set<number>, from: number, to: number) {
   const pairs: Pair[] = [];
   const waiting: { at: number; left: number; closes: boolean }[] = [];
-  let loose = false;
+  let strayCloser = false;
   let at = from;
   while (at < to) {
     if (!stars.has(at)) {
@@ -100,11 +101,11 @@ function pairUp(text: string, stars: Set<number>, from: number, to: number) {
     }
     if (used < length) {
       if (opens) waiting.push({ at, left: length - used, closes });
-      else if (closes) loose = true;
+      else if (closes) strayCloser = true;
     }
     at = next;
   }
-  return { pairs, loose: loose || waiting.some((run) => !run.closes) };
+  return { pairs, split: strayCloser && waiting.some((run) => !run.closes) };
 }
 
 function span(
@@ -129,9 +130,9 @@ function span(
   while (stars.has(after)) after++;
   const size = Math.min(from - before, after - to);
 
-  // İçeride eşi dışarıda kalan bir işaret yoksa uçlardaki yıldızlar tek bir çifttir.
+  // İçeride eşleri dışarıda kalan işaretler yoksa uçlardaki yıldızlar tek bir çifttir.
   const core = pairUp(text, stars, from, to);
-  const wrapped = size > 0 && !core.loose;
+  const wrapped = size > 0 && !core.split;
   const first = Math.min(start, from - size);
   const last = Math.max(end, to + size);
   const inner = wrapped ? core.pairs : pairUp(text, stars, first, last).pairs;
