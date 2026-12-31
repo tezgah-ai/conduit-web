@@ -169,6 +169,7 @@ const FIELD_NAMES = new Map([
   ['options', 'Seçenekler'],
   ['text', 'Cümle'],
   ['note', 'Metin'],
+  ['searchName', 'Arama adı'],
 ]);
 
 const FIELD_MESSAGES = new Map([
@@ -186,6 +187,7 @@ const SENTENCES = new Map([
   ['token is invalid', SESSION_INVALID],
   ['article not found', 'Makale bulunamadı'],
   ['list not found', 'Liste bulunamadı'],
+  ['savedSearches limit reached', 'En fazla 10 arama kaydedebilirsiniz'],
   ['comment not found', 'Yorum bulunamadı'],
   ['profile not found', 'Profil bulunamadı'],
   ['article forbidden', 'Bu makale için yetkiniz yok'],
@@ -946,6 +948,8 @@ export type Profile = Author & {
   followersCount: number;
   // Yalnızca istek yapan kullanıcı bu profili engelliyorsa true.
   blocking: boolean;
+  // Yalnızca istek yapan kullanıcı bu yazarı sessize aldıysa true.
+  muted: boolean;
   // Oturum sahibinin takip ettiklerinden bu profili takip edenler: toplam sayı ve en çok üç ad.
   commonFollowers?: { count: number; usernames: string[] };
   links?: ProfileLink[];
@@ -1062,6 +1066,30 @@ export async function setBlocking(
   blocking: boolean,
 ): Promise<ProfileResult> {
   return sendProfileAction(token, `${profilePath(username)}/block`, blocking);
+}
+
+// `muted` true ise yazarı sessize alır, false ise geri açar.
+export async function setAuthorMute(
+  token: string,
+  username: string,
+  muted: boolean,
+): Promise<ProfileResult> {
+  return sendProfileAction(token, `${profilePath(username)}/mute`, muted);
+}
+
+export type AuthorListResult = { ok: true; authors: string[] } | { ok: false; errors: string[] };
+
+// Oturum sahibinin sessize aldığı yazarlar, alfabetik sırayla.
+export async function fetchMutedAuthors(token: string): Promise<AuthorListResult> {
+  try {
+    const response = await fetch('/api/user/muted-authors', readInit(token));
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    const authors = (await response.json())?.authors;
+    if (!Array.isArray(authors)) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, authors: authors.filter((name) => typeof name === 'string') };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
 }
 
 // `active` true ise POST, false ise DELETE gönderir.
@@ -1825,6 +1853,95 @@ export async function deleteList(token: string, id: number): Promise<DeleteResul
       headers: { Authorization: `Token ${token}` },
     });
     if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export type SavedSearch = {
+  id: number;
+  name: string;
+  q: string;
+  period: 'week' | 'month' | 'year' | null;
+  sort: 'favorites' | null;
+};
+
+// Gönderilmeyen `period` ve `sort` API'de `null` olur.
+export type SavedSearchInput = {
+  name: string;
+  q: string;
+  period?: 'week' | 'month' | 'year';
+  sort?: 'favorites';
+};
+
+export type SavedSearchListResult =
+  | { ok: true; savedSearches: SavedSearch[] }
+  | { ok: false; errors: string[] };
+
+export type SavedSearchResult =
+  | { ok: true; savedSearch: SavedSearch }
+  | { ok: false; errors: string[] };
+
+const SAVED_SEARCHES_API = '/api/user/saved-searches';
+
+// Kullanıcının kayıtlı aramaları, ilk kaydedilen başta.
+export async function fetchSavedSearches(token: string): Promise<SavedSearchListResult> {
+  try {
+    const response = await fetch(SAVED_SEARCHES_API, readInit(token));
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    const body = await response.json();
+    if (!Array.isArray(body?.savedSearches)) throw new Error('invalid body');
+    return { ok: true, savedSearches: body.savedSearches };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+async function sendSavedSearch(
+  method: 'POST' | 'PUT',
+  path: string,
+  token: string,
+  savedSearch: SavedSearchInput | { name: string },
+): Promise<SavedSearchResult> {
+  try {
+    const response = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ savedSearch }),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (typeof body?.savedSearch?.id !== 'number') throw new Error('invalid body');
+    return { ok: true, savedSearch: body.savedSearch };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+export function createSavedSearch(
+  token: string,
+  savedSearch: SavedSearchInput,
+): Promise<SavedSearchResult> {
+  return sendSavedSearch('POST', SAVED_SEARCHES_API, token, savedSearch);
+}
+
+export function renameSavedSearch(
+  token: string,
+  id: number,
+  name: string,
+): Promise<SavedSearchResult> {
+  return sendSavedSearch('PUT', `${SAVED_SEARCHES_API}/${id}`, token, { name });
+}
+
+// Başarı cevabı gövdesizdir (204). Zaten silinmiş arama (404) da silinmiş sayılır.
+export async function deleteSavedSearch(token: string, id: number): Promise<DeleteResult> {
+  try {
+    const response = await fetch(`${SAVED_SEARCHES_API}/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok || response.status === 404) return { ok: true };
     return { ok: false, errors: readErrors(await response.json()) };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };

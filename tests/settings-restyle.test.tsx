@@ -15,6 +15,7 @@ const SECTIONS = [
   'Profil',
   'Bildirimler',
   'Susturulan etiketler',
+  'Sessize alınan yazarlar',
   'Verileriniz',
   'Silinen yazılar',
   'Oturum',
@@ -45,6 +46,7 @@ beforeEach(() => {
     'PUT /api/user': () => json(200, { user: jake }),
     'GET /api/user/deleted-articles': () => json(200, { articles: [], articlesCount: 0 }),
     'GET /api/tags/muted': () => json(200, { tags: [] }),
+    'GET /api/user/muted-authors': () => json(200, { authors: [] }),
   };
   localStorage.clear();
   localStorage.setItem('jwtToken', jake.token);
@@ -98,9 +100,9 @@ const elementWithText = (text: string) =>
 const errorList = () => document.querySelector('.settings-page ul.error-messages');
 
 // 1.4: bölümler (add-article-trash ile beş, add-notification-preferences ile altı,
-// add-tag-muting ile yedi)
+// add-tag-muting ile yedi, add-author-muting ile sekiz)
 
-test('[restyle-editor-and-settings#1.4] the page has seven sections with their descriptions', async () => {
+test('[restyle-editor-and-settings#1.4] the page has eight sections with their descriptions', async () => {
   await openSettings();
 
   expect(headings().map((heading) => heading.textContent?.trim())).toEqual(SECTIONS);
