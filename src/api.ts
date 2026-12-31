@@ -6,6 +6,8 @@ export type User = {
   token: string;
   // true ise listelerde ve makale sayfasında kapaklar gösterilmez.
   hideCovers: boolean;
+  // false ise kullanıcıya yeni soru sorulamaz.
+  acceptsQuestions: boolean;
   // Bildirim türü başına açık/kapalı; kapalı türde yeni bildirim oluşmaz.
   notificationPreferences: NotificationPreferences;
   // Profildeki adresler, kullanıcının verdiği sırayla.
@@ -15,11 +17,17 @@ export type User = {
 export type ProfileLink = { name: string; url: string };
 
 // Yazım önerisi bildirimleri ayarlardan kapatılamaz; arama bildirimi her kayıtlı aramada ayrıdır.
-// Öne çıkarma (`pick`) bildiriminin de ayarı yoktur.
+// Öne çıkarma (`pick`), soru ve cevap bildirimlerinin de ayarı yoktur.
 export type NotificationPreferences = Record<
   Exclude<
     Notification['type'],
-    'suggestion' | 'suggestion_fixed' | 'suggestion_declined' | 'search' | 'pick'
+    | 'suggestion'
+    | 'suggestion_fixed'
+    | 'suggestion_declined'
+    | 'search'
+    | 'pick'
+    | 'question'
+    | 'answer'
   >,
   boolean
 >;
@@ -187,6 +195,7 @@ const FIELD_NAMES = new Map([
   ['text', 'Cümle'],
   ['note', 'Metin'],
   ['searchName', 'Arama adı'],
+  ['answer', 'Cevap'],
 ]);
 
 const FIELD_MESSAGES = new Map([
@@ -222,6 +231,11 @@ const SENTENCES = new Map([
   ['suggestion already answered', 'Bu öneri zaten cevaplanmış'],
   ['correction is the same as original', 'Doğrusu, hatalı cümleyle aynı olamaz'],
   ['poll already voted', 'Bu ankette zaten oy kullandınız'],
+  ['question already pending', 'Bu yazarda cevap bekleyen bir sorunuz var'],
+  ['question blocked', 'Bu yazara soru soramazsınız'],
+  ['question not accepted', 'Bu yazar soru almıyor'],
+  ['question already answered', 'Bu soru zaten cevaplanmış'],
+  ['question not found', 'Soru bulunamadı'],
   ['poll has votes', 'Oy verildiği için anket değiştirilemez'],
   ['reaction blocked', 'Engellediğiniz yazarın yazısına tepki veremezsiniz'],
   ['announcement daily limit reached', '24 saatte en fazla bir duyuru yazabilirsiniz'],
@@ -988,6 +1002,8 @@ export type Profile = Author & {
   followersCount: number;
   // Yalnızca istek yapan kullanıcı bu profili engelliyorsa true.
   blocking: boolean;
+  // false ise yazar yeni soru almıyor.
+  acceptsQuestions: boolean;
   // Yalnızca istek yapan kullanıcı bu yazarı sessize aldıysa true.
   muted: boolean;
   // Oturum sahibinin takip ettiklerinden bu profili takip edenler: toplam sayı ve en çok üç ad.
@@ -1683,6 +1699,8 @@ export type Notification = {
   | { type: 'suggestion'; suggestion?: never }
   // Yorumu makalenin yazarınca öne çıkarılan kullanıcıya gider.
   | { type: 'pick'; suggestion?: never }
+  // `question` alıcıya sorulan yeni soru, `answer` sorduğu soruya verilen cevaptır.
+  | { type: 'question' | 'answer'; suggestion?: never }
   // Haftalık okuma hedefi bildiriminde `actor` okuyucunun kendisidir.
   | { type: 'goal'; suggestion?: never }
   // Duyuru bildirimi duyurunun metnini taşır.
@@ -2463,6 +2481,61 @@ export async function sendReaction(
   }
 }
 
+export type Question = {
+  id: number;
+  asker: Author;
+  body: string;
+  // Cevaplanmamış soruda `answer` ve `answeredAt` `null`.
+  answer: string | null;
+  createdAt: string;
+  answeredAt: string | null;
+};
+
+export type QuestionList = { questions: Question[]; questionsCount: number };
+
+// Alınamazsa `null`.
+async function fetchQuestionList(url: string, token: string | null): Promise<QuestionList | null> {
+  try {
+    const response = await fetch(url, readInit(token));
+    if (!response.ok) return null;
+    const body = await response.json();
+    if (!Array.isArray(body?.questions) || typeof body.questionsCount !== 'number') return null;
+    return body;
+  } catch {
+    return null;
+  }
+}
+
+// Oturum sahibine sorulmuş, cevap bekleyen sorular; en yeni önce.
+export function fetchPendingQuestions(token: string, offset: number) {
+  const query = new URLSearchParams({ limit: '20', offset: String(offset) });
+  return fetchQuestionList(`/api/questions/pending?${query}`, token);
+}
+
+// Yazarın cevapladığı, herkese açık sorular; en son cevaplanan önce.
+export function fetchAnsweredQuestions(author: string, offset: number) {
+  const query = new URLSearchParams({ author, limit: '20', offset: String(offset) });
+  return fetchQuestionList(`/api/questions?${query}`, null);
+}
+
+export async function createQuestion(
+  token: string,
+  author: string,
+  text: string,
+): Promise<{ ok: true } | { ok: false; errors: string[] }> {
+  try {
+    const response = await fetch('/api/questions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ question: { author, body: text } }),
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 export type FollowGroup = {
   id: number;
   name: string;
@@ -2496,6 +2569,39 @@ export async function fetchGroups(token: string): Promise<FollowGroupsResult> {
     if (!response.ok) return { ok: false, errors: readGroupErrors(body) };
     if (!Array.isArray(body?.groups)) throw new Error('invalid body');
     return { ok: true, groups: body.groups };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Başarı status'tan anlaşılır; cevap gövdesine bakılmaz.
+export async function answerQuestion(
+  token: string,
+  id: number,
+  answer: string,
+): Promise<{ ok: true } | { ok: false; errors: string[] }> {
+  try {
+    const response = await fetch(`/api/questions/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
+      body: JSON.stringify({ question: { answer } }),
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Soru zaten yoksa (404) da başarılı sayılır.
+export async function deleteQuestion(token: string, id: number): Promise<DeleteResult> {
+  try {
+    const response = await fetch(`/api/questions/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok || response.status === 404) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }

@@ -4890,6 +4890,51 @@ footer > .container {
   min-height: 44px;
 }
 
+/* Yazara soru: soru formu, bekleyen sorular ve cevaplar */
+.profile-page .ask-question,
+.profile-page .profile-questions {
+  margin-top: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.profile-page .ask-question textarea,
+.profile-page .pending-question textarea {
+  margin-bottom: 0.5rem;
+}
+
+.profile-page .ask-question p {
+  margin-bottom: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.profile-page .profile-questions h2 {
+  font-size: 1.25rem;
+}
+
+.profile-page .pending-question,
+.profile-page .answered-question {
+  margin-bottom: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.profile-page .question-body,
+.profile-page .question-answer {
+  white-space: pre-wrap;
+}
+
+.profile-page .question-body {
+  font-weight: 600;
+}
+
+.profile-page .question-asker {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+}
+
 /* Dış link işareti link rengini izler. Simge akışın dışındadır: yeri boşlukla ayrılır, böylece son
    sözcükten kopup tek başına alt satıra düşmez. */
 .external-link-mark {

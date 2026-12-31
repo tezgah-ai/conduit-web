@@ -7,7 +7,13 @@ import { READING_SUMMARY_PATH } from './paths';
 import { storedToken } from './session';
 import { NOTIFICATIONS_PATH } from './useUnreadCount';
 
-function NotificationItem({ notification }: { notification: Notification }) {
+type ItemProps = {
+  notification: Notification;
+  // Oturum sahibinin username'i; soru bildirimi kendi profiline gider.
+  username: string;
+};
+
+function NotificationItem({ notification, username }: ItemProps) {
   const { type, actor, article, read } = notification;
   // Hedef bildirimi okuyucunun kendisindendir: username yazılmaz, okuma özetine gider.
   const goal = type === 'goal';
@@ -15,7 +21,7 @@ function NotificationItem({ notification }: { notification: Notification }) {
     ? READING_SUMMARY_PATH
     : article
       ? `/article/${encodeURIComponent(article.slug)}`
-      : `/profile/${encodeURIComponent(actor.username)}`;
+      : `/profile/${encodeURIComponent(type === 'question' ? username : actor.username)}`;
   // Cümlenin kalın yazılan username'den sonraki kısmı; hedef bildiriminde cümlenin tamamı.
   const rest = {
     follow: ' sizi takip etmeye başladı',
@@ -35,6 +41,8 @@ function NotificationItem({ notification }: { notification: Notification }) {
     recommendation: `, ${article?.title} makalesini size önerdi`,
     pick: `, ${article?.title} makalesinde yorumunuzu öne çıkardı`,
     goal: 'Haftalık okuma hedefinize ulaştınız',
+    question: ' size bir soru sordu',
+    answer: ' sorunuzu cevapladı',
   }[type];
 
   return (
@@ -55,12 +63,13 @@ function NotificationItem({ notification }: { notification: Notification }) {
 }
 
 type Props = {
+  username: string;
   // Liste isteği sonuçlanınca (başarısız olsa ve sayfadan ayrılınsa da) çağrılır.
   onListSettled: (storedAtStart: string | null) => void;
 };
 
 // `key` sayfaya bağlıdır: adres değişince eski liste gösterilmez.
-function NotificationFeed({ page, onListSettled }: Props & { page: number }) {
+function NotificationFeed({ page, username, onListSettled }: Props & { page: number }) {
   // Aynı sayfaya yeniden gidilmesi de yeni bir açılıştır: liste yenilenir, okunmuş yapılır.
   const { key } = useLocation();
   const [list, setList] = useState<NotificationList | { status: 'loading' }>({
@@ -89,14 +98,18 @@ function NotificationFeed({ page, onListSettled }: Props & { page: number }) {
         <div className="empty-notifications-message">Henüz bildirim yok.</div>
       )}
       {list.notifications.map((notification) => (
-        <NotificationItem notification={notification} key={notification.id} />
+        <NotificationItem
+          notification={notification}
+          username={username}
+          key={notification.id}
+        />
       ))}
       <Pagination path={NOTIFICATIONS_PATH} page={page} count={list.notificationsCount} />
     </>
   );
 }
 
-export function NotificationsPage({ onListSettled }: Props) {
+export function NotificationsPage({ username, onListSettled }: Props) {
   const [searchParams] = useSearchParams();
   const page = readPage(searchParams.get('page'));
 
@@ -106,7 +119,12 @@ export function NotificationsPage({ onListSettled }: Props) {
         <div className="row">
           <div className="col-xs-12 col-md-10 offset-md-1 notification-column">
             <h1>Bildirimler</h1>
-            <NotificationFeed key={page} page={page} onListSettled={onListSettled} />
+            <NotificationFeed
+              key={page}
+              page={page}
+              username={username}
+              onListSettled={onListSettled}
+            />
           </div>
         </div>
       </div>
