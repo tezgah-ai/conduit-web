@@ -60,6 +60,7 @@ const SharedListPage = lazy(async () => ({
   default: (await import('./SharedListPage')).SharedListPage,
 }));
 const StatsPage = lazy(async () => ({ default: (await import('./StatsPage')).StatsPage }));
+const TagsPage = lazy(async () => ({ default: (await import('./TagsPage')).TagsPage }));
 const VersionsPage = lazy(async () => ({ default: (await import('./VersionsPage')).VersionsPage }));
 
 type VersionState =
@@ -207,6 +208,14 @@ export function App() {
         <Routes>
           <Route path="/" element={<HomePage session={session} />} />
           <Route path="/tag/:tag" element={<HomePage session={session} />} />
+          <Route
+            path="/tags"
+            element={
+              <PageLoading key="tags">
+                <TagsPage />
+              </PageLoading>
+            }
+          />
           <Route
             path="/login"
             element={

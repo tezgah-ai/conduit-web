@@ -4160,6 +4160,31 @@ footer > .container {
   flex-shrink: 0;
 }
 
+.home-page .sidebar .all-tags {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+
+/* Bütün etiketler sayfası: boşluksuz uzun ad satır içinde kırılır. */
+.tag-directory input {
+  margin-bottom: 1rem;
+}
+
+.tag-directory ul {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tag-directory li {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.tag-directory a {
+  overflow-wrap: anywhere;
+}
+
 @media (min-width: 900px) {
   .article-preview {
     flex-direction: row;
