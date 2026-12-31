@@ -266,3 +266,114 @@ test('[fix-link-button-and-section-scroll#1.2] plain brackets before a link do n
 test('[add-editor-format-toolbar#1.3] nothing happens for a selection over several lines', async () => {
   expect((await apply('toggleLink', '«bir\niki»')).text).toBe('bir\niki');
 });
+
+// ---------------------------------------------------------------------------------------------
+// fix-italic-literal-asterisks: yazarın düz yıldızları. `\` içeren metinler String.raw ile yazılır.
+// ---------------------------------------------------------------------------------------------
+
+// Her durum: [fonksiyon, girdi, beklenen sonuç].
+async function expectResults(cases: [Name, string, string][]) {
+  for (const [name, input, expected] of cases) {
+    expect(show(await apply(name, input)), `${name} ${input}`).toBe(expected);
+  }
+}
+
+test('[fix-italic-literal-asterisks#1.1] an asterisk with a space on both sides is kept', async () => {
+  await expectResults([
+    ['toggleItalic', '«5 * 3»', '*«5 * 3»*'],
+    ['toggleBold', '«2 ** 3»', '**«2 ** 3»**'],
+  ]);
+});
+
+test('[fix-italic-literal-asterisks#1.1] escaped asterisks are kept', async () => {
+  await expectResults([
+    ['toggleItalic', String.raw`«\*yıldız\*»`, String.raw`*«\*yıldız\*»*`],
+    ['toggleItalic', String.raw`«a \* b»`, String.raw`*«a \* b»*`],
+    ['toggleBold', String.raw`«a \*\* b»`, String.raw`**«a \*\* b»**`],
+  ]);
+});
+
+test('[fix-italic-literal-asterisks#1.1] asterisks in inline code are kept', async () => {
+  await expectResults([
+    ['toggleItalic', '«`a*b*c` notu»', '*«`a*b*c` notu»*'],
+    ['toggleBold', '«`a**b**c` notu»', '**«`a**b**c` notu»**'],
+  ]);
+});
+
+test('[fix-italic-literal-asterisks#1.1] an asterisk without a partner is kept', async () => {
+  await expectResults([
+    ['toggleItalic', '«5*3»', '*«5*3»*'],
+    ['toggleBold', '«5**3»', '**«5**3»**'],
+    ['toggleItalic', '«kedi* uyur»', '*«kedi* uyur»*'],
+  ]);
+});
+
+test('[fix-italic-literal-asterisks#1.1] matching marks are merged and the plain asterisk stays', async () => {
+  await expectResults([
+    ['toggleItalic', '«*kedi* ve 5 * 3»', '*«kedi ve 5 * 3»*'],
+    ['toggleBold', '«**kedi** ve 2 ** 3»', '**«kedi ve 2 ** 3»**'],
+  ]);
+});
+
+test('[fix-italic-literal-asterisks#1.2] a plain asterisk at an end of the selection stays outside the marks', async () => {
+  await expectResults([
+    ['toggleItalic', '«5 *» 3', '*«5»* * 3'],
+    ['toggleItalic', '5 «* 3»', '5 * *«3»*'],
+    ['toggleBold', '«2 **» 3', '**«2»** ** 3'],
+  ]);
+});
+
+test('[fix-italic-literal-asterisks#1.2] an escaped asterisk is not parted from its backslash', async () => {
+  await expectResults([
+    ['toggleItalic', String.raw`«yıldız\*»`, String.raw`*«yıldız\*»*`],
+    ['toggleItalic', String.raw`«\*yıldız»`, String.raw`*«\*yıldız»*`],
+    ['toggleBold', String.raw`«\*yıldız\*»`, String.raw`**«\*yıldız\*»**`],
+  ]);
+});
+
+test('[fix-italic-literal-asterisks#1.3] a second press removes only the marks that were added', async () => {
+  for (const name of ['toggleItalic', 'toggleBold'] as const) {
+    const mark = name === 'toggleItalic' ? '*' : '**';
+    for (const written of ['5 * 3', '5*3', String.raw`\*yıldız\*`, '2 ** 3']) {
+      const first = await apply(name, `«${written}»`);
+      expect(show(first), `${name} ${written}`).toBe(`${mark}«${written}»${mark}`);
+      expect(show(await apply(name, first)), `${name} ${written} again`).toBe(`«${written}»`);
+    }
+  }
+});
+
+test('[fix-italic-literal-asterisks#1.3] a second press keeps an unpaired asterisk with a space on one side', async () => {
+  for (const [name, mark, written] of [
+    ['toggleItalic', '*', 'kedi* uyur'],
+    ['toggleItalic', '*', 'a *b'],
+    ['toggleBold', '**', 'kedi** uyur'],
+    ['toggleBold', '**', 'a **b'],
+    // Biri yalnız kapatan, biri yalnız açan iki yıldız: birbirinin eşi değildir.
+    ['toggleItalic', '*', 'a* ve *b'],
+    ['toggleBold', '**', 'a** ve **b'],
+  ] as const) {
+    const first = await apply(name, `«${written}»`);
+    expect(show(first), `${name} ${written}`).toBe(`${mark}«${written}»${mark}`);
+    expect(show(await apply(name, first)), `${name} ${written} again`).toBe(`«${written}»`);
+  }
+});
+
+test('[fix-italic-literal-asterisks#1.3] a selection with the marks around a plain asterisk is unwrapped', async () => {
+  await expectResults([
+    ['toggleItalic', '«*5 * 3*»', '«5 * 3»'],
+    ['toggleBold', '«**2 ** 3**»', '«2 ** 3»'],
+  ]);
+});
+
+test('[fix-italic-literal-asterisks#1.3] the part wrapped beside a plain asterisk toggles back', async () => {
+  const first = await apply('toggleItalic', '«5 *» 3');
+  expect(show(first)).toBe('*«5»* * 3');
+  expect(show(await apply('toggleItalic', first))).toBe('«5» * 3');
+});
+
+test('[fix-italic-literal-asterisks#1.4] a mixed selection loses its mark pairs but not the plain asterisks', async () => {
+  await expectResults([
+    ['toggleItalic', String.raw`«*a* \* *b*»`, String.raw`*«a \* b»*`],
+    ['toggleBold', '«**a** ** **b**»', '**«a ** b»**'],
+  ]);
+});
