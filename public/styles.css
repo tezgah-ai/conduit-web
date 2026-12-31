@@ -1884,7 +1884,6 @@ footer > .container {
 .top-articles {
   margin-bottom: 1rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--border);
   overflow-wrap: anywhere;
 }
 
@@ -1906,6 +1905,11 @@ footer > .container {
 .top-articles a {
   margin-right: 0.5rem;
   font-weight: 600;
+}
+
+/* Uyarılı öğe, öteki öğelerden fazla boşluk bırakmaz. */
+.top-articles .content-warning-label {
+  margin-bottom: 0;
 }
 
 .top-articles-count {
