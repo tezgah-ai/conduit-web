@@ -198,6 +198,20 @@ async function advance(milliseconds: number) {
   });
 }
 
+// Makale sayfasında `text` yazısını taşıyan en içteki öğelerden ekranda gösterilenler.
+// Gizli ve yalnızca ekran okuyucuya ayrılan yazılar sayılmaz.
+function shownOnScreen(text: string) {
+  const styles = computedStyles();
+  const holds = (element: Element) => element.textContent!.includes(text);
+  return Array.from(document.querySelectorAll('.article-page *')).filter(
+    (element) =>
+      holds(element) &&
+      !Array.from(element.children).some(holds) &&
+      !element.closest('.visually-hidden') &&
+      styles.displayed(element),
+  );
+}
+
 // --- 1.1: düğmenin olduğu ve olmadığı yerler ---
 
 test('[add-code-copy-button#1.1] each code block gets its own Kopyala button outside pre', async () => {
@@ -334,9 +348,7 @@ test.each([
 
   await press((await findCopyButtons(2))[1]);
 
-  await waitFor(() =>
-    expect(document.querySelector('.article-page')!.textContent).toContain('Kopyalanamadı'),
-  );
+  await waitFor(() => expect(shownOnScreen('Kopyalanamadı')).not.toEqual([]));
   expect(window.getSelection()!.toString().replace(/\n$/, '')).toBe('if x:\n\n    y()');
   expect(document.querySelector('.article-page')!.textContent).not.toContain('Kopyalandı');
 });
@@ -422,6 +434,8 @@ test.each([
           .find((element) => element.textContent!.trim() === label) ?? button;
       const styles = computedStyles(1280);
       expect(styles.displayed(holder), label).toBe(true);
+      // Yalnızca ekran okuyucuya ayrılan yazı ekranda okunmaz.
+      expect(holder.closest('.visually-hidden'), label).toBeNull();
       expect(
         contrast(styles.color(holder), styles.visibleBackground(holder)),
         label,
