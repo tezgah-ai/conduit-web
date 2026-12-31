@@ -1,10 +1,15 @@
 // Gövde metninde saklanan cümleler: seçimin okunması ve işaretlenmesi. Metin, gövdenin metin
-// düğümlerinden boşluk dizileri tek boşluğa indirilerek kurulur.
+// düğümlerinden boşluk dizileri tek boşluğa indirilerek kurulur. `data-no-highlight` taşıyan
+// öğelerin yazısı (kod bloğunun düğmesi) metnin parçası değildir.
 
 export type Passage = { text: string; occurrence: number };
 
+const SKIPPED = '[data-no-highlight]';
+
 function textNodes(root: Node): Text[] {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, (node) =>
+    node.parentElement?.closest(SKIPPED) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  );
   const nodes: Text[] = [];
   while (walker.nextNode()) nodes.push(walker.currentNode as Text);
   return nodes;
@@ -35,11 +40,17 @@ function matches(text: string, part: string): number[] {
 // Seçim bütünüyle gövdede değilse ya da yalnızca boşluksa `null`.
 export function readPassage(root: Node, range: Range): Passage | null {
   if (!root.contains(range.startContainer) || !root.contains(range.endContainer)) return null;
-  const before = document.createRange();
-  before.setStart(root, 0);
-  before.setEnd(range.startContainer, range.startOffset);
-  const start = before.toString().length;
-  const end = start + range.toString().length;
+  // Konumun, atlanan yazılar sayılmadan, ham metindeki yeri.
+  const offsetOf = (container: Node, offset: number) => {
+    const before = document.createRange();
+    before.setStart(root, 0);
+    before.setEnd(container, offset);
+    const fragment = before.cloneContents();
+    fragment.querySelectorAll(SKIPPED).forEach((element) => element.remove());
+    return fragment.textContent!.length;
+  };
+  const start = offsetOf(range.startContainer, range.startOffset);
+  const end = offsetOf(range.endContainer, range.endOffset);
 
   const { text, positions } = squeeze(rawText(textNodes(root)));
   let from = positions.findIndex((position) => position >= start);

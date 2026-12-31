@@ -3556,6 +3556,31 @@ footer > .container {
   font-size: 1em;
 }
 
+/* `Kopyala` düğmesi kutunun sağ üst köşesindedir; kod onun altından başlar. */
+.article-page .article-content .code-block {
+  position: relative;
+}
+
+.article-page .article-content .code-block > pre {
+  padding-top: 3.25rem;
+}
+
+.article-page .code-copy {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--field);
+  border-radius: 6px;
+  background-color: var(--surface-bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  cursor: pointer;
+  user-select: none;
+}
+
 :root[data-reading-font='sans'] .article-page .article-content p,
 :root[data-reading-font='sans'] .article-page .article-content li,
 :root[data-reading-font='sans'] .article-page .article-content table {
@@ -4205,7 +4230,8 @@ footer > .container {
   .article-page .article-layout > :not(.article-main),
   .article-page .article-main > :not(.article-content, .article-address),
   .article-page .article-dialog,
-  .article-page .section-link {
+  .article-page .section-link,
+  .article-page .code-copy {
     display: none !important;
   }
 
@@ -4251,6 +4277,11 @@ footer > .container {
     overflow: visible;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  /* Düğme basılmaz; ona ayrılan yer de kalmaz. */
+  .article-page .article-content .code-block > pre {
+    padding-top: 0.75rem;
   }
 
   /* Tablo sayfa genişliğine sığar: hücre metni sözcük ortasından da sarılır. */
