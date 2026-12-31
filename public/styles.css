@@ -1697,6 +1697,7 @@ footer > .container {
 
 .profile-page .user-info h4 {
   max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: clamp(2rem, 1.6rem + 1.8vw, 3rem);
   font-weight: 800;
 }
@@ -2407,7 +2408,8 @@ footer > .container {
   gap: 0.5rem;
 }
 
-.muted-tag {
+.muted-tag,
+.muted-author {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2417,11 +2419,13 @@ footer > .container {
   overflow-wrap: anywhere;
 }
 
-.muted-tag a {
+.muted-tag a,
+.muted-author a {
   min-width: 0;
 }
 
-.settings-page .muted-tag .btn {
+.settings-page .muted-tag .btn,
+.settings-page .muted-author .btn {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
