@@ -55,6 +55,7 @@ import { storedToken } from './session';
 import { TableOfContents } from './TableOfContents';
 import { TypoSuggestionForm, TypoSuggestions } from './TypoSuggestions';
 import { useReportProgress, useResume } from './useReadingProgress';
+import { useCodeCopy } from './useCodeCopy';
 import { useSectionLink } from './useSectionLink';
 import { useSectionTarget } from './useSectionTarget';
 
@@ -131,6 +132,7 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
   const resume = useResume(contentRef, readSlug, savedProgress);
   useSectionTarget(contentRef, readSlug, hash);
   const sectionLink = useSectionLink(slug);
+  const codeCopy = useCodeCopy();
 
   const [next, setNext] = useState<ArticlePreview | null>(null);
 
@@ -438,10 +440,12 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
                 source={article.body}
                 onZoom={setZoomed}
                 onSection={article.draft ? undefined : sectionLink.copy}
+                onCopyCode={codeCopy.copy}
               />
             </div>
           </div>
           {sectionLink.feedback}
+          {codeCopy.feedback}
           {/* Yalnızca kâğıtta görünür. */}
           <p className="article-address">{articleUrl(article.slug)}</p>
           <SourceList sources={article.sources} />
