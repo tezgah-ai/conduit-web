@@ -6,6 +6,7 @@ import {
   LISTS_PATH,
   NOTES_PATH,
   READING_LIST_PATH,
+  REMINDERS_PATH,
   SENTENCES_PATH,
 } from './paths';
 
@@ -25,6 +26,7 @@ export function ReadingListPage() {
               <Link to={SENTENCES_PATH}>Cümlelerim</Link>
               <Link to={COMMENTS_PATH}>Yorumlarım</Link>
               <Link to={HISTORY_PATH}>Okuma Geçmişi</Link>
+              <Link to={REMINDERS_PATH}>Hatırlatmalarım</Link>
             </p>
             {/* `key` sayfaya bağlıdır: adres değişince eski liste gösterilmez. */}
             <Feed

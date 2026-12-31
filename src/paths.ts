@@ -7,6 +7,7 @@ export const COMMENTS_PATH = '/comments';
 export const SENTENCES_PATH = '/sentences';
 export const HISTORY_PATH = '/history';
 export const READING_SUMMARY_PATH = '/reading-summary';
+export const REMINDERS_PATH = '/reminders';
 
 // Makalenin paylaşılan tam adresi: kopyalanan link ve çıktıdaki adres satırı.
 export const articleUrl = (slug: string) =>
