@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import {
   COMMENT_TOO_LONG,
   createComment,
@@ -25,6 +25,7 @@ import { CommentText } from './CommentText';
 import { formatDate } from './format';
 import { HeartIcon } from './Icons';
 import { storedToken } from './session';
+import { holdInView } from './useSectionTarget';
 
 type Props = {
   slug: string;
@@ -233,6 +234,18 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
     };
   }, [slug, isArticleAuthor]);
 
+  // `#yorum_<id>` adresindeki yorum liste gelince görünüme getirilir ve işaretlenir.
+  const { hash } = useLocation();
+  const targetId = Number(/^#yorum_(\d+)$/.exec(hash)?.[1] ?? NaN);
+  const targetCard = useRef<HTMLDivElement>(null);
+  const loaded = list.status === 'ok';
+
+  useEffect(() => {
+    const card = targetCard.current;
+    if (!loaded || !card) return;
+    return holdInView(card, document);
+  }, [loaded, targetId]);
+
   // Form, liste gelmeden gösterilmez: geç gelen liste yeni eklenen yorumu ezmesin.
   if (list.status === 'loading') return null;
   const comments = list.status === 'ok' ? list.comments : [];
@@ -379,7 +392,13 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
       ? reports.find((item) => item.commentId === comment.id)
       : undefined;
     return (
-      <div className={nested ? 'card comment-reply' : 'card'} key={comment.id}>
+      <div
+        className={['card', nested && 'comment-reply', comment.id === targetId && 'comment-target']
+          .filter(Boolean)
+          .join(' ')}
+        ref={comment.id === targetId ? targetCard : undefined}
+        key={comment.id}
+      >
         {user?.username === author.username && editing.includes(comment.id) ? (
           <CommentEditor
             initialText={comment.body}

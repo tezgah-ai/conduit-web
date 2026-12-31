@@ -89,6 +89,19 @@ export async function fetchExport(token: string): Promise<ExportResult> {
   }
 }
 
+// Takip edilen yazarların RSS adresleri (OPML); cevap gövdesi olduğu gibi dosyaya yazılır.
+export async function fetchFollowingOpml(token: string): Promise<ExportResult> {
+  try {
+    const response = await fetch('/api/user/following/opml', {
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, file: await response.blob() };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 // Şifre yenileme cevapları başarıda gövdesizdir (204).
 export function requestPasswordReset(email: string): Promise<PasswordResetResult> {
   return sendPasswordReset('POST', { email });
@@ -2104,6 +2117,40 @@ export async function fetchMyNotes(
       throw new Error('invalid body');
     }
     return { status: 'ok', notes: body.notes, notesCount: body.notesCount };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export type MyComment = {
+  id: number;
+  body: string;
+  createdAt: string;
+  hidden: boolean;
+  article: { slug: string; title: string; author: { username: string } };
+};
+
+export type MyCommentList =
+  | { status: 'ok'; comments: MyComment[]; commentsCount: number }
+  | { status: 'error'; message: string };
+
+// Sıra API'nindir: en son yazılan başta.
+export async function fetchMyComments(
+  query: { limit: number; offset: number },
+  token: string,
+): Promise<MyCommentList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  try {
+    const response = await fetch(`/api/user/comments?${params}`, readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (!Array.isArray(body?.comments) || typeof body.commentsCount !== 'number') {
+      throw new Error('invalid body');
+    }
+    return { status: 'ok', comments: body.comments, commentsCount: body.commentsCount };
   } catch {
     return { status: 'error', message: REQUEST_FAILED };
   }

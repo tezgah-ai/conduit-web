@@ -9,6 +9,7 @@ import { Navbar } from './Navbar';
 import { NotFound } from './NotFound';
 import { PageErrorBoundary, PageLoading } from './PageBoundary';
 import {
+  COMMENTS_PATH,
   HISTORY_PATH,
   LISTS_PATH,
   NOTES_PATH,
@@ -24,6 +25,9 @@ import { useUnreadCount } from './useUnreadCount';
 
 // `HomePage` dışındaki sayfaların kodu o sayfa açılırken indirilir.
 const AuthPage = lazy(async () => ({ default: (await import('./AuthPage')).AuthPage }));
+const CommentsPage = lazy(async () => ({
+  default: (await import('./CommentsPage')).CommentsPage,
+}));
 const EditorPage = lazy(async () => ({ default: (await import('./EditorPage')).EditorPage }));
 const HistoryPage = lazy(async () => ({ default: (await import('./HistoryPage')).HistoryPage }));
 const ListPage = lazy(async () => ({ default: (await import('./ListPage')).ListPage }));
@@ -271,6 +275,20 @@ export function App() {
               session.status === 'authenticated' ? (
                 <PageLoading key="notes">
                   <NotesPage />
+                </PageLoading>
+              ) : session.status === 'unauthenticated' ? (
+                <Navigate to="/login" replace />
+              ) : session.status === 'unavailable' ? (
+                <p>İstek tamamlanamadı</p>
+              ) : null
+            }
+          />
+          <Route
+            path={COMMENTS_PATH}
+            element={
+              session.status === 'authenticated' ? (
+                <PageLoading key="comments">
+                  <CommentsPage />
                 </PageLoading>
               ) : session.status === 'unauthenticated' ? (
                 <Navigate to="/login" replace />
