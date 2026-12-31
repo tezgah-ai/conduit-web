@@ -1,12 +1,13 @@
-// `Yeni liste adı` alanı; makale sayfasındaki panel ile Listelerim sayfası kullanır.
+// Yeni liste ya da grup adı alanı; panellerde, Listelerim ve Gruplarım sayfalarında kullanılır.
 import { useId, useState, type FormEvent } from 'react';
 
 type Props = {
   // true dönerse alan boşaltılır.
   onCreate: (name: string) => Promise<boolean>;
+  label?: string;
 };
 
-export function NewListForm({ onCreate }: Props) {
+export function NewListForm({ onCreate, label = 'Yeni liste adı' }: Props) {
   const id = useId();
   const [name, setName] = useState('');
   const [pending, setPending] = useState(false);
@@ -21,7 +22,7 @@ export function NewListForm({ onCreate }: Props) {
   return (
     <form className="form-group" onSubmit={submit}>
       <div className="form-group">
-        <label htmlFor={id}>Yeni liste adı</label>
+        <label htmlFor={id}>{label}</label>
         <input
           id={id}
           className="form-control"

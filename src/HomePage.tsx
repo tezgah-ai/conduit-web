@@ -19,6 +19,7 @@ import { CoversHidden } from './coversHidden';
 import { coverStyle } from './coverStyle';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
+import { GROUPS_PATH } from './paths';
 import { RandomArticleButton } from './RandomArticleButton';
 import { SavedSearches } from './SavedSearches';
 import { readSearchFilters, SEARCH_MAX_LENGTH, SearchBox } from './SearchBox';
@@ -440,6 +441,9 @@ export function HomePage({ session }: { session: Session }) {
           </Link>
         ))}
       </div>
+      <Link className="all-tags" to="/tags">
+        Tüm etiketler
+      </Link>
     </div>
   );
 
@@ -544,6 +548,11 @@ export function HomePage({ session }: { session: Session }) {
             key={JSON.stringify(['authors', tag, session.status === 'unauthenticated'])}
             tag={tag}
           />
+        )}
+        {following && signedIn && (
+          <Link className="groups-link" to={GROUPS_PATH}>
+            Gruplarım
+          </Link>
         )}
         {following && followedTags.length > 0 && (
           <ul className="followed-tags">
