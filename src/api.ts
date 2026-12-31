@@ -247,12 +247,15 @@ const SENTENCES = new Map([
   ['highlights limit reached', 'Bir yazıda en fazla 100 cümle saklayabilirsiniz'],
   ["sources can't have more than 10 items", 'En fazla 10 kaynak eklenebilir'],
   ["links can't have more than 5 items", 'En fazla 5 adres eklenebilir'],
+  ['group not found', 'Grup bulunamadı'],
+  ['groups limit reached (maximum is 10)', 'En fazla 10 grup oluşturabilirsiniz'],
+  ['author is not followed', 'Bu yazarı takip etmiyorsunuz'],
 ]);
 
-function translateError(field: string, message: string): string {
+function translateError(field: string, message: string, fieldNames = FIELD_NAMES): string {
   const sentence = SENTENCES.get(`${field} ${message}`);
   if (sentence) return sentence;
-  const name = FIELD_NAMES.get(field);
+  const name = fieldNames.get(field);
   if (!name) return REQUEST_FAILED;
   const maximum = /^is too long \(maximum is (\d+) characters\)$/.exec(message)?.[1];
   if (maximum) return `${name} en fazla ${maximum} karakter olabilir`;
@@ -268,10 +271,10 @@ export const POLL_LOCKED = translateError('poll', 'has votes');
 
 // API'nin alan ve mesaj çiftlerini Türkçe cümlelere çevirir; aynı cümle bir kez listelenir.
 // `tokenError` verilirse `token` alanının her hatası o cümle olur.
-function readErrors(body: any, tokenError?: string): string[] {
+function readErrors(body: any, tokenError?: string, fieldNames?: Map<string, string>): string[] {
   const sentences = Object.entries<string[]>(body?.errors ?? {}).flatMap(([field, messages]) =>
     messages.map((message) =>
-      field === 'token' && tokenError ? tokenError : translateError(field, message),
+      field === 'token' && tokenError ? tokenError : translateError(field, message, fieldNames),
     ),
   );
   return sentences.length > 0 ? [...new Set(sentences)] : [REQUEST_FAILED];
@@ -2464,6 +2467,7 @@ export async function sendReaction(
   }
 }
 
+<<<<<<< HEAD
 export type Question = {
   id: number;
   asker: Author;
@@ -2514,11 +2518,47 @@ export async function createQuestion(
     });
     if (response.ok) return { ok: true };
     return { ok: false, errors: readErrors(await response.json()) };
+=======
+export type FollowGroup = {
+  id: number;
+  name: string;
+  // Gruptaki yazarların kullanıcı adları.
+  authors: string[];
+};
+
+export type FollowGroupsResult =
+  | { ok: true; groups: FollowGroup[] }
+  | { ok: false; errors: string[] };
+
+export type FollowGroupResult = { ok: true; group: FollowGroup } | { ok: false; errors: string[] };
+
+export type FollowGroupArticles =
+  | { status: 'ok'; group: FollowGroup; articles: ArticlePreview[]; articlesCount: number }
+  | { status: 'not-found' }
+  | { status: 'error'; message: string };
+
+const GROUPS_API = '/api/user/groups';
+const groupApiPath = (id: number | string) => `${GROUPS_API}/${encodeURIComponent(id)}`;
+
+// `name` alanı okuma listelerinde `Liste adı`, grup isteklerinde `Grup adı`dır.
+const GROUP_FIELD_NAMES = new Map([['name', 'Grup adı']]);
+const readGroupErrors = (body: any) => readErrors(body, undefined, GROUP_FIELD_NAMES);
+
+// Kullanıcının grupları, ilk açılan başta.
+export async function fetchGroups(token: string): Promise<FollowGroupsResult> {
+  try {
+    const response = await fetch(GROUPS_API, readInit(token));
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readGroupErrors(body) };
+    if (!Array.isArray(body?.groups)) throw new Error('invalid body');
+    return { ok: true, groups: body.groups };
+>>>>>>> origin/main
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }
 }
 
+<<<<<<< HEAD
 // Başarı status'tan anlaşılır; cevap gövdesine bakılmaz.
 export async function answerQuestion(
   token: string,
@@ -2547,7 +2587,94 @@ export async function deleteQuestion(token: string, id: number): Promise<DeleteR
     });
     if (response.ok || response.status === 404) return { ok: true };
     return { ok: false, errors: readErrors(await response.json()) };
+=======
+async function sendGroup(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  token: string,
+  name?: string,
+): Promise<FollowGroupResult> {
+  try {
+    const response = await fetch(path, {
+      method,
+      headers: {
+        Authorization: `Token ${token}`,
+        ...(name === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      body: name === undefined ? undefined : JSON.stringify({ group: { name } }),
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readGroupErrors(body) };
+    if (typeof body?.group?.id !== 'number') throw new Error('invalid body');
+    return { ok: true, group: body.group };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }
 }
+
+export function createGroup(token: string, name: string): Promise<FollowGroupResult> {
+  return sendGroup('POST', GROUPS_API, token, name);
+}
+
+export function renameGroup(token: string, id: number, name: string): Promise<FollowGroupResult> {
+  return sendGroup('PUT', groupApiPath(id), token, name);
+}
+
+// `included` true ise yazarı gruba ekler, false ise çıkarır.
+export function setGroupAuthor(
+  token: string,
+  id: number,
+  username: string,
+  included: boolean,
+): Promise<FollowGroupResult> {
+  const path = `${groupApiPath(id)}/authors/${encodeURIComponent(username)}`;
+  return sendGroup(included ? 'POST' : 'DELETE', path, token);
+}
+
+// Başarı cevabı gövdesizdir (204).
+export async function deleteGroup(token: string, id: number): Promise<DeleteResult> {
+  try {
+    const response = await fetch(groupApiPath(id), {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readGroupErrors(await response.json()) };
+>>>>>>> origin/main
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+<<<<<<< HEAD
+=======
+
+// `id` adresten geldiği gibidir; geçersiz kimlik de API'nin 404 cevabını alır.
+export async function fetchGroupArticles(
+  id: string,
+  query: { limit: number; offset: number },
+  token: string,
+): Promise<FollowGroupArticles> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  try {
+    const response = await fetch(`${groupApiPath(id)}/articles?${params}`, readInit(token));
+    if (response.status === 404) return { status: 'not-found' };
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (
+      typeof body?.group?.id !== 'number' ||
+      !Array.isArray(body.group.authors) ||
+      !Array.isArray(body.articles) ||
+      typeof body.articlesCount !== 'number'
+    ) {
+      throw new Error('invalid body');
+    }
+    const { group, articles, articlesCount } = body;
+    return { status: 'ok', group, articles, articlesCount };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+>>>>>>> origin/main

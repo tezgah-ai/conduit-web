@@ -2,6 +2,7 @@
 // yorumlanmaz, düz metin olarak görünür; link ve resim adreslerinde yalnızca güvenli scheme'ler kabul edilir.
 import MarkdownIt from 'markdown-it';
 import { useMemo, type KeyboardEvent, type SyntheticEvent } from 'react';
+import { EXTERNAL_PATH, isExternalLink, NEW_TAB_LABEL } from './externalLink';
 import { LINK_PATH } from './Icons';
 import { sectionNames } from './sectionNames';
 
@@ -167,12 +168,23 @@ markdown.renderer.rules.heading_close = (tokens, index, options, _env, self) => 
   return `${heading}<button type="button" class="section-link" data-section="${section.name}" aria-label="${label}" title="Bölümün linkini kopyala">${LINK_ICON}</button></div>\n`;
 };
 
+// Dış link işareti yazı içermez: linkin ve başlığın `textContent` değeri değişmez.
+const EXTERNAL_MARK = `<span class="external-link-mark" role="img" aria-label="${NEW_TAB_LABEL}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${EXTERNAL_PATH}"/></svg></span>`;
+
 markdown.renderer.rules.link_open = (tokens, index, options, env, self) => {
-  if (env.newTab) {
+  const external = isExternalLink(String(tokens[index].attrGet('href')), window.location.href);
+  // Kapanış kuralı açılışın kararını buradan okur.
+  (env.externalLinks ??= []).push(external);
+  if (env.newTab || external) {
     tokens[index].attrSet('target', '_blank');
     tokens[index].attrSet('rel', 'noopener');
   }
   return self.renderToken(tokens, index, options);
+};
+
+markdown.renderer.rules.link_close = (tokens, index, options, env, self) => {
+  const mark = env.externalLinks.pop() ? EXTERNAL_MARK : '';
+  return mark + self.renderToken(tokens, index, options);
 };
 
 const imageRule = markdown.renderer.rules.image!;
@@ -206,7 +218,7 @@ type Props = {
   source: string;
   // Verilirse link dışındaki resimler düğme olur ve seçilen resim bildirilir.
   onZoom?: (image: HTMLImageElement) => void;
-  // Linkler yeni sekmede açılır.
+  // Sitenin linkleri de yeni sekmede açılır; dış linkler her zaman yeni sekmede açılır.
   newTab?: boolean;
   // Verilirse `##` başlıklarının yanında düğme olur ve seçilen bölümün adı bildirilir.
   onSection?: (name: string) => void;

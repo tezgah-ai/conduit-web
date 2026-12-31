@@ -2,6 +2,7 @@
 export const READING_LIST_PATH = '/reading-list';
 export const STATS_PATH = '/stats';
 export const LISTS_PATH = '/lists';
+export const GROUPS_PATH = '/groups';
 export const NOTES_PATH = '/notes';
 export const COMMENTS_PATH = '/comments';
 export const SENTENCES_PATH = '/sentences';
