@@ -19,6 +19,7 @@ import { CoversHidden } from './coversHidden';
 import { coverStyle } from './coverStyle';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
+import { RandomArticleButton } from './RandomArticleButton';
 import { readSearchFilters, SEARCH_MAX_LENGTH, SearchBox } from './SearchBox';
 import { storedToken, type Session } from './session';
 import { TagAuthors } from './TagAuthors';
@@ -485,7 +486,12 @@ export function HomePage({ session }: { session: Session }) {
     <div className="home-page">
       <UndoDelete />
       <div className="container page home-top">
-        {tag === undefined && <SearchBox q={query} />}
+        {tag === undefined && (
+          <div className="search-row">
+            <SearchBox q={query} />
+            <RandomArticleButton />
+          </div>
+        )}
         <div className="feed-toggle">
           <ul className="nav nav-pills outline-active" ref={tabs}>
             {signedIn && (

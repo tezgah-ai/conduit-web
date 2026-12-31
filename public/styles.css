@@ -3812,6 +3812,27 @@ footer > .container {
   margin-bottom: 0;
 }
 
+/* Arama kutusu ve Şansıma düğmesi yan yanadır; sonuç mesajı alt satıra iner. */
+.home-page .search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 0.5rem;
+}
+
+.home-page .search-form {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.home-page .random-article {
+  margin-bottom: 1rem;
+}
+
+.home-page .random-article-message {
+  flex-basis: 100%;
+}
+
 /* Dar ekranda kutular satır kırar; sayfa yana kaymaz. */
 .home-page .search-filters {
   display: flex;
