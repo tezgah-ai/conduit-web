@@ -6,6 +6,7 @@ import {
   deleteSavedSearch,
   fetchSavedSearches,
   renameSavedSearch,
+  setSavedSearchNotify,
   type SavedSearch,
   type SavedSearchInput,
   type SavedSearchListResult,
@@ -79,6 +80,8 @@ export function SavedSearches({ q, period, sort }: Props) {
   const [renaming, setRenaming] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<number[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
+  // Kaydı süren bildirim kutularının seçilen değeri, arama id'sine göre.
+  const [notifying, setNotifying] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     let active = true;
@@ -112,7 +115,9 @@ export function SavedSearches({ q, period, sort }: Props) {
   async function rename(id: number, name: string) {
     const result = await renameSavedSearch(storedToken() ?? '', id, name);
     if (!result.ok) return result.errors;
-    change((items) => items.map((item) => (item.id === id ? result.savedSearch : item)));
+    // Yalnızca ad alınır: aynı anda kaydedilen bildirim ayarı eski cevapla ezilmez.
+    const { name: saved } = result.savedSearch;
+    change((items) => items.map((item) => (item.id === id ? { ...item, name: saved } : item)));
     setRenaming((current) => (current === id ? null : current));
     return [];
   }
@@ -126,6 +131,21 @@ export function SavedSearches({ q, period, sort }: Props) {
     // Son arama silinince bölüm kalkar; sonraki kayıtta düzenleme kapalı başlar.
     if (list?.ok && list.savedSearches.every((item) => item.id === id)) setEditing(false);
     change((items) => items.filter((item) => item.id !== id));
+  }
+
+  async function setNotify(id: number, notify: boolean) {
+    setErrors([]);
+    setNotifying((current) => ({ ...current, [id]: notify }));
+    const result = await setSavedSearchNotify(storedToken() ?? '', id, notify);
+    if (result.ok) {
+      const { notify: saved } = result.savedSearch;
+      change((items) => items.map((item) => (item.id === id ? { ...item, notify: saved } : item)));
+    } else setErrors(['İstek tamamlanamadı']);
+    setNotifying((current) => {
+      const rest = { ...current };
+      delete rest[id];
+      return rest;
+    });
   }
 
   function toggleEditing() {
@@ -165,6 +185,15 @@ export function SavedSearches({ q, period, sort }: Props) {
                 <Link to={searchPath(item)}>{item.name}</Link>
                 {editing && (
                   <>
+                    <label className="settings-check">
+                      <input
+                        type="checkbox"
+                        checked={notifying[item.id] ?? item.notify}
+                        disabled={item.id in notifying}
+                        onChange={(event) => setNotify(item.id, event.target.checked)}
+                      />
+                      <span>Yeni yazı bildirimi</span>
+                    </label>
                     <button
                       className="btn btn-sm btn-outline-secondary"
                       type="button"
