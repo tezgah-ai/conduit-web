@@ -52,7 +52,9 @@ async function openHome(tags: string[], tagCounts?: Record<string, number>) {
   await waitFor(() => expect(sidebarLinks()).toHaveLength(tags.length));
 }
 
-const sidebarLinks = () => Array.from(document.querySelectorAll<HTMLElement>('.sidebar a'));
+// Yalnızca etiket linkleri: kenar çubuğunda `.tag-list` dışında başka linkler de olabilir.
+const sidebarLinks = () =>
+  Array.from(document.querySelectorAll<HTMLElement>('.sidebar .tag-list a'));
 
 const plain = (node: Node) => (node.textContent ?? '').replace(/\u00a0/g, ' ').trim();
 
