@@ -1239,13 +1239,13 @@ export async function setCommentsClosed(
 // `count` cevapta o etiket için sayı yoksa undefined'dır.
 export type PopularTag = { name: string; count?: number };
 
-// Etiket kenar çubuğu yardımcı içeriktir: alınamazsa boş kalır.
-export async function fetchTags(): Promise<PopularTag[]> {
+// Alınamazsa null döner.
+export async function fetchTagDirectory(): Promise<PopularTag[] | null> {
   try {
     const response = await fetch('/api/tags');
-    if (!response.ok) return [];
+    if (!response.ok) return null;
     const body = await response.json();
-    if (!Array.isArray(body?.tags)) return [];
+    if (!Array.isArray(body?.tags)) return null;
     // Map yalnızca nesnenin kendi alanlarını alır: `constructor` gibi adlar prototipten okunmaz.
     const counts = new Map<string, unknown>(Object.entries(body.tagCounts ?? {}));
     return body.tags.map((name: string) => {
@@ -1253,8 +1253,13 @@ export async function fetchTags(): Promise<PopularTag[]> {
       return { name, count: typeof count === 'number' ? count : undefined };
     });
   } catch {
-    return [];
+    return null;
   }
+}
+
+// Etiket kenar çubuğu yardımcı içeriktir: alınamazsa boş kalır.
+export async function fetchTags(): Promise<PopularTag[]> {
+  return (await fetchTagDirectory()) ?? [];
 }
 
 export type TagAuthor = { username: string; image: string | null; articlesCount: number };

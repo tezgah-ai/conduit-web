@@ -440,6 +440,9 @@ export function HomePage({ session }: { session: Session }) {
           </Link>
         ))}
       </div>
+      <Link className="all-tags" to="/tags">
+        Tüm etiketler
+      </Link>
     </div>
   );
 
