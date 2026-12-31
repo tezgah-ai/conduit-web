@@ -130,9 +130,12 @@ function span(
   while (stars.has(after)) after++;
   const size = Math.min(from - before, after - to);
 
-  // İçeride eşleri dışarıda kalan işaretler yoksa uçlardaki yıldızlar tek bir çifttir.
+  // Uçlardaki yıldızlar tek bir çifttir. Seçim işaretleri de içeriyorsa ve içerideki işaretlerin
+  // eşi dışarıda kalıyorsa (`**a** ve **b**`) öyle değildir. Yalnızca iç metin seçiliyse (ilk
+  // basıştan sonraki durum) içerideki eşsiz yıldızlar yazarındır (`a* ve *b`).
   const core = pairUp(text, stars, from, to);
-  const wrapped = size > 0 && !core.split;
+  const marksSelected = start < from || end > to;
+  const wrapped = size > 0 && !(marksSelected && core.split);
   const first = Math.min(start, from - size);
   const last = Math.max(end, to + size);
   const inner = wrapped ? core.pairs : pairUp(text, stars, first, last).pairs;
