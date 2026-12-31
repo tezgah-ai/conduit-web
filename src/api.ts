@@ -946,6 +946,8 @@ export type Profile = Author & {
   followersCount: number;
   // Yalnızca istek yapan kullanıcı bu profili engelliyorsa true.
   blocking: boolean;
+  // Yalnızca istek yapan kullanıcı bu yazarı sessize aldıysa true.
+  muted: boolean;
   // Oturum sahibinin takip ettiklerinden bu profili takip edenler: toplam sayı ve en çok üç ad.
   commonFollowers?: { count: number; usernames: string[] };
   links?: ProfileLink[];
@@ -1062,6 +1064,30 @@ export async function setBlocking(
   blocking: boolean,
 ): Promise<ProfileResult> {
   return sendProfileAction(token, `${profilePath(username)}/block`, blocking);
+}
+
+// `muted` true ise yazarı sessize alır, false ise geri açar.
+export async function setAuthorMute(
+  token: string,
+  username: string,
+  muted: boolean,
+): Promise<ProfileResult> {
+  return sendProfileAction(token, `${profilePath(username)}/mute`, muted);
+}
+
+export type AuthorListResult = { ok: true; authors: string[] } | { ok: false; errors: string[] };
+
+// Oturum sahibinin sessize aldığı yazarlar, alfabetik sırayla.
+export async function fetchMutedAuthors(token: string): Promise<AuthorListResult> {
+  try {
+    const response = await fetch('/api/user/muted-authors', readInit(token));
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    const authors = (await response.json())?.authors;
+    if (!Array.isArray(authors)) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, authors: authors.filter((name) => typeof name === 'string') };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
 }
 
 // `active` true ise POST, false ise DELETE gönderir.
