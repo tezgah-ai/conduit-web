@@ -12,6 +12,7 @@ import { removeAccountDrafts } from './editorDrafts';
 import { filledLinks, LinksField } from './LinksField';
 import { MutedTags } from './MutedTags';
 import { NotificationSettings } from './NotificationSettings';
+import { saveFile } from './saveFile';
 import { storedToken } from './session';
 
 type Props = {
@@ -44,15 +45,6 @@ function Section(props: { title: string; description: string; children: ReactNod
       <div>{props.children}</div>
     </section>
   );
-}
-
-// Tarayıcının indirme yolu: geçici nesne adresine giden `download` bağlantısı tıklanır.
-function saveFile(file: Blob, name: string) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(link.href);
 }
 
 export function SettingsPage({ user, onUpdate, onPreferencesSaved, onSignOut }: Props) {

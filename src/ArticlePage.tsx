@@ -14,6 +14,7 @@ import {
   type ArticleLookup,
   type User,
 } from './api';
+import { articleMarkdown } from './articleMarkdown';
 import { AuthorMenu } from './AuthorMenu';
 import { avatarSrc } from './avatar';
 import { Comments } from './Comments';
@@ -43,6 +44,7 @@ import { ArticleSeriesSection } from './ArticleSeriesSection';
 import { ReadLaterButton } from './ReadLaterButton';
 import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
+import { saveFile } from './saveFile';
 import { RecommendArticle } from './RecommendArticle';
 import { ShareLinkSection } from './ShareLinkSection';
 import { SourceList } from './SourceList';
@@ -218,6 +220,12 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
   function showActionErrors(messages: string[]) {
     revealErrors.current = messages.length > 0;
     setErrors(messages);
+  }
+
+  // Dosya yüklenmiş makaleden üretilir; yeni istek yapılmaz.
+  function download() {
+    const file = new Blob([articleMarkdown(article)], { type: 'text/markdown;charset=utf-8' });
+    saveFile(file, `${article.slug}.md`);
   }
 
   async function remove(token: string) {
@@ -454,6 +462,12 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
               </li>
             ))}
           </ul>
+          {/* Sarmalayıcı butonu etiketlerin altına, ayrı satıra koyar; yazdırmada gizlenir. */}
+          <div>
+            <button className="btn btn-sm btn-outline-secondary" type="button" onClick={download}>
+              İndir
+            </button>
+          </div>
           {!article.draft && user && (
             <ArticleHighlights
               key={`highlights-${user.username}`}
