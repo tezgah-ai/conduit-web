@@ -64,17 +64,25 @@ function RemindPanel({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(true);
   const [saved, setSaved] = useState(false);
 
+  const dayOf = (current: Reminder | null) =>
+    current ? localDay(new Date(current.remindAt)) : '';
+
   function show(current: Reminder | null) {
     setReminder(current);
-    setDay(current ? localDay(new Date(current.remindAt)) : '');
+    setDay(dayOf(current));
   }
 
   useEffect(() => {
     let active = true;
     fetchReminder(slug, storedToken() ?? '').then((result) => {
       if (!active) return;
-      if (result.ok) show(result.reminder);
-      else setErrors(result.errors);
+      if (result.ok) {
+        setReminder(result.reminder);
+        // Cevap beklenirken girilen gün silinmez.
+        setDay((entered) => entered || dayOf(result.reminder));
+      } else {
+        setErrors(result.errors);
+      }
       setBusy(false);
     });
     return () => {
