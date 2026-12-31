@@ -4782,7 +4782,6 @@ footer > .container {
   min-height: 44px;
 }
 
-<<<<<<< HEAD
 /* Yazara soru: soru formu, bekleyen sorular ve cevaplar */
 .profile-page .ask-question,
 .profile-page .profile-questions {
@@ -4826,7 +4825,8 @@ footer > .container {
 .profile-page .question-asker {
   margin-bottom: 0.25rem;
   font-size: 0.875rem;
-=======
+}
+
 /* Sesli okuma düğmeleri: gövdeyle aynı hizadadır; dar ekranda alt satıra sarılır. */
 .article-page .speech-controls {
   display: flex;
@@ -4839,5 +4839,4 @@ footer > .container {
 
 .article-page .speech-controls .btn {
   min-height: 44px;
->>>>>>> origin/main
 }
