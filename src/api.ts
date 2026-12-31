@@ -2471,8 +2471,6 @@ export type Question = {
 
 export type QuestionList = { questions: Question[]; questionsCount: number };
 
-export type QuestionResult = { ok: true; question: Question } | { ok: false; errors: string[] };
-
 // Alınamazsa `null`.
 async function fetchQuestionList(url: string, token: string | null): Promise<QuestionList | null> {
   try {
@@ -2516,21 +2514,20 @@ export async function createQuestion(
   }
 }
 
+// Başarı status'tan anlaşılır; cevap gövdesine bakılmaz.
 export async function answerQuestion(
   token: string,
   id: number,
   answer: string,
-): Promise<QuestionResult> {
+): Promise<{ ok: true } | { ok: false; errors: string[] }> {
   try {
     const response = await fetch(`/api/questions/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Authorization: `Token ${token}` },
       body: JSON.stringify({ question: { answer } }),
     });
-    const body = await response.json();
-    if (!response.ok) return { ok: false, errors: readErrors(body) };
-    if (typeof body?.question?.answer !== 'string') throw new Error('invalid body');
-    return { ok: true, question: body.question };
+    if (response.ok) return { ok: true };
+    return { ok: false, errors: readErrors(await response.json()) };
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }

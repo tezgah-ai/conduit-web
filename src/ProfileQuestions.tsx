@@ -122,7 +122,8 @@ function PendingQuestion({ question, token, onAnswered, onDeleted }: PendingProp
     setPending(true);
     const result = await answerQuestion(storedToken() ?? token, question.id, answer);
     if (result.ok) {
-      onAnswered(result.question);
+      // Sunucu cevabı kırpılmış olarak kaydeder.
+      onAnswered({ ...question, answer: answer.trim(), answeredAt: new Date().toISOString() });
     } else {
       setErrors(result.errors);
       setPending(false);
