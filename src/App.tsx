@@ -10,6 +10,7 @@ import { NotFound } from './NotFound';
 import { PageErrorBoundary, PageLoading } from './PageBoundary';
 import {
   COMMENTS_PATH,
+  GROUPS_PATH,
   HISTORY_PATH,
   LISTS_PATH,
   NOTES_PATH,
@@ -29,6 +30,8 @@ const CommentsPage = lazy(async () => ({
   default: (await import('./CommentsPage')).CommentsPage,
 }));
 const EditorPage = lazy(async () => ({ default: (await import('./EditorPage')).EditorPage }));
+const GroupPage = lazy(async () => ({ default: (await import('./GroupPage')).GroupPage }));
+const GroupsPage = lazy(async () => ({ default: (await import('./GroupsPage')).GroupsPage }));
 const HistoryPage = lazy(async () => ({ default: (await import('./HistoryPage')).HistoryPage }));
 const ListPage = lazy(async () => ({ default: (await import('./ListPage')).ListPage }));
 const ListsPage = lazy(async () => ({ default: (await import('./ListsPage')).ListsPage }));
@@ -115,6 +118,18 @@ function ListRoute({ session }: { session: Session }) {
   return (
     <PageLoading key="list">
       <ListPage key={id} id={id} />
+    </PageLoading>
+  );
+}
+
+function GroupRoute({ session }: { session: Session }) {
+  const id = useParams().id!;
+  if (session.status === 'unauthenticated') return <Navigate to="/login" replace />;
+  if (session.status === 'unavailable') return <p>İstek tamamlanamadı</p>;
+  if (session.status !== 'authenticated') return null;
+  return (
+    <PageLoading key="group">
+      <GroupPage key={id} id={id} />
     </PageLoading>
   );
 }
@@ -354,6 +369,21 @@ export function App() {
             }
           />
           <Route path={`${LISTS_PATH}/:id`} element={<ListRoute session={session} />} />
+          <Route
+            path={GROUPS_PATH}
+            element={
+              session.status === 'authenticated' ? (
+                <PageLoading key="groups">
+                  <GroupsPage />
+                </PageLoading>
+              ) : session.status === 'unauthenticated' ? (
+                <Navigate to="/login" replace />
+              ) : session.status === 'unavailable' ? (
+                <p>İstek tamamlanamadı</p>
+              ) : null
+            }
+          />
+          <Route path={`${GROUPS_PATH}/:id`} element={<GroupRoute session={session} />} />
           <Route
             path={STATS_PATH}
             element={
