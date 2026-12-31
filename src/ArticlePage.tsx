@@ -50,6 +50,7 @@ import { saveFile } from './saveFile';
 import { RecommendArticle } from './RecommendArticle';
 import { ShareLinkSection } from './ShareLinkSection';
 import { SourceList } from './SourceList';
+import { SpeechControls } from './SpeechControls';
 import { readerId } from './readerId';
 import { storedToken } from './session';
 import { TableOfContents } from './TableOfContents';
@@ -434,6 +435,7 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
             />
           )}
           <ContentWarningNote warning={article.contentWarning} />
+          <SpeechControls title={article.title} content={contentRef} />
           <div className="row article-content" ref={contentRef}>
             <div className="col-md-12">
               <Markdown
