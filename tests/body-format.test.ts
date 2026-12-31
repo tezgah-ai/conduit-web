@@ -348,6 +348,9 @@ test('[fix-italic-literal-asterisks#1.3] a second press keeps an unpaired asteri
     ['toggleItalic', '*', 'a *b'],
     ['toggleBold', '**', 'kedi** uyur'],
     ['toggleBold', '**', 'a **b'],
+    // Biri yalnız kapatan, biri yalnız açan iki yıldız: birbirinin eşi değildir.
+    ['toggleItalic', '*', 'a* ve *b'],
+    ['toggleBold', '**', 'a** ve **b'],
   ] as const) {
     const first = await apply(name, `«${written}»`);
     expect(show(first), `${name} ${written}`).toBe(`${mark}«${written}»${mark}`);
