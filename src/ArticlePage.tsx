@@ -14,8 +14,10 @@ import {
   type ArticleLookup,
   type User,
 } from './api';
+import { articleMarkdown } from './articleMarkdown';
 import { AuthorMenu } from './AuthorMenu';
 import { avatarSrc } from './avatar';
+import { BackToTop } from './BackToTop';
 import { Comments } from './Comments';
 import {
   ContentWarningGate,
@@ -43,6 +45,7 @@ import { ArticleSeriesSection } from './ArticleSeriesSection';
 import { ReadLaterButton } from './ReadLaterButton';
 import { ReadingLine } from './ReadingLine';
 import { ReadingSettings } from './ReadingSettings';
+import { saveFile } from './saveFile';
 import { RecommendArticle } from './RecommendArticle';
 import { ShareLinkSection } from './ShareLinkSection';
 import { SourceList } from './SourceList';
@@ -83,6 +86,7 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
   // Büyütülen gövde resmi.
   const [zoomed, setZoomed] = useState<HTMLImageElement | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const errorList = useRef<HTMLUListElement>(null);
   // Menü, favori ya da okuma listesi işlemi başarısız olduysa hata listesi görünüm alanına getirilir.
   const revealErrors = useRef(false);
@@ -220,6 +224,12 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
     setErrors(messages);
   }
 
+  // Dosya yüklenmiş makaleden üretilir; yeni istek yapılmaz.
+  function download() {
+    const file = new Blob([articleMarkdown(article)], { type: 'text/markdown;charset=utf-8' });
+    saveFile(file, `${article.slug}.md`);
+  }
+
   async function remove(token: string) {
     setErrors([]);
     setDeleting(true);
@@ -277,7 +287,7 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
               Kaldığın yerden devam et
             </button>
           )}
-          <h1>{article.title}</h1>
+          <h1 ref={titleRef}>{article.title}</h1>
           <p className="article-description">{article.description}</p>
           {article.draft && <span className="tag-default tag-pill">Taslak</span>}
           {article.publishAt && <p>{formatSchedule(article.publishAt)}</p>}
@@ -388,6 +398,8 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
                 onDelete={() => remove(storedToken() ?? user.token)}
               />
             )}
+            {/* Dar ekranda çubuğun sağ ucundadır: son öğe kalmalıdır. */}
+            <BackToTop titleRef={titleRef} />
           </div>
         </div>
         <div className="article-main">
@@ -454,6 +466,12 @@ export function ArticlePage({ slug, user, signedOut, sessionLoading }: Props) {
               </li>
             ))}
           </ul>
+          {/* Sarmalayıcı butonu etiketlerin altına, ayrı satıra koyar; yazdırmada gizlenir. */}
+          <div>
+            <button className="btn btn-sm btn-outline-secondary" type="button" onClick={download}>
+              İndir
+            </button>
+          </div>
           {!article.draft && user && (
             <ArticleHighlights
               key={`highlights-${user.username}`}
