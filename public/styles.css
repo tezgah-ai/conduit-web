@@ -1697,6 +1697,7 @@ footer > .container {
 
 .profile-page .user-info h4 {
   max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: clamp(2rem, 1.6rem + 1.8vw, 3rem);
   font-weight: 800;
 }
@@ -2407,7 +2408,8 @@ footer > .container {
   gap: 0.5rem;
 }
 
-.muted-tag {
+.muted-tag,
+.muted-author {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2417,11 +2419,13 @@ footer > .container {
   overflow-wrap: anywhere;
 }
 
-.muted-tag a {
+.muted-tag a,
+.muted-author a {
   min-width: 0;
 }
 
-.settings-page .muted-tag .btn {
+.settings-page .muted-tag .btn,
+.settings-page .muted-author .btn {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -3845,6 +3849,36 @@ footer > .container {
   flex: 1 1 10rem;
   width: auto;
   min-width: 0;
+}
+
+.home-page .save-search,
+.home-page .saved-searches {
+  margin-bottom: 1rem;
+}
+
+.home-page .saved-searches ul {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* Dar ekranda düğmeler ve form alt satıra geçer; sayfa yana kaymaz. */
+.home-page .saved-searches li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.home-page .saved-searches a {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.home-page .saved-searches li form {
+  flex-basis: 100%;
 }
 
 /* Uzun etiket adı satır kırar; sayfa yana kaymaz. */
