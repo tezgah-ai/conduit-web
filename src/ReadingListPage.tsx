@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router';
 import { Feed, readPage } from './HomePage';
 import {
+  COMMENTS_PATH,
   HISTORY_PATH,
   LISTS_PATH,
   NOTES_PATH,
@@ -22,6 +23,7 @@ export function ReadingListPage() {
               <Link to={LISTS_PATH}>Listelerim</Link>
               <Link to={NOTES_PATH}>Notlarım</Link>
               <Link to={SENTENCES_PATH}>Cümlelerim</Link>
+              <Link to={COMMENTS_PATH}>Yorumlarım</Link>
               <Link to={HISTORY_PATH}>Okuma Geçmişi</Link>
             </p>
             {/* `key` sayfaya bağlıdır: adres değişince eski liste gösterilmez. */}

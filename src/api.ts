@@ -1945,6 +1945,40 @@ export async function fetchMyNotes(
   }
 }
 
+export type MyComment = {
+  id: number;
+  body: string;
+  createdAt: string;
+  hidden: boolean;
+  article: { slug: string; title: string; author: { username: string } };
+};
+
+export type MyCommentList =
+  | { status: 'ok'; comments: MyComment[]; commentsCount: number }
+  | { status: 'error'; message: string };
+
+// Sıra API'nindir: en son yazılan başta.
+export async function fetchMyComments(
+  query: { limit: number; offset: number },
+  token: string,
+): Promise<MyCommentList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  try {
+    const response = await fetch(`/api/user/comments?${params}`, readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (!Array.isArray(body?.comments) || typeof body.commentsCount !== 'number') {
+      throw new Error('invalid body');
+    }
+    return { status: 'ok', comments: body.comments, commentsCount: body.commentsCount };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
 // Oturum sahibinin okuma geçmişindeki bir kayıt.
 export type HistoryEntry = {
   article: {
