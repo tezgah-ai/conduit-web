@@ -33,6 +33,7 @@ function NotificationItem({ notification }: { notification: Notification }) {
         ? ` bir duyuru yayımladı: ${notification.announcement.body}`
         : undefined,
     recommendation: `, ${article?.title} makalesini size önerdi`,
+    pick: `, ${article?.title} makalesinde yorumunuzu öne çıkardı`,
     goal: 'Haftalık okuma hedefinize ulaştınız',
   }[type];
 

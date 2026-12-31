@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import {
   COMMENT_TOO_LONG,
   createComment,
@@ -11,6 +11,7 @@ import {
   reportComment,
   setCommentHidden,
   setCommentLiked,
+  setCommentPicked,
   updateComment,
   type Comment,
   type CommentList,
@@ -24,6 +25,7 @@ import { CommentText } from './CommentText';
 import { formatDate } from './format';
 import { HeartIcon } from './Icons';
 import { storedToken } from './session';
+import { holdInView } from './useSectionTarget';
 
 type Props = {
   slug: string;
@@ -232,6 +234,18 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
     };
   }, [slug, isArticleAuthor]);
 
+  // `#yorum_<id>` adresindeki yorum liste gelince görünüme getirilir ve işaretlenir.
+  const { hash } = useLocation();
+  const targetId = Number(/^#yorum_(\d+)$/.exec(hash)?.[1] ?? NaN);
+  const targetCard = useRef<HTMLDivElement>(null);
+  const loaded = list.status === 'ok';
+
+  useEffect(() => {
+    const card = targetCard.current;
+    if (!loaded || !card) return;
+    return holdInView(card, document);
+  }, [loaded, targetId]);
+
   // Form, liste gelmeden gösterilmez: geç gelen liste yeni eklenen yorumu ezmesin.
   if (list.status === 'loading') return null;
   const comments = list.status === 'ok' ? list.comments : [];
@@ -307,6 +321,22 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
     }
   }
 
+  async function pick(token: string, id: number, picked: boolean) {
+    setErrors([]);
+    const result = await setCommentPicked(token, slug, id, picked);
+    if (result.ok) {
+      // Makalede tek seçim vardır: yeni seçim öncekini kaldırır.
+      update((current) =>
+        current.map((comment) => {
+          if (comment.id === id) return result.comment;
+          return picked ? { ...comment, picked: false } : comment;
+        }),
+      );
+    } else {
+      setErrors(result.errors);
+    }
+  }
+
   const replace = (changed: Comment) =>
     update((current) => current.map((comment) => (comment.id === changed.id ? changed : comment)));
 
@@ -362,7 +392,13 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
       ? reports.find((item) => item.commentId === comment.id)
       : undefined;
     return (
-      <div className={nested ? 'card comment-reply' : 'card'} key={comment.id}>
+      <div
+        className={['card', nested && 'comment-reply', comment.id === targetId && 'comment-target']
+          .filter(Boolean)
+          .join(' ')}
+        ref={comment.id === targetId ? targetCard : undefined}
+        key={comment.id}
+      >
         {user?.username === author.username && editing.includes(comment.id) ? (
           <CommentEditor
             initialText={comment.body}
@@ -384,6 +420,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
           <span className="date-posted">{formatDate(comment.createdAt)}</span>
           {comment.editedAt && <span className="date-posted">Düzenlendi</span>}
           {comment.hidden && <span className="tag-default tag-pill">Gizli</span>}
+          {comment.picked && <span className="tag-default tag-pill">Yazarın seçimi</span>}
           {user && user.username === author.username
             ? comment.likesCount > 0 && (
                 <>
@@ -415,6 +452,16 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
               onClick={() => moderate(storedToken() ?? user.token, comment.id, !comment.hidden)}
             >
               {comment.hidden ? 'Göster' : 'Gizle'}
+            </button>
+          )}
+          {/* Yalnızca gizli olmayan üst düzey yorum öne çıkarılabilir. */}
+          {isArticleAuthor && comment.parentId == null && !comment.hidden && (
+            <button
+              className="btn btn-sm btn-outline-secondary"
+              type="button"
+              onClick={() => pick(storedToken() ?? user.token, comment.id, !comment.picked)}
+            >
+              {comment.picked ? 'Seçimi kaldır' : 'Öne çıkar'}
             </button>
           )}
           {user?.username === author.username && !editing.includes(comment.id) && (
@@ -462,9 +509,11 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
     );
   }
 
-  // Seçilen yorum başa alınır; sıralama kararlı olduğu için kalanların sırası korunur.
+  // Başta yazarın seçimi, hemen altında en çok beğenilen durur; sıralama kararlı olduğu için
+  // kalanların sırası korunur.
+  const rank = (comment: Comment) => (comment.picked ? 2 : comment.id === topId ? 1 : 0);
   const thread = topLevel(comments)
-    .sort((a, b) => Number(b.id === topId) - Number(a.id === topId))
+    .sort((a, b) => rank(b) - rank(a))
     .flatMap((comment) => [
       renderCard(comment, false),
       // Cevaplar eskiden yeniye gösterilir.

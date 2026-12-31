@@ -16,10 +16,14 @@ export type ProfileLink = { name: string; url: string };
 
 // Yazım önerisi bildirimleri ayarlardan kapatılamaz; arama bildirimi her kayıtlı aramada ayrıdır.
 export type NotificationPreferences = Record<
+<<<<<<< HEAD
   Exclude<
     Notification['type'],
     'suggestion' | 'suggestion_fixed' | 'suggestion_declined' | 'search'
   >,
+=======
+  Exclude<Notification['type'], 'suggestion' | 'suggestion_fixed' | 'suggestion_declined' | 'pick'>,
+>>>>>>> origin/main
   boolean
 >;
 
@@ -83,6 +87,19 @@ export async function deleteUser(token: string, password: string): Promise<Delet
 export async function fetchExport(token: string): Promise<ExportResult> {
   try {
     const response = await fetch('/api/user/export', {
+      headers: { Authorization: `Token ${token}` },
+    });
+    if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
+    return { ok: true, file: await response.blob() };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
+// Takip edilen yazarların RSS adresleri (OPML); cevap gövdesi olduğu gibi dosyaya yazılır.
+export async function fetchFollowingOpml(token: string): Promise<ExportResult> {
+  try {
+    const response = await fetch('/api/user/following/opml', {
       headers: { Authorization: `Token ${token}` },
     });
     if (!response.ok) return { ok: false, errors: [REQUEST_FAILED] };
@@ -195,6 +212,8 @@ const SENTENCES = new Map([
   ['profile not found', 'Profil bulunamadı'],
   ['article forbidden', 'Bu makale için yetkiniz yok'],
   ['comment forbidden', 'Bu yorum için yetkiniz yok'],
+  ['comment is a reply', 'Cevap yorumu öne çıkarılamaz'],
+  ['comment is hidden', 'Gizli yorum öne çıkarılamaz'],
   ['comments closed', 'Yorumlar kapalı'],
   ['comments blocked', 'Bu makaleye yorum yapamazsınız'],
   ['comment blocked', 'Bu makaleye yorum yapamazsınız'],
@@ -930,6 +949,26 @@ export async function fetchReadLater(
   return readArticleList(`/api/user/read-later?${params}`, readInit(token));
 }
 
+export type RandomArticle = { status: 'ok'; article: ArticlePreview | null } | { status: 'error' };
+
+// Rastgele bir yazı; açacak yazı yoksa `article` null gelir.
+export async function fetchRandomArticle(
+  token: string | null,
+  signal: AbortSignal,
+): Promise<RandomArticle> {
+  try {
+    const response = await fetch('/api/random-article', { ...readInit(token), signal });
+    if (!response.ok) return { status: 'error' };
+    const body = await response.json();
+    if (body?.article !== null && typeof body?.article?.slug !== 'string') {
+      throw new Error('invalid body');
+    }
+    return { status: 'ok', article: body.article };
+  } catch {
+    return { status: 'error' };
+  }
+}
+
 async function readArticleList(path: string, init: RequestInit): Promise<ArticleList> {
   try {
     const response = await fetch(path, init);
@@ -1390,6 +1429,8 @@ export type Comment = {
   liked: boolean;
   // Yalnızca istek yapan kullanıcı bu yorumu şikâyet ettiyse true.
   reported?: boolean;
+  // Makalenin yazarının öne çıkardığı yorumda true; makale başına en çok bir tanedir.
+  picked?: boolean;
   author: Article['author'];
 };
 
@@ -1501,6 +1542,27 @@ export async function setCommentHidden(
   }
 }
 
+// `picked` true ise yorumu öne çıkarır, false ise seçimi kaldırır.
+export async function setCommentPicked(
+  token: string,
+  slug: string,
+  id: number,
+  picked: boolean,
+): Promise<CommentResult> {
+  try {
+    const response = await fetch(`${commentsPath(slug)}/${id}/pick`, {
+      method: picked ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (typeof body?.comment?.id !== 'number') throw new Error('invalid body');
+    return { ok: true, comment: body.comment };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 // `liked` true ise yorumu beğenir, false ise beğeniyi geri alır.
 export async function setCommentLiked(
   token: string,
@@ -1600,6 +1662,8 @@ export type Notification = {
   // Yeni yazı kayıtlı bir aramaya uyuyor.
   | { type: 'search'; suggestion?: never }
   | { type: 'suggestion'; suggestion?: never }
+  // Yorumu makalenin yazarınca öne çıkarılan kullanıcıya gider.
+  | { type: 'pick'; suggestion?: never }
   // Haftalık okuma hedefi bildiriminde `actor` okuyucunun kendisidir.
   | { type: 'goal'; suggestion?: never }
   // Duyuru bildirimi duyurunun metnini taşır.
@@ -2072,6 +2136,40 @@ export async function fetchMyNotes(
       throw new Error('invalid body');
     }
     return { status: 'ok', notes: body.notes, notesCount: body.notesCount };
+  } catch {
+    return { status: 'error', message: REQUEST_FAILED };
+  }
+}
+
+export type MyComment = {
+  id: number;
+  body: string;
+  createdAt: string;
+  hidden: boolean;
+  article: { slug: string; title: string; author: { username: string } };
+};
+
+export type MyCommentList =
+  | { status: 'ok'; comments: MyComment[]; commentsCount: number }
+  | { status: 'error'; message: string };
+
+// Sıra API'nindir: en son yazılan başta.
+export async function fetchMyComments(
+  query: { limit: number; offset: number },
+  token: string,
+): Promise<MyCommentList> {
+  const params = new URLSearchParams({
+    limit: String(query.limit),
+    offset: String(query.offset),
+  });
+  try {
+    const response = await fetch(`/api/user/comments?${params}`, readInit(token));
+    if (!response.ok) return { status: 'error', message: REQUEST_FAILED };
+    const body = await response.json();
+    if (!Array.isArray(body?.comments) || typeof body.commentsCount !== 'number') {
+      throw new Error('invalid body');
+    }
+    return { status: 'ok', comments: body.comments, commentsCount: body.commentsCount };
   } catch {
     return { status: 'error', message: REQUEST_FAILED };
   }
