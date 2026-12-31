@@ -2467,7 +2467,6 @@ export async function sendReaction(
   }
 }
 
-<<<<<<< HEAD
 export type Question = {
   id: number;
   asker: Author;
@@ -2518,7 +2517,11 @@ export async function createQuestion(
     });
     if (response.ok) return { ok: true };
     return { ok: false, errors: readErrors(await response.json()) };
-=======
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 export type FollowGroup = {
   id: number;
   name: string;
@@ -2552,13 +2555,11 @@ export async function fetchGroups(token: string): Promise<FollowGroupsResult> {
     if (!response.ok) return { ok: false, errors: readGroupErrors(body) };
     if (!Array.isArray(body?.groups)) throw new Error('invalid body');
     return { ok: true, groups: body.groups };
->>>>>>> origin/main
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }
 }
 
-<<<<<<< HEAD
 // Başarı status'tan anlaşılır; cevap gövdesine bakılmaz.
 export async function answerQuestion(
   token: string,
@@ -2587,7 +2588,11 @@ export async function deleteQuestion(token: string, id: number): Promise<DeleteR
     });
     if (response.ok || response.status === 404) return { ok: true };
     return { ok: false, errors: readErrors(await response.json()) };
-=======
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 async function sendGroup(
   method: 'POST' | 'PUT' | 'DELETE',
   path: string,
@@ -2640,13 +2645,10 @@ export async function deleteGroup(token: string, id: number): Promise<DeleteResu
     });
     if (response.ok) return { ok: true };
     return { ok: false, errors: readGroupErrors(await response.json()) };
->>>>>>> origin/main
   } catch {
     return { ok: false, errors: [REQUEST_FAILED] };
   }
 }
-<<<<<<< HEAD
-=======
 
 // `id` adresten geldiği gibidir; geçersiz kimlik de API'nin 404 cevabını alır.
 export async function fetchGroupArticles(
@@ -2677,4 +2679,3 @@ export async function fetchGroupArticles(
     return { status: 'error', message: REQUEST_FAILED };
   }
 }
->>>>>>> origin/main

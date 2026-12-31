@@ -4855,7 +4855,6 @@ footer > .container {
   min-height: 44px;
 }
 
-<<<<<<< HEAD
 /* Yazara soru: soru formu, bekleyen sorular ve cevaplar */
 .profile-page .ask-question,
 .profile-page .profile-questions {
@@ -4899,7 +4898,8 @@ footer > .container {
 .profile-page .question-asker {
   margin-bottom: 0.25rem;
   font-size: 0.875rem;
-=======
+}
+
 /* Dış link işareti link rengini izler. Simge akışın dışındadır: yeri boşlukla ayrılır, böylece son
    sözcükten kopup tek başına alt satıra düşmez. */
 .external-link-mark {
@@ -4919,7 +4919,6 @@ footer > .container {
   .external-link-mark {
     display: none;
   }
->>>>>>> origin/main
 }
 
 /* Sesli okuma düğmeleri: gövdeyle aynı hizadadır; dar ekranda alt satıra sarılır. */
