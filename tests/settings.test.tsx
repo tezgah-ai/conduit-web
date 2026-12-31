@@ -66,6 +66,7 @@ beforeEach(() => {
   on('GET /api/version', () => json(200, { version: '0.1.0' }));
   on('GET /api/user/deleted-articles', () => json(200, { articles: [], articlesCount: 0 }));
   on('GET /api/tags/muted', () => json(200, { tags: [] }));
+  on('GET /api/user/muted-authors', () => json(200, { authors: [] }));
   localStorage.clear();
   vi.stubGlobal('fetch', vi.fn(fakeFetch));
 });
