@@ -11,6 +11,7 @@ import {
   reportComment,
   setCommentHidden,
   setCommentLiked,
+  setCommentPicked,
   updateComment,
   type Comment,
   type CommentList,
@@ -320,6 +321,22 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
     }
   }
 
+  async function pick(token: string, id: number, picked: boolean) {
+    setErrors([]);
+    const result = await setCommentPicked(token, slug, id, picked);
+    if (result.ok) {
+      // Makalede tek seçim vardır: yeni seçim öncekini kaldırır.
+      update((current) =>
+        current.map((comment) => {
+          if (comment.id === id) return result.comment;
+          return picked ? { ...comment, picked: false } : comment;
+        }),
+      );
+    } else {
+      setErrors(result.errors);
+    }
+  }
+
   const replace = (changed: Comment) =>
     update((current) => current.map((comment) => (comment.id === changed.id ? changed : comment)));
 
@@ -403,6 +420,7 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
           <span className="date-posted">{formatDate(comment.createdAt)}</span>
           {comment.editedAt && <span className="date-posted">Düzenlendi</span>}
           {comment.hidden && <span className="tag-default tag-pill">Gizli</span>}
+          {comment.picked && <span className="tag-default tag-pill">Yazarın seçimi</span>}
           {user && user.username === author.username
             ? comment.likesCount > 0 && (
                 <>
@@ -434,6 +452,16 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
               onClick={() => moderate(storedToken() ?? user.token, comment.id, !comment.hidden)}
             >
               {comment.hidden ? 'Göster' : 'Gizle'}
+            </button>
+          )}
+          {/* Yalnızca gizli olmayan üst düzey yorum öne çıkarılabilir. */}
+          {isArticleAuthor && comment.parentId == null && !comment.hidden && (
+            <button
+              className="btn btn-sm btn-outline-secondary"
+              type="button"
+              onClick={() => pick(storedToken() ?? user.token, comment.id, !comment.picked)}
+            >
+              {comment.picked ? 'Seçimi kaldır' : 'Öne çıkar'}
             </button>
           )}
           {user?.username === author.username && !editing.includes(comment.id) && (
@@ -481,9 +509,11 @@ export function Comments({ slug, articleAuthor, closed, user, signedOut }: Props
     );
   }
 
-  // Seçilen yorum başa alınır; sıralama kararlı olduğu için kalanların sırası korunur.
+  // Başta yazarın seçimi, hemen altında en çok beğenilen durur; sıralama kararlı olduğu için
+  // kalanların sırası korunur.
+  const rank = (comment: Comment) => (comment.picked ? 2 : comment.id === topId ? 1 : 0);
   const thread = topLevel(comments)
-    .sort((a, b) => Number(b.id === topId) - Number(a.id === topId))
+    .sort((a, b) => rank(b) - rank(a))
     .flatMap((comment) => [
       renderCard(comment, false),
       // Cevaplar eskiden yeniye gösterilir.

@@ -8,6 +8,7 @@ import { paletteOf } from './channelArt';
 import { ChannelCover } from './ChannelCover';
 import { FollowButton } from './FollowButton';
 import { Feed, readPage } from './HomePage';
+import { MuteButton } from './MuteButton';
 import { STATS_PATH } from './paths';
 import { storedToken } from './session';
 import { TopArticles } from './TopArticles';
@@ -64,11 +65,13 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
   const listPath = { authored: authoredPath, favorites: favoritesPath, drafts: draftsPath }[tab];
   const linkClass = (name: ProfileTab) => (tab === name ? 'nav-link active' : 'nav-link');
 
-  const updateProfile = ({ following, followersCount, blocking, commonFollowers }: Profile) =>
+  const updateProfile = (next: Profile) => {
+    const { following, followersCount, blocking, muted, commonFollowers } = next;
     setLookup({
       status: 'ok',
-      profile: { ...profile, following, followersCount, blocking, commonFollowers },
+      profile: { ...profile, following, followersCount, blocking, muted, commonFollowers },
     });
+  };
   const common = user && !own ? profile.commonFollowers : undefined;
 
   const [background, channel, highlight, text] = paletteOf(profile.username);
@@ -137,6 +140,15 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
                   {(user || signedOut) && !profile.blocking && (
                     <FollowButton
                       author={profile}
+                      className="action-btn"
+                      onChange={updateProfile}
+                      onErrors={setErrors}
+                    />
+                  )}
+                  {user && (
+                    <MuteButton
+                      profile={profile}
+                      fallbackToken={user.token}
                       className="action-btn"
                       onChange={updateProfile}
                       onErrors={setErrors}

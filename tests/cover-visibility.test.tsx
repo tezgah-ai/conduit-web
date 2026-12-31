@@ -292,6 +292,7 @@ test('[add-cover-toggle#2.1] the checkbox is in the profile form above the save 
     'Profil',
     'Bildirimler',
     'Susturulan etiketler',
+    'Sessize alınan yazarlar',
     'Verileriniz',
     'Silinen yazılar',
     'Oturum',

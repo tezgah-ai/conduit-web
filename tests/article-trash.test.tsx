@@ -113,6 +113,7 @@ beforeEach(() => {
   on('GET /api/user', () => json(200, { user: jake }));
   on('GET /api/tags', () => json(200, { tags: [] }));
   on('GET /api/tags/muted', () => json(200, { tags: [] }));
+  on('GET /api/user/muted-authors', () => json(200, { authors: [] }));
   on('GET /api/articles', () => json(200, { articles: [], articlesCount: 0 }));
   on('GET /api/articles/feed', () => json(200, { articles: [], articlesCount: 0 }));
   on('GET /api/notifications', () =>
@@ -270,6 +271,7 @@ test('[add-article-trash#2.1] the section sits between Verileriniz and Oturum wi
     'Profil',
     'Bildirimler',
     'Susturulan etiketler',
+    'Sessize alınan yazarlar',
     'Verileriniz',
     'Silinen yazılar',
     'Oturum',

@@ -66,6 +66,7 @@ beforeEach(() => {
   on('GET /api/version', () => json(200, { version: '0.1.0' }));
   on('GET /api/tags', () => json(200, { tags: [] }));
   on('GET /api/tags/muted', () => json(200, { tags: [] }));
+  on('GET /api/user/muted-authors', () => json(200, { authors: [] }));
   on('GET /api/articles', () => json(200, { articles: [], articlesCount: 0 }));
   on('GET /api/user/deleted-articles', () => json(200, { articles: [], articlesCount: 0 }));
   localStorage.clear();
@@ -256,6 +257,7 @@ test('[add-profile-links#2.2] the link rows are in the Profil section before the
     'Profil',
     'Bildirimler',
     'Susturulan etiketler',
+    'Sessize alınan yazarlar',
     'Verileriniz',
     'Silinen yazılar',
     'Oturum',

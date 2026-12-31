@@ -56,6 +56,7 @@ beforeEach(() => {
   on('GET /api/user', () => json(200, { user: jake }));
   on('GET /api/user/deleted-articles', () => json(200, { articles: [], articlesCount: 0 }));
   on('GET /api/tags/muted', () => json(200, { tags: [] }));
+  on('GET /api/user/muted-authors', () => json(200, { authors: [] }));
   localStorage.clear();
   localStorage.setItem('jwtToken', jake.token);
   vi.stubGlobal('fetch', vi.fn(fakeFetch));

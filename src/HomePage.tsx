@@ -19,6 +19,7 @@ import { CoversHidden } from './coversHidden';
 import { coverStyle } from './coverStyle';
 import { FavoriteButton } from './FavoriteButton';
 import { formatDate, formatSchedule } from './format';
+import { SavedSearches } from './SavedSearches';
 import { readSearchFilters, SEARCH_MAX_LENGTH, SearchBox } from './SearchBox';
 import { storedToken, type Session } from './session';
 import { TagAuthors } from './TagAuthors';
@@ -486,6 +487,10 @@ export function HomePage({ session }: { session: Session }) {
       <UndoDelete />
       <div className="container page home-top">
         {tag === undefined && <SearchBox q={query} />}
+        {tag === undefined && session.status === 'authenticated' && (
+          // `key`: kullanıcı değişince önceki kullanıcının aramaları taşınmaz.
+          <SavedSearches key={session.user.username} q={q} period={period} sort={sort} />
+        )}
         <div className="feed-toggle">
           <ul className="nav nav-pills outline-active" ref={tabs}>
             {signedIn && (
