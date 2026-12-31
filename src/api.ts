@@ -1556,7 +1556,7 @@ export async function dismissCommentReports(
 export type Notification = {
   id: number;
   actor: { username: string; image: string | null };
-  // Takip ve duyuru bildirimlerinde `null`.
+  // Takip, duyuru ve okuma hedefi bildirimlerinde `null`.
   article: { slug: string; title: string } | null;
   createdAt: string;
   read: boolean;
@@ -1566,6 +1566,8 @@ export type Notification = {
       suggestion?: never;
     }
   | { type: 'suggestion'; suggestion?: never }
+  // Haftalık okuma hedefi bildiriminde `actor` okuyucunun kendisidir.
+  | { type: 'goal'; suggestion?: never }
   // Duyuru bildirimi duyurunun metnini taşır.
   | { type: 'announcement'; announcement: { body: string }; suggestion?: never }
   // Yazı önerisi bildirimi gönderenin notunu taşır; notsuz öneride `null`.

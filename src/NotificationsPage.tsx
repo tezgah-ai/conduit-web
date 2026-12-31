@@ -3,15 +3,20 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import { fetchNotifications, type Notification, type NotificationList } from './api';
 import { avatarSrc } from './avatar';
 import { PAGE_SIZE, Pagination, readPage } from './HomePage';
+import { READING_SUMMARY_PATH } from './paths';
 import { storedToken } from './session';
 import { NOTIFICATIONS_PATH } from './useUnreadCount';
 
 function NotificationItem({ notification }: { notification: Notification }) {
   const { type, actor, article, read } = notification;
-  const to = article
-    ? `/article/${encodeURIComponent(article.slug)}`
-    : `/profile/${encodeURIComponent(actor.username)}`;
-  // Cümlenin kalın yazılan username'den sonraki kısmı.
+  // Hedef bildirimi okuyucunun kendisindendir: username yazılmaz, okuma özetine gider.
+  const goal = type === 'goal';
+  const to = goal
+    ? READING_SUMMARY_PATH
+    : article
+      ? `/article/${encodeURIComponent(article.slug)}`
+      : `/profile/${encodeURIComponent(actor.username)}`;
+  // Cümlenin kalın yazılan username'den sonraki kısmı; hedef bildiriminde cümlenin tamamı.
   const rest = {
     follow: ' sizi takip etmeye başladı',
     comment: `, ${article?.title} makalesine yorum yaptı`,
@@ -27,6 +32,7 @@ function NotificationItem({ notification }: { notification: Notification }) {
         ? ` bir duyuru yayımladı: ${notification.announcement.body}`
         : undefined,
     recommendation: `, ${article?.title} makalesini size önerdi`,
+    goal: 'Haftalık okuma hedefinize ulaştınız',
   }[type];
 
   return (
@@ -34,7 +40,7 @@ function NotificationItem({ notification }: { notification: Notification }) {
       <Link to={to}>
         <img src={avatarSrc(actor)} alt="" />
         <span className="notification-text">
-          <strong>{actor.username}</strong>
+          {!goal && <strong>{actor.username}</strong>}
           {rest}
           {notification.type === 'recommendation' && notification.recommendation.note && (
             <span className="recommendation-note">{notification.recommendation.note}</span>
