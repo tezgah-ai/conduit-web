@@ -942,6 +942,26 @@ export async function fetchReadLater(
   return readArticleList(`/api/user/read-later?${params}`, readInit(token));
 }
 
+export type RandomArticle = { status: 'ok'; article: ArticlePreview | null } | { status: 'error' };
+
+// Rastgele bir yazı; açacak yazı yoksa `article` null gelir.
+export async function fetchRandomArticle(
+  token: string | null,
+  signal: AbortSignal,
+): Promise<RandomArticle> {
+  try {
+    const response = await fetch('/api/random-article', { ...readInit(token), signal });
+    if (!response.ok) return { status: 'error' };
+    const body = await response.json();
+    if (body?.article !== null && typeof body?.article?.slug !== 'string') {
+      throw new Error('invalid body');
+    }
+    return { status: 'ok', article: body.article };
+  } catch {
+    return { status: 'error' };
+  }
+}
+
 async function readArticleList(path: string, init: RequestInit): Promise<ArticleList> {
   try {
     const response = await fetch(path, init);
