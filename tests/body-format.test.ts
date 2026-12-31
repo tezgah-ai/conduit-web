@@ -342,6 +342,19 @@ test('[fix-italic-literal-asterisks#1.3] a second press removes only the marks t
   }
 });
 
+test('[fix-italic-literal-asterisks#1.3] a second press keeps an unpaired asterisk with a space on one side', async () => {
+  for (const [name, mark, written] of [
+    ['toggleItalic', '*', 'kedi* uyur'],
+    ['toggleItalic', '*', 'a *b'],
+    ['toggleBold', '**', 'kedi** uyur'],
+    ['toggleBold', '**', 'a **b'],
+  ] as const) {
+    const first = await apply(name, `«${written}»`);
+    expect(show(first), `${name} ${written}`).toBe(`${mark}«${written}»${mark}`);
+    expect(show(await apply(name, first)), `${name} ${written} again`).toBe(`«${written}»`);
+  }
+});
+
 test('[fix-italic-literal-asterisks#1.3] a selection with the marks around a plain asterisk is unwrapped', async () => {
   await expectResults([
     ['toggleItalic', '«*5 * 3*»', '«5 * 3»'],
