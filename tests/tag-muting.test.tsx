@@ -106,6 +106,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit) {
   if (route === 'GET /api/user/deleted-articles') {
     return json(200, { articles: [], articlesCount: 0 });
   }
+  if (route === 'GET /api/user/muted-authors') return json(200, { authors: [] });
   if (route === 'GET /api/articles' || route === 'GET /api/articles/feed') {
     return json(200, { articles: [article], articlesCount: 120 });
   }
@@ -423,6 +424,7 @@ test('[add-tag-muting#2.3] the section follows Bildirimler with its description'
     'Profil',
     'Bildirimler',
     'Susturulan etiketler',
+    'Sessize alınan yazarlar',
     'Verileriniz',
     'Silinen yazılar',
     'Oturum',
