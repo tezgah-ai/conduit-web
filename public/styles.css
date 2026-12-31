@@ -4855,7 +4855,6 @@ footer > .container {
   min-height: 44px;
 }
 
-<<<<<<< HEAD
 /* Dış link işareti link rengini izler. Simge akışın dışındadır: yeri boşlukla ayrılır, böylece son
    sözcükten kopup tek başına alt satıra düşmez. */
 .external-link-mark {
@@ -4875,7 +4874,8 @@ footer > .container {
   .external-link-mark {
     display: none;
   }
-=======
+}
+
 /* Sesli okuma düğmeleri: gövdeyle aynı hizadadır; dar ekranda alt satıra sarılır. */
 .article-page .speech-controls {
   display: flex;
@@ -4888,5 +4888,4 @@ footer > .container {
 
 .article-page .speech-controls .btn {
   min-height: 44px;
->>>>>>> origin/main
 }
