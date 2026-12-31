@@ -76,6 +76,8 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit) {
   }
   if (pathname === '/api/version') return json({ version: '0.1.0' });
   if (pathname === '/api/user') return json({ user: jake });
+  // add-saved-searches: oturumlu `/` sayfası kayıtlı aramaları da ister.
+  if (pathname === '/api/user/saved-searches') return json({ savedSearches: [] });
   if (pathname === '/api/tags') return json({ tags: ['dragons'] });
   if (pathname === '/api/articles' || pathname === '/api/articles/feed') {
     return json({ articles: [listed], articlesCount: 1 });
