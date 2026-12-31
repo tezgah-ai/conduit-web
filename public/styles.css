@@ -3830,6 +3830,36 @@ footer > .container {
   min-width: 0;
 }
 
+.home-page .save-search,
+.home-page .saved-searches {
+  margin-bottom: 1rem;
+}
+
+.home-page .saved-searches ul {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* Dar ekranda düğmeler ve form alt satıra geçer; sayfa yana kaymaz. */
+.home-page .saved-searches li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.home-page .saved-searches a {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.home-page .saved-searches li form {
+  flex-basis: 100%;
+}
+
 /* Uzun etiket adı satır kırar; sayfa yana kaymaz. */
 .home-page .tag-follow {
   display: flex;
