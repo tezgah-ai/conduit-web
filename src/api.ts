@@ -14,9 +14,12 @@ export type User = {
 
 export type ProfileLink = { name: string; url: string };
 
-// Yazım önerisi bildirimleri ayarlardan kapatılamaz.
+// Yazım önerisi bildirimleri ayarlardan kapatılamaz; arama bildirimi her kayıtlı aramada ayrıdır.
 export type NotificationPreferences = Record<
-  Exclude<Notification['type'], 'suggestion' | 'suggestion_fixed' | 'suggestion_declined'>,
+  Exclude<
+    Notification['type'],
+    'suggestion' | 'suggestion_fixed' | 'suggestion_declined' | 'search'
+  >,
   boolean
 >;
 
@@ -1594,6 +1597,8 @@ export type Notification = {
       type: 'follow' | 'comment' | 'favorite' | 'mention' | 'reply' | 'article';
       suggestion?: never;
     }
+  // Yeni yazı kayıtlı bir aramaya uyuyor.
+  | { type: 'search'; suggestion?: never }
   | { type: 'suggestion'; suggestion?: never }
   // Haftalık okuma hedefi bildiriminde `actor` okuyucunun kendisidir.
   | { type: 'goal'; suggestion?: never }
@@ -1838,6 +1843,8 @@ export type SavedSearch = {
   q: string;
   period: 'week' | 'month' | 'year' | null;
   sort: 'favorites' | null;
+  // Uyan yeni yazı bildirilsin mi.
+  notify: boolean;
 };
 
 // Gönderilmeyen `period` ve `sort` API'de `null` olur.
@@ -1875,7 +1882,7 @@ async function sendSavedSearch(
   method: 'POST' | 'PUT',
   path: string,
   token: string,
-  savedSearch: SavedSearchInput | { name: string },
+  savedSearch: SavedSearchInput | { name: string } | { notify: boolean },
 ): Promise<SavedSearchResult> {
   try {
     const response = await fetch(path, {
@@ -1905,6 +1912,14 @@ export function renameSavedSearch(
   name: string,
 ): Promise<SavedSearchResult> {
   return sendSavedSearch('PUT', `${SAVED_SEARCHES_API}/${id}`, token, { name });
+}
+
+export function setSavedSearchNotify(
+  token: string,
+  id: number,
+  notify: boolean,
+): Promise<SavedSearchResult> {
+  return sendSavedSearch('PUT', `${SAVED_SEARCHES_API}/${id}/notification`, token, { notify });
 }
 
 // Başarı cevabı gövdesizdir (204). Zaten silinmiş arama (404) da silinmiş sayılır.

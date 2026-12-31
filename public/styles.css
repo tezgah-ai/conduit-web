@@ -3856,6 +3856,10 @@ footer > .container {
   overflow-wrap: anywhere;
 }
 
+.home-page .saved-searches .settings-check {
+  margin: 0;
+}
+
 .home-page .saved-searches li form {
   flex-basis: 100%;
 }
