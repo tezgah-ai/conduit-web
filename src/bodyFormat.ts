@@ -51,35 +51,113 @@ const ITALIC: Style = { size: 1, sample: 'eğik metin', has: (stars) => stars % 
 // Bir satırdaki işaretlenecek parça: `from`-`to` arası yerine `open + content + close` gelir.
 type Span = { from: number; to: number; open: string; content: string; close: string; on: boolean };
 
-function span(text: string, start: number, end: number, style: Style): Span | null {
+// Kaçışlı karakter, satır içi kod ve eşi olmayan ters tırnaklar atlanır; kalan her `*` adaydır.
+const TOKENS = /\\[\s\S]|(`+)(?!`)(?:[^\n]*?[^`\n])?\1(?!`)|`+|\*/g;
+
+const starsIn = (text: string) =>
+  new Set(Array.from(text.matchAll(TOKENS)).flatMap((m) => (m[0] === '*' ? [m.index] : [])));
+
+const isSpace = (char: string | undefined) => char === undefined || /\s/.test(char);
+
+// İki yanı boşluk olan yıldız dizisi düz metindir.
+function spaced(text: string, stars: Set<number>, position: number): boolean {
+  if (!stars.has(position)) return false;
+  let first = position;
+  while (stars.has(first - 1)) first--;
+  let last = position + 1;
+  while (stars.has(last)) last++;
+  return isSpace(text[first - 1]) && isSpace(text[last]);
+}
+
+// Bir açılış ve kapanış eşi: `open` ve `close` işaretlerin başladığı yer, `size` yıldız sayısı.
+type Pair = { open: number; close: number; size: number };
+
+// `from`-`to` arasındaki eşleşen yıldızlar. `loose`: yalnızca açabilen ya da yalnızca
+// kapatabilen bir dizi eşsiz kaldı; eşi aralığın dışında olabilir.
+function pairUp(text: string, stars: Set<number>, from: number, to: number) {
+  const pairs: Pair[] = [];
+  const waiting: { at: number; left: number; closes: boolean }[] = [];
+  let loose = false;
+  let at = from;
+  while (at < to) {
+    if (!stars.has(at)) {
+      at++;
+      continue;
+    }
+    let next = at + 1;
+    while (next < to && stars.has(next)) next++;
+    const length = next - at;
+    const opens = !isSpace(text[next]);
+    const closes = !isSpace(text[at - 1]);
+    let used = 0;
+    while (closes && used < length && waiting.length > 0) {
+      const opener = waiting[waiting.length - 1];
+      const size = Math.min(opener.left, length - used);
+      opener.left -= size;
+      pairs.push({ open: opener.at + opener.left, close: at + used, size });
+      used += size;
+      if (opener.left === 0) waiting.pop();
+    }
+    if (used < length) {
+      if (opens) waiting.push({ at, left: length - used, closes });
+      else if (closes) loose = true;
+    }
+    at = next;
+  }
+  return { pairs, loose: loose || waiting.some((run) => !run.closes) };
+}
+
+function span(
+  text: string,
+  stars: Set<number>,
+  start: number,
+  end: number,
+  style: Style,
+): Span | null {
+  // Seçimin ucundaki düz yıldız ve ona bitişik boşluk işaretlerin dışında kalır.
+  while (start < end && (isSpace(text[start]) || spaced(text, stars, start))) start++;
+  while (end > start && (isSpace(text[end - 1]) || spaced(text, stars, end - 1))) end--;
   let from = start;
   let to = end;
-  while (from < to && text[from] === '*') from++;
-  while (to > from && text[to - 1] === '*') to--;
+  while (from < to && stars.has(from)) from++;
+  while (to > from && stars.has(to - 1)) to--;
   if (from === to) return null;
-  const inner = text.slice(from, to);
-  // İçeride aynı biçimin işareti varsa uçlardaki yıldızlar tek bir çift değildir
-  // (`**a** ve **b**`): içtekiler kaldırılıp parçanın tamamı sarılır.
-  const mixed = (inner.match(/\*+/g) ?? []).some((run) => style.has(run.length));
-  if (mixed) {
-    const content = text
-      .slice(start, end)
-      .replace(/\*+/g, (run) => (style.has(run.length) ? run.slice(style.size) : run));
-    return { from: start, to: end, open: '', content, close: '', on: false };
-  }
+
   let before = from;
-  while (before > 0 && text[before - 1] === '*') before--;
+  while (stars.has(before - 1)) before--;
   let after = to;
-  while (text[after] === '*') after++;
-  const stars = Math.min(from - before, after - to);
-  const marks = '*'.repeat(stars);
+  while (stars.has(after)) after++;
+  const size = Math.min(from - before, after - to);
+
+  // İçeride eşi dışarıda kalan bir işaret yoksa uçlardaki yıldızlar tek bir çifttir.
+  const core = pairUp(text, stars, from, to);
+  const wrapped = size > 0 && !core.loose;
+  const first = Math.min(start, from - size);
+  const last = Math.max(end, to + size);
+  const inner = wrapped ? core.pairs : pairUp(text, stars, first, last).pairs;
+  // İçeride aynı biçimin eşi varsa (`**a** ve **b**`) eşler kaldırılıp parçanın tamamı sarılır.
+  // Düz yıldızların eşi yoktur, yerinde kalırlar.
+  if (inner.some((pair) => style.has(pair.size))) {
+    const pairs = wrapped ? [{ open: from - size, close: to, size }, ...inner] : inner;
+    const dropped = new Set(
+      pairs
+        .filter((pair) => style.has(pair.size))
+        .flatMap(({ open, close }) =>
+          Array.from({ length: style.size }, (_, i) => [open + i, close + i]).flat(),
+        ),
+    );
+    let content = '';
+    for (let at = first; at < last; at++) if (!dropped.has(at)) content += text[at];
+    return { from: first, to: last, open: '', content, close: '', on: false };
+  }
+  const marks = '*'.repeat(size);
   return {
-    from: from - stars,
-    to: to + stars,
+    from: from - size,
+    to: to + size,
     open: marks,
-    content: inner,
+    content: text.slice(from, to),
     close: marks,
-    on: style.has(stars),
+    on: style.has(size),
   };
 }
 
@@ -109,13 +187,14 @@ function toggleStars(text: string, start: number, end: number, style: Style): Bo
 
   // Her dolu satır başlık ya da liste işaretinden sonra ayrı ayrı sarılır.
   const spans: Span[] = [];
+  const stars = starsIn(text);
   for (const line of lines(text)) {
     const [first, last] = trim(
       text,
       Math.max(from, line.from + PREFIX.exec(line.value)![0].length),
       Math.max(from, Math.min(to, line.from + line.value.length)),
     );
-    const found = first < last ? span(text, first, last, style) : null;
+    const found = first < last ? span(text, stars, first, last, style) : null;
     if (found) spans.push(found);
   }
   if (spans.length === 0) return { text, start, end };
