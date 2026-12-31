@@ -7,6 +7,7 @@ import { BlockButton } from './BlockButton';
 import { paletteOf } from './channelArt';
 import { ChannelCover } from './ChannelCover';
 import { FollowButton } from './FollowButton';
+import { GroupPicker } from './GroupPicker';
 import { Feed, readPage } from './HomePage';
 import { MuteButton } from './MuteButton';
 import { STATS_PATH } from './paths';
@@ -144,6 +145,9 @@ export function ProfilePage({ username, user, signedOut, tab }: Props) {
                       onChange={updateProfile}
                       onErrors={setErrors}
                     />
+                  )}
+                  {user && profile.following && !profile.blocking && (
+                    <GroupPicker username={profile.username} />
                   )}
                   {user && (
                     <MuteButton

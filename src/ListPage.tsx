@@ -11,6 +11,7 @@ import {
   type ReadingList,
   type ReadingListArticles,
 } from './api';
+import { DeleteDialog } from './DeleteDialog';
 import { ErrorMessages } from './ErrorMessages';
 import { ArticleCard, PAGE_SIZE, Pagination, readPage } from './HomePage';
 import { NotFound } from './NotFound';
@@ -241,60 +242,16 @@ function ListActions({ list, onRenamed, onDeleted, onErrors }: ActionsProps) {
           </div>
         </form>
       )}
-      {confirming && <DeleteDialog deleting={deleting} onConfirm={remove} onCancel={closeDialog} />}
+      {confirming && (
+        <DeleteDialog
+          title="Liste silinsin mi?"
+          text="Listedeki yazılar silinmez."
+          confirmLabel="Listeyi Sil"
+          deleting={deleting}
+          onConfirm={remove}
+          onCancel={closeDialog}
+        />
+      )}
     </>
-  );
-}
-
-type DialogProps = {
-  deleting: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-};
-
-function DeleteDialog({ deleting, onConfirm, onCancel }: DialogProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const cancel = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (dialog.current && !dialog.current.open) dialog.current.showModal();
-    // Enter'a yanlışlıkla basmak listeyi silmesin.
-    cancel.current?.focus();
-  }, []);
-
-  return (
-    <dialog
-      ref={dialog}
-      className="article-dialog"
-      aria-labelledby="list-dialog-title"
-      // `Escape`: pencereyi durum kapatır; silme sürerken vazgeçilemez.
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!deleting) onCancel();
-      }}
-      onClose={onCancel}
-    >
-      <h2 id="list-dialog-title">Liste silinsin mi?</h2>
-      <p>Listedeki yazılar silinmez.</p>
-      <div className="article-dialog-actions">
-        <button
-          className="btn btn-outline-danger"
-          type="button"
-          disabled={deleting}
-          onClick={onConfirm}
-        >
-          Listeyi Sil
-        </button>
-        <button
-          ref={cancel}
-          className="btn btn-outline-secondary"
-          type="button"
-          disabled={deleting}
-          onClick={onCancel}
-        >
-          Vazgeç
-        </button>
-      </div>
-    </dialog>
   );
 }
