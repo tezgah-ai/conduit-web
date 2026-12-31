@@ -16,7 +16,7 @@ export type ProfileLink = { name: string; url: string };
 
 // Yazım önerisi bildirimleri ayarlardan kapatılamaz.
 export type NotificationPreferences = Record<
-  Exclude<Notification['type'], 'suggestion' | 'suggestion_fixed' | 'suggestion_declined'>,
+  Exclude<Notification['type'], 'suggestion' | 'suggestion_fixed' | 'suggestion_declined' | 'pick'>,
   boolean
 >;
 
@@ -190,6 +190,8 @@ const SENTENCES = new Map([
   ['profile not found', 'Profil bulunamadı'],
   ['article forbidden', 'Bu makale için yetkiniz yok'],
   ['comment forbidden', 'Bu yorum için yetkiniz yok'],
+  ['comment is a reply', 'Cevap yorumu öne çıkarılamaz'],
+  ['comment is hidden', 'Gizli yorum öne çıkarılamaz'],
   ['comments closed', 'Yorumlar kapalı'],
   ['comments blocked', 'Bu makaleye yorum yapamazsınız'],
   ['comment blocked', 'Bu makaleye yorum yapamazsınız'],
@@ -1359,6 +1361,8 @@ export type Comment = {
   liked: boolean;
   // Yalnızca istek yapan kullanıcı bu yorumu şikâyet ettiyse true.
   reported?: boolean;
+  // Makalenin yazarının öne çıkardığı yorumda true; makale başına en çok bir tanedir.
+  picked?: boolean;
   author: Article['author'];
 };
 
@@ -1470,6 +1474,27 @@ export async function setCommentHidden(
   }
 }
 
+// `picked` true ise yorumu öne çıkarır, false ise seçimi kaldırır.
+export async function setCommentPicked(
+  token: string,
+  slug: string,
+  id: number,
+  picked: boolean,
+): Promise<CommentResult> {
+  try {
+    const response = await fetch(`${commentsPath(slug)}/${id}/pick`, {
+      method: picked ? 'POST' : 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    const body = await response.json();
+    if (!response.ok) return { ok: false, errors: readErrors(body) };
+    if (typeof body?.comment?.id !== 'number') throw new Error('invalid body');
+    return { ok: true, comment: body.comment };
+  } catch {
+    return { ok: false, errors: [REQUEST_FAILED] };
+  }
+}
+
 // `liked` true ise yorumu beğenir, false ise beğeniyi geri alır.
 export async function setCommentLiked(
   token: string,
@@ -1567,6 +1592,8 @@ export type Notification = {
       suggestion?: never;
     }
   | { type: 'suggestion'; suggestion?: never }
+  // Yorumu makalenin yazarınca öne çıkarılan kullanıcıya gider.
+  | { type: 'pick'; suggestion?: never }
   // Haftalık okuma hedefi bildiriminde `actor` okuyucunun kendisidir.
   | { type: 'goal'; suggestion?: never }
   // Duyuru bildirimi duyurunun metnini taşır.
