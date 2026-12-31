@@ -1,4 +1,4 @@
-import { startTransition, useState, type FormEvent, type ReactNode } from 'react';
+import { startTransition, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import {
   deleteUser,
@@ -56,6 +56,14 @@ export function SettingsPage({ user, onUpdate, onPreferencesSaved, onSignOut }: 
   const [deleting, setDeleting] = useState(false);
   const [exportErrors, setExportErrors] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false);
+  const errorList = useRef<HTMLUListElement>(null);
+
+  // Buton formun altındadır: reddedilen kayıtta hata listesi görünüm alanına getirilir. Her deneme
+  // yeni bir dizi verdiği için aynı hata yinelense de yeniden kaydırılır.
+  useEffect(() => {
+    if (errors.length === 0) return;
+    errorList.current?.scrollIntoView?.({ block: 'center' });
+  }, [errors]);
 
   const change = (field: keyof typeof values) => (event: { target: { value: string } }) => {
     const { value } = event.target;
@@ -125,7 +133,7 @@ export function SettingsPage({ user, onUpdate, onPreferencesSaved, onSignOut }: 
             <h1>Ayarlarınız</h1>
             <Section title="Profil" description="Makalelerinizde ve yorumlarınızda görünür.">
               {errors.length > 0 && (
-                <ul className="error-messages">
+                <ul className="error-messages" ref={errorList}>
                   {errors.map((error) => (
                     <li key={error}>{error}</li>
                   ))}
