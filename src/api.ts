@@ -1244,6 +1244,20 @@ export async function fetchTagDirectory(): Promise<PopularTag[] | null> {
   }
 }
 
+export type DiscussedArticle = ArticlePreview & { commentsCount: number };
+
+// Kenar çubuğunun yardımcı içeriğidir: alınamazsa boş kalır.
+export async function fetchDiscussedArticles(token: string | null): Promise<DiscussedArticle[]> {
+  try {
+    const response = await fetch('/api/discussed-articles', readInit(token));
+    if (!response.ok) return [];
+    const body = await response.json();
+    return Array.isArray(body?.articles) ? body.articles : [];
+  } catch {
+    return [];
+  }
+}
+
 // Etiket kenar çubuğu yardımcı içeriktir: alınamazsa boş kalır.
 export async function fetchTags(): Promise<PopularTag[]> {
   return (await fetchTagDirectory()) ?? [];
